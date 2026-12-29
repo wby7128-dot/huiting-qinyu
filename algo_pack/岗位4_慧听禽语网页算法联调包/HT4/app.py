@@ -6,6 +6,8 @@ from threading import Lock
 import soundfile as sf
 from preprocess import process, NAMES
 from classifier import MODEL, feature, predict
+from flask_socketio import SocketIO
+from command_center import create_command_center
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / 'runs'
@@ -13,6 +15,12 @@ app = Flask(__name__,static_folder=None)
 app.config['MAX_CONTENT_LENGTH'] = 24*1024*1024
 app.json.ensure_ascii = False
 lock = Lock()
+socketio = SocketIO(app, async_mode='threading')
+app.register_blueprint(create_command_center(ROOT / 'command_center.sqlite3', socketio))
+
+@app.get('/command-center')
+def command_center_page():
+    return send_from_directory(ROOT/'ui', 'command-center.html')
 
 @app.get('/')
 def home():
@@ -107,5 +115,5 @@ def classify(key):
 
 if __name__=='__main__':
     print('请在浏览器打开 http://127.0.0.1:5050/')
-    app.run(host='127.0.0.1',port=5050,debug=False)
+    socketio.run(app, host='127.0.0.1', port=5050, debug=False)
 

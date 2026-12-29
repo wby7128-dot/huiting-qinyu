@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#08121e"><title>四人协同驾驶舱 · 慧听禽语</title>
+  <link rel="stylesheet" href="/ui/command-center.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="back" href="/">← 返回平台</a>
+      <div class="brand"><span class="brand-icon">HQ</span><div><div class="eyebrow">慧听禽语 · 岗位 04</div><h1>四人协同驾驶舱</h1></div></div>
+      <div id="connection" class="connection"><i></i>连接中</div>
+    </header>
+    <div class="demo-note"><b>演示模式</b><span>页面初始任务和事件为模拟数据，标签显示“模拟”。接入现场数据后通过统一 API 写入。</span></div>
+    <section class="metrics" id="metrics"></section>
+    <div class="layout">
+      <section class="panel crew-panel"><div class="section-head"><div><div class="eyebrow">TEAM HANDOFF</div><h2>四人接力状态</h2></div><span class="live-dot">实时同步</span></div><div id="crew" class="crew"></div></section>
+      <section class="panel risk-panel"><div class="section-head"><div><div class="eyebrow">RISK CENTER</div><h2>风险预警中心</h2></div><span id="risk-count" class="count-badge">0</span></div><div id="risks" class="risk-list"></div></section>
+      <section class="panel tasks-panel"><div class="section-head"><div><div class="eyebrow">WORK QUEUE</div><h2>任务历史</h2></div><button id="new-task" class="button">＋ 新建任务</button></div><div id="tasks" class="task-list"></div></section>
+      <section class="panel advisor-panel"><div class="section-head"><div><div class="eyebrow">DECISION SUPPORT</div><h2>AI 智能分析与决策顾问</h2></div><span class="tag simulated">规则模拟</span></div><p class="muted">汇总任务与预警，给出可追溯的下一步建议。真实算法可通过后端 provider 接入。</p><button id="analyze" class="button primary">生成当前分析</button><div id="advice" class="advice"><span class="empty">尚未生成分析</span></div></section>
+      <section class="panel events-panel"><div class="section-head"><div><div class="eyebrow">EVENT STREAM</div><h2>实时事件流</h2></div><span class="muted">最近 30 条</span></div><div id="events" class="event-list"></div></section>
+    </div>
+    <footer>岗位 4 · 统一 JSON API <code>/api/v1</code> · SQLite 任务/事件记录 · Socket.IO 实时推送</footer>
+  </main>
+  <dialog id="task-dialog"><form method="dialog" id="task-form"><div class="section-head"><h2>新建协同任务</h2><button class="icon-button" value="cancel" aria-label="关闭">×</button></div><label>任务标题<input name="title" required maxlength="160" placeholder="例如：复核 A3 舍区异常声事件"></label><label>负责人<select name="owner"><option>1号 · 采音巡检</option><option>2号 · 信号处理</option><option>3号 · 声学算法</option><option>4号 · 决策中枢</option></select></label><label>优先级<select name="priority"><option value="normal">普通</option><option value="high">高</option><option value="urgent">紧急</option><option value="low">低</option></select></label><label>任务说明<textarea name="description" rows="3"></textarea></label><div class="form-actions"><button class="button" value="cancel">取消</button><button class="button primary" id="save-task" type="button">创建任务</button></div></form></dialog>
+  <script src="/socket.io/socket.io.js"></script><script src="/ui/command-center.js"></script>
+</body></html>

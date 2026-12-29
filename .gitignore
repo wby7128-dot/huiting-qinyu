@@ -5,6 +5,8 @@
 
 # Local runtime outputs & temporary job artifacts
 algo_pack/**/runs/
+algo_pack/**/command_center.sqlite3
+algo_pack/**/command_center.sqlite3-*
 
 # Cloudflare Wrangler & local backups/build caches
 .wrangler/
