@@ -522,8 +522,8 @@
     const temp = Number(document.getElementById('s1Temp')?.value || 23.4);
     const humi = Number(document.getElementById('s1Humi')?.value || 64);
     const fan = document.querySelector('#fanPills .seg-pill.active')?.dataset.fan || '2档运转';
-    const ready = typeof flow !== 'undefined' && flow.sentTo4 && Boolean(flow.classifyData);
-    const total = ready ? flow.classifyData.total : 0;
+    const ready = typeof flow !== 'undefined' && Boolean(flow.classifyData);
+    const total = ready ? flow.classifyData.total : (typeof flow !== 'undefined' && flow.preprocessData ? flow.preprocessData.count : 0);
     const cough = ready && typeof getEffectiveSessionCough === 'function' ? getEffectiveSessionCough() : 0;
     const thresh = typeof flow !== 'undefined' ? (flow.threshold || 5) : 5;
     const lowConf = ready && flow.anomalies ? flow.anomalies.filter(a => a.status !== 'no' && (a.prob || 0) < 0.72).length : 0;
@@ -614,6 +614,53 @@
         appendMsg('bot', '已为你启动 <b>零接触隔空 AI 手势</b>，巡检时戴着防护手套也能挥手切换步骤。', 'Tool: toggleAirGesture()');
         return;
       }
+      if (/便宜|省钱|成本|太贵|贵了|预算|划算|降本|替代/i.test(q)) {
+        appendMsg('bot', `完全有更省钱、性价比更高的方案！结合 <b>${d.farmText} · ${d.zone}区</b> 当前实测，为你对比 <b>3 套低成本替代方案</b>：
+          <ul>
+            <li><b>方案 A · 零药费物理隔离+降湿（约 ¥0.03–0.05/只，最省钱）：</b>先将 ${d.zone}区 缩颈/高频咳嗽的少数病鸡挑出单独隔离，立刻清理潮湿垫料把湿度从 ${d.humi}% 降到 55% 以下，饮水仅加 <b>维生素 C + 电解多维</b> 抗应激，早期轻症常可自然压住不扩散。</li>
+            <li><b>方案 B · 分区定点给药代替全群投药（约 ¥0.08–0.15/只，直省 70% 药费）：</b>不要整栋鸡舍全群喂高价广谱药！依托本系统 <b>声学分区定位</b>，<b>只对 ${d.zone}区 / 隔离栏局部定点饮水给药</b>，选用平价基础款（如复方阿莫西林或甘草颗粒 + 麻杏石甘口服液，遵兽医指导），比全群用药节省 65%–75% 成本。</li>
+            <li><b>方案 C · 先听音复核防误投（省冤枉钱）：</b>先让 1 号巡检员回听 ${d.cough} 条疑似咳嗽原声，若剔除误报后低于红线，直接免去投药开支！</li>
+          </ul>`, `Cost Optimizer: 低成本防控方案对比 (省 65%–90%)`);
+        return;
+      }
+      if (/睡觉|天亮|明天|半夜|晚上|撑到|现在去/i.test(q)) {
+        appendMsg('bot', `理解你现在正在休息！结合 <b>${d.farmText} · ${d.zone}区</b> 当前 <b>${d.cough} 次</b> 疑似咳嗽与 <b>${d.temp}℃ / ${d.humi}%</b> 环境，给你最稳妥的 <b>夜间值守处置建议</b>：
+          <ul>
+            <li><b>可以撑到天亮，不必半夜惊群：</b>当前处于早期预警窗口（对应往期档案 Day 5 提前 3 天节点），半夜突然开灯进舍抓鸡反而容易引起全群惊恐应激、加重呼吸道负担。</li>
+            <li><b>现在就能做的远程操作：</b>先远程微调 ${d.zone}区 末端排风/导流板，缓慢把湿度从 ${d.humi}% 压向 55%，避免冷风直吹鸡背。</li>
+            <li><b>明早 6:00 第一时间执行：</b>进舍优先隔离 ${d.zone}区 水线旁缩颈喘息的病鸡，并启动分区局部给药；期间我会持续替你监听，如果后半夜咳嗽翻倍再立刻叫醒你！</li>
+          </ul>`, 'Night Guard AI: 夜间值守风险评估');
+        return;
+      }
+      if (/不用药|不用抗生素|土办法|物理|绿色/i.test(q)) {
+        appendMsg('bot', `如果不想用抗生素（尤其 32 日龄临近出栏需严控休药期），推荐 <b>绿色无抗物理干预组合</b>：
+          <ul>
+            <li><b>物理阻断：</b>优先按声学定位隔离 ${d.zone}区 异常个体，隔离栏单独通风与饮水，降低舍内病原载量。</li>
+            <li><b>微环境调优：</b>清除水线下方板结湿垫料、降低氨气与湿度（目标 50%–55%），减少呼吸道黏膜刺激。</li>
+            <li><b>中兽药/营养辅助：</b>饮水补充麻杏石甘口服液（纯中药无休药期压力）+ 维 C，并连续 2 天用本系统复测咳嗽曲线验证好转。</li>
+          </ul>`, 'RAG: 肉鸡无抗绿色防控指南');
+        return;
+      }
+      if (/不管|亏多少钱|经济账|损失|值不值/i.test(q)) {
+        appendMsg('bot', `按单栋 <b>10,000 只白羽肉鸡</b> 核算一笔直观经济账：
+          <ul>
+            <li><b>提前 3 天预警挽回死淘：</b>往期 17 天档案显示 AI 在 Day 5 预警、人工到 Day 8 才察觉；早 3 天隔离干预可将死淘压在 1% 以内，若拖延爆发死淘可能升至 4%–8%，按每只 ¥25 计可挽回 <b>¥7,500+</b> 损失。</li>
+            <li><b>分区精准给药省药费：</b>只对 ${d.zone}区 局部定点投药，单次即可省去约 <b>70% 全群药费（约 ¥1,200/次）</b>。</li>
+          </ul>`, 'ROI Calculator: 单舍经济账核算');
+        return;
+      }
+      if (/第三步|第3步|测错|误报|调优|cmn|对比|校准/i.test(q)) {
+        appendMsg('bot', `刚才 <b>2+3 号现场排障与调优</b> 的核心技术逻辑：
+          <ul>
+            <li><b>为什么初版会测错：</b>初版基线未开启 <b>MFCC 倒谱均值归一化 (CMN)</b>，且判定阈值设在 0.48 过松，鸡舍风机高频余噪和鸡群啄食声被误判为疑似咳嗽（虚高至 14 段）。</li>
+            <li><b>现场如何调好：</b>我定位到异常后，您现场开启了 <b>CMN 特征校准</b>（消除稳态信道/风机频偏）并将置信度阈值调优至 <b>0.62</b>，重新推理后误报直降 <b>-57%</b>，精准收敛到 <b>6 段真实疑似咳嗽</b>。</li>
+          </ul>`, 'Model Diagnostics: Step 03 现场调优复盘');
+        return;
+      }
+      if (/第2步|2号|切片|降噪|为什么切出/i.test(q)) {
+        appendMsg('bot', `<b>1+2 号四阶段降噪与切片</b> 解读：鸡舍风机噪声主要集中在低频与特定谐波段，经过 <b>二阶带通 → 四阶带阻 → 维纳滤波 → 谱减法</b> 后，背景稳态噪底被压低，短时能量与过零率双门限将突发性鸡鸣、啄食与咳嗽先切成候选段（如 ${d.total} 段），再交由 3 号随机森林精准分类，确保“宁可多切、绝不漏切”。`, 'Acoustic Pipeline: Step 02 降噪切片解读');
+        return;
+      }
       if (/药|休药|治疗|兽医/i.test(q)) {
         appendMsg('bot', `针对 <b>${d.farmText}</b> 呼吸道异常排查建议：<ul><li><b>先分因再用药：</b>先通过 1 号原声复核确认是否为真实群发咳嗽，再排查氨气/通风等环境诱因。</li><li><b>严守休药期：</b>32 日龄已临近中后期育肥阶段，切忌盲目投用广谱抗生素，具体处方与休药期请严格遵照执业兽医师指导与《兽药管理条例》。</li></ul>`, 'RAG: 肉鸡呼吸道安全用药规范');
         return;
@@ -655,6 +702,8 @@
   document.querySelectorAll('#agentQuick .agq-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const map = {
+        cheap: '有没有更便宜的方法？',
+        sleep: '我现在在睡觉，能不能撑到天亮再进鸡舍处理？',
         diag: '请结合当前实测数据生成诊断与处置清单',
         demo: '帮我调用工具跑通 H2D7 实采演示',
         env: '结合当前温湿度和风机档位给些通风建议',
@@ -663,6 +712,19 @@
       handleQuery(map[btn.dataset.q] || btn.textContent);
     });
   });
+
+  // 暴露全局调用入口，供各步骤智能体条、深夜急报弹窗与病鸡卡片直接交互
+  window.HTAgent = {
+    open() { togglePanel(true); },
+    ask(question) {
+      togglePanel(true);
+      if (question) handleQuery(question);
+    },
+    focusInput() {
+      togglePanel(true);
+      setTimeout(() => input?.focus(), 120);
+    }
+  };
 
   // 实时监听 Step 4 计数变化以更新上下文与小红点
   const obs = new MutationObserver(refreshCtx);

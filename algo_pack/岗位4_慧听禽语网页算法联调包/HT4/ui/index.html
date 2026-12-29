@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.loli.net" />
   <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Fira+Code:wght@500;700&family=Fira+Sans:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap" />
   <link rel="stylesheet" href="styles.css?v=7.2" />
-  <link rel="stylesheet" href="interface-theme.css?v=35" />
+  <link rel="stylesheet" href="interface-theme.css?v=36" />
   <script>
     (() => {
       const requested = new URLSearchParams(location.search).get('theme');
@@ -173,8 +173,34 @@
         </nav>
       </div>
 
+      <!-- 🤝 四人实时协作接力看板（4号中枢贯穿始终） -->
+      <div class="team-relay-bar" id="teamRelayBar" data-tech-only>
+        <div class="tr-node" id="trNode12" onclick="goStep(1)">
+          <span class="tr-dot"></span>
+          <div><strong>1号 + 2号 联合</strong><small id="trStat12">待采音与降噪切片</small></div>
+        </div>
+        <span class="tr-arrow">➜</span>
+        <div class="tr-node" id="trNode23" onclick="goStep(3)">
+          <span class="tr-dot"></span>
+          <div><strong>2号 + 3号 联合</strong><small id="trStat23">待特征提取与调优对比</small></div>
+        </div>
+        <span class="tr-arrow">➜</span>
+        <div class="tr-node hub" id="trNode4" onclick="goStep(4)">
+          <span class="tr-dot"></span>
+          <div><strong>4号 智慧中枢（贯穿始终）</strong><small id="trStat4">🌙 夜间静默值守 · 实时汇入中 (0/3)</small></div>
+        </div>
+      </div>
+
       <!-- ==================== 步骤 1：1号 养殖巡检员 ==================== -->
       <main class="view-section active" id="step-1">
+        <div class="agent-step-bar" id="s1AgentBar" data-tech-only>
+          <span class="asb-ico">🐣</span>
+          <div class="asb-body">
+            <strong>慧听禽医 AI · 01 声学质检员（1号 + 2号前置协同）</strong>
+            <span id="s1AgentText">等待导入 44.1kHz 现场录音，导入后我将自动评估风机底噪与舍内温湿度风险，并同步推送至 4 号中枢建档。</span>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline asb-btn" onclick="window.HTAgent && window.HTAgent.ask('结合当前温湿度和风机档位给些采音与降噪建议')">💬 问智能体</button>
+        </div>
         <div class="grid-2col">
           <section class="card">
             <div class="card-head">
@@ -327,6 +353,14 @@
           <span>⏳ 正在等待 1 号提交录音与巡检记录...</span>
           <button class="btn btn-sm btn-outline" onclick="goStep(1)">返回 1 号</button>
         </div>
+        <div class="agent-step-bar" id="s2AgentBar" data-tech-only>
+          <span class="asb-ico">🐣</span>
+          <div class="asb-body">
+            <strong>慧听禽医 AI · 02 信号诊断师（1+2 号联合降噪切片）</strong>
+            <span id="s2AgentText">等待执行四阶段降噪与双门限端点检测，我将实时研判风机抑噪效果与切片异常密度，并同步点亮 4 号中枢切片统计。</span>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline asb-btn" onclick="window.HTAgent && window.HTAgent.ask('请解读当前 2 号四阶段降噪与候选切片密度是否异常')">💬 问智能体</button>
+        </div>
 
         <div class="grid-2col">
           <section class="card">
@@ -402,6 +436,16 @@
           <span>⏳ 正在等待 2 号交付预处理任务（job_id）与候选切片...</span>
           <button class="btn btn-sm btn-outline" onclick="goStep(2)">返回 2 号</button>
         </div>
+        <div class="agent-step-bar" id="s3AgentBar" data-tech-only>
+          <span class="asb-ico">🐣</span>
+          <div class="asb-body">
+            <strong>慧听禽医 AI · 03 算法排障工程师（2+3 号联合调优对比）</strong>
+            <span id="s3AgentText">请点击下方「运行 rf_final 模型分类」。首次运行将先以初版基线推理，我会自动诊断是否存在风机余噪误报并协助您现场调优对比。</span>
+          </div>
+          <div class="asb-actions" id="s3AgentActions">
+            <button type="button" class="btn btn-sm btn-outline asb-btn" onclick="window.HTAgent && window.HTAgent.ask('为什么第三步初版会测错，怎么现场调优的？')">💬 问调优原理</button>
+          </div>
+        </div>
 
         <div class="grid-2col">
           <section class="card">
@@ -435,6 +479,39 @@
               <div class="mini-kpi"><span class="mk-ico">🧩</span><span>候选切片总数</span><strong id="s3Total">--</strong></div>
               <div class="mini-kpi danger"><span class="mk-ico">🚨</span><span>疑似咳嗽 (cough)</span><strong id="s3Cough">--</strong></div>
               <div class="mini-kpi ok"><span class="mk-ico">✅</span><span>非咳嗽 (non_cough)</span><strong id="s3NonCough">--</strong></div>
+            </div>
+
+            <!-- 🔬 现场模型调优与前后对比面板（评委演示核心解决能力） -->
+            <div class="s3-calib-box" id="s3CalibBox">
+              <div class="s3-calib-head">
+                <strong>🔬 2+3号 现场模型排障调优与对比</strong>
+                <span class="pill pill-warn" id="s3CalibModeBadge">初版基线（未校准）</span>
+              </div>
+              <div class="s3-calib-controls">
+                <label class="s3-chk-label">
+                  <input type="checkbox" id="s3CmnToggle" />
+                  <span>启用 <strong>MFCC 倒谱均值归一化 (CMN)</strong> 抑除风机余噪</span>
+                </label>
+                <div class="s3-slider-row">
+                  <span>咳嗽判定阈值：<strong id="s3ConfVal">0.48</strong></span>
+                  <input type="range" id="s3ConfSlider" min="0.45" max="0.72" step="0.02" value="0.48" />
+                </div>
+                <button type="button" class="btn btn-sm btn-primary hidden" id="s3QuickTuneBtn">⚡ 采纳 AI 建议：开启 CMN + 阈值 0.62 现场调优重跑</button>
+              </div>
+              <!-- 调优前后对比结果条 -->
+              <div class="s3-compare-box hidden" id="s3CompareBox">
+                <div class="s3-cmp-col before">
+                  <small>调优前（初版基线）</small>
+                  <strong id="s3CmpBefore">--</strong>
+                  <span id="s3CmpBeforeSub">阈值 0.48 · 未开启 CMN</span>
+                </div>
+                <div class="s3-cmp-arrow">➜</div>
+                <div class="s3-cmp-col after">
+                  <small>调优后（现场校准 rf_final）</small>
+                  <strong id="s3CmpAfter">--</strong>
+                  <span id="s3CmpAfterSub">误报大幅收敛 · 可直接交付</span>
+                </div>
+              </div>
             </div>
             <p class="note-hint mt12">说明：严格按切片独立统计；置信度为 100 棵树叶节点平均预测得分（0~100%），不代表准确率，请结合回听复核。</p>
           </section>
@@ -478,6 +555,32 @@
           <span>⏳ 正在等待 3 号提交 rf_final 分类结果...</span>
           <button class="btn btn-sm btn-outline" onclick="goStep(3)">返回 3 号</button>
         </div>
+
+        <!-- 🚨 深夜急报 + 发现病鸡分级处置方案与经济账 + 自由追问卡（阶段 3 解锁） -->
+        <section class="card sick-alert-card hidden" id="s4SickAlertCard">
+          <div class="sick-head">
+            <div class="sick-title-wrap">
+              <span class="sick-badge" id="s4SickBadge">🚨 深夜值守急报 · 发现疑似病鸡</span>
+              <h3 id="s4SickTitle">检测到疑似呼吸道异常病鸡 · 请及时干预</h3>
+            </div>
+            <span class="pill pill-danger" id="s4SickCostTag">常规全群方案：¥0.35–0.55/只</span>
+          </div>
+          <p class="sick-summary" id="s4SickSummary"></p>
+          <div class="sick-methods" id="s4SickMethods"></div>
+          <div class="sick-econ-strip" id="s4EconStrip">
+            <span>💰 <strong>单舍经济账参考（按 10,000 只存栏）</strong>：提前 3 天预警挽回死淘约 <strong>¥7,500</strong> · 分区精准给药比全群用药直省 <strong>70% 药费（约 ¥1,200/次）</strong></span>
+          </div>
+          <div class="sick-ask-bar">
+            <span class="sick-ask-lbl">🌙 半夜收到急报有疑问？躺着也能继续追问慧听禽医 AI：</span>
+            <div class="sick-ask-chips">
+              <button type="button" class="btn btn-sm btn-primary" onclick="window.HTAgent && window.HTAgent.ask('有没有更便宜的方法？')">💰 有没有更便宜的方法？</button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="window.HTAgent && window.HTAgent.ask('我现在在睡觉，能不能撑到天亮再进鸡舍处理？')">🌙 睡觉中，能撑到天亮吗？</button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="window.HTAgent && window.HTAgent.ask('不用抗生素有没有物理防控或土办法？')">🌿 不用抗生素怎么办？</button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="window.HTAgent && window.HTAgent.ask('请帮我拟定当前分区的隔离复核工单')">📋 生成隔离工单</button>
+              <button type="button" class="btn btn-sm btn-outline" onclick="window.HTAgent && window.HTAgent.focusInput()">💬 自由输入追问...</button>
+            </div>
+          </div>
+        </section>
 
         <!-- 顶部 3 张 KPI 指标卡（随步骤逐张解锁） -->
         <div class="kpi-quad kpi-3 hidden" id="s4KpiRow">
@@ -830,18 +933,37 @@
     <div class="agp-msgs" id="agentMsgs"></div>
 
     <div class="agp-quick" id="agentQuick">
+      <button type="button" class="agq-btn" data-q="cheap">💰 有没有更便宜的方法？</button>
+      <button type="button" class="agq-btn" data-q="sleep">🌙 睡觉中能撑到天亮吗？</button>
       <button type="button" class="agq-btn" data-q="diag">🩺 诊断本次实测</button>
       <button type="button" class="agq-btn" data-q="rag">📚 检索禽病 RAG 知识库</button>
       <button type="button" class="agq-btn" data-q="workorder">📋 拟定隔离复核工单</button>
-      <button type="button" class="agq-btn" data-q="demo">⚡ 跑通实采演示</button>
     </div>
 
     <form class="agp-form" id="agentForm">
       <button type="button" class="agp-mic" id="agentVoiceBtn" title="语音指令副驾驶（免触控说话控制平台）" aria-label="开启语音指令">🎙️</button>
-      <input type="text" id="agentInput" placeholder="说话或输入：查知识库 / 播咳嗽 / 出报告 / 跑演示..." autocomplete="off" />
+      <input type="text" id="agentInput" placeholder="随便问我：有没有更便宜的方法 / 能撑到天亮吗 / 第3步怎么调优..." autocomplete="off" />
       <button type="submit" id="agentSendBtn">发送</button>
     </form>
   </section>
+
+  <!-- 📱 仿手机/微信深夜急报弹窗（发现病鸡时自动推送提醒，可直接追问） -->
+  <aside class="night-push-popup hidden" id="nightPushPopup" role="alert">
+    <div class="np-top">
+      <span class="np-app">📱 慧听禽语 · 深夜紧急告警</span>
+      <span class="np-time" id="npTime">02:18 · 刚刚</span>
+      <button type="button" class="np-close" id="npCloseBtn" aria-label="关闭通知">✕</button>
+    </div>
+    <div class="np-body">
+      <strong id="npTitle">🚨 发现疑似病鸡！S03鸡舍 C区 检出 6 次咳嗽</strong>
+      <p id="npDesc">你在休息期间系统监听到异常咳嗽超红线，已自动生成分级隔离与省钱方案。</p>
+    </div>
+    <div class="np-actions">
+      <button type="button" class="np-btn primary" id="npViewBtn">查看处置方案</button>
+      <button type="button" class="np-btn" id="npCheapBtn">💰 问更便宜的方法</button>
+      <button type="button" class="np-btn" id="npSleepBtn">🌙 能撑到天亮吗？</button>
+    </div>
+  </aside>
 
   <!-- 主动追因悬浮预警提示卡（方案 3：Agent 主动发现异常并推送追因） -->
   <div class="agent-proactive hidden" id="agentProactiveCard" data-tech-only role="status">
@@ -858,7 +980,7 @@
 
   <script src="mediapipe/hands.js?v=7.2"></script>
   <script src="browser_engine.js?v=7.2"></script>
-  <script src="app.js?v=7.7"></script>
-  <script src="interface-theme.js?v=16"></script>
+  <script src="app.js?v=7.8"></script>
+  <script src="interface-theme.js?v=17"></script>
 </body>
 </html>
