@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#060e1a">
   <title>慧听禽语 · 协同监测驾驶舱</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/ui/command-center.css?v=11">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="command-center.css?v=12">
 </head>
 <body>
   <div class="cc-bg" aria-hidden="true"></div>
@@ -14,7 +14,7 @@
     <!-- 极简顶部栏 -->
     <header class="topbar">
       <div class="tb-left">
-        <a class="back" href="/">← 返回</a>
+        <a class="back" href="./">← 返回</a>
         <div class="brand">
           <span class="live-dot-sm" id="connection" title="实时同步状态"></span>
           <h1>慧听禽语</h1>
@@ -42,7 +42,7 @@
       <p>依次执行 01 采集 → 02 降噪 → 03 分类对比 → 04 结果预警，每步结果将自动呈现在这里。</p>
       <div class="btn-row">
         <button type="button" class="button primary lg" id="startChDemoBtn">打开 01 四路实时采集 →</button>
-        <a class="button lg" href="/" style="text-decoration:none;">去左侧导入音频</a>
+        <a class="button lg" href="./" style="text-decoration:none;">去左侧导入音频</a>
       </div>
     </section>
 
@@ -246,6 +246,6 @@
   </button>
 
   <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
-  <script src="/ui/command-center.js?v=14"></script>
+  <script src="command-center.js?v=15"></script>
 </body>
 </html>

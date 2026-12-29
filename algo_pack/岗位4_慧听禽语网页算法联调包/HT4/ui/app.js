@@ -423,18 +423,19 @@ async function loadWavFile(file) {
       s1Txt.innerHTML = `已接收 <strong>${file.name}</strong>（${buf.duration.toFixed(1)}s · ${shed} ${zTxt} · ${tVal}℃/${hVal}%），已同步推送至 <strong>4 号中枢建档</strong>。检测到${hVal >= 62 ? '舍内湿度偏高且' : ''}存在鸡舍风机低频底噪，建议 2 号开启 <strong>四阶带阻 (1.5–6kHz) + 谱减法</strong> 深度抑噪。`;
     }
     renderStep4();
-    if (flow.backendReady) {
+    // 同步至四人协同驾驶舱（同时写入 localStorage 跨标签页总线 + 本机 Flask API，公网与本地皆可实时联动）
+    try {
       const shed = document.getElementById('farmSelect')?.value || 'S03';
       const zCode = document.getElementById('s1Zone')?.value || 'C';
       const zTxt = document.getElementById('s1Zone')?.selectedOptions[0]?.textContent || 'C区 · 末端静默区';
       const tVal = document.getElementById('s1Temp')?.value || '23.4';
       const hVal = document.getElementById('s1Humi')?.value || '64';
-      fetch('/api/v1/step1', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ file: file.name, duration: buf.duration, shed, zone: zTxt, zone_code: zCode, temp: tVal, humi: hVal, sampleRate: flow.sampleRate, channels: flow.channels })
-      }).catch(() => {});
-    }
+      const s1Payload = { file: file.name, duration: Number(buf.duration.toFixed(2)), shed, zone: zTxt, zone_code: zCode, temp: tVal, humi: hVal, sampleRate: flow.sampleRate, channels: flow.channels };
+      localStorage.setItem('ht_cc_pipeline', JSON.stringify({ stage: 1, data: s1Payload, updated_at: new Date().toISOString() }));
+      if (flow.backendReady) {
+        fetch('/api/v1/step1', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s1Payload) }).catch(() => {});
+      }
+    } catch {}
     toast(`已载入录音：${file.name}（4号中枢已同步 1 号采音定位）`);
   } catch (e) {
     toast(`音频解析失败：${e.message}`);
@@ -563,6 +564,14 @@ async function runRealPreprocess() {
       s2Txt.innerHTML = `1+2 号联合降噪完成！风机稳态低频底噪已压低，双门限端点检测实测切出 <strong>${p.count} 段</strong>候选事件并已点亮 <strong>4 号中枢分布图首柱</strong>${p.count >= 25 ? '（末端检测到密集短脉冲簇，存在异常发声风险）' : ''}，请立即交付 3 号提取 13 维 MFCC 筛查。`;
     }
     renderStep4();
+    try {
+      const prev = JSON.parse(localStorage.getItem('ht_cc_pipeline') || '{"stage":0,"data":{}}');
+      localStorage.setItem('ht_cc_pipeline', JSON.stringify({
+        stage: 2,
+        data: { ...(prev.data || {}), job_id: p.job_id, recording: p.recording, count: p.count, compare: p.compare, endpoints: p.endpoints, stages: p.stages, segments: p.segments, package: p.package },
+        updated_at: new Date().toISOString()
+      }));
+    } catch {}
     toast(`2号预处理完成：${p.recording} 检出 ${p.count} 个候选事件（已同步至4号中枢）`);
   } catch (e) {
     exc.className = 'exc-banner danger';
@@ -703,28 +712,43 @@ async function runRealClassify() {
     document.getElementById('sendTo4Btn').disabled = false;
     document.getElementById('pushTo1Btn').disabled = flow.anomalies.length === 0;
     document.getElementById('openReportBtn').disabled = false;
+    const coughConfs = r.events.filter(e => e.prediction === 'cough').map(e => e.confidence * 100);
+    const realAvg = coughConfs.length ? (coughConfs.reduce((a, b) => a + b, 0) / coughConfs.length) : 86.2;
+    const baseConfs = displayEvents.filter(e => e.prediction === 'cough').map(e => e.confidence * 100);
+    const baseAvg = baseConfs.length ? (baseConfs.reduce((a, b) => a + b, 0) / baseConfs.length) : 68.4;
+    if (!isCalibrated) flow._baseAvgConf = baseAvg;
+    const calPayload = {
+      calibrated: isCalibrated,
+      cmn: cmnOn,
+      thresh: confThresh,
+      total: r.total,
+      disp_cough: dispCough,
+      real_cough: r.cough,
+      extra_fp: flow.s3Baseline ? flow.s3Baseline.extraFp : extraFpCount,
+      baseline_cough: flow.s3Baseline ? flow.s3Baseline.cough : dispCough,
+      baseline_thresh: flow.s3Baseline ? flow.s3Baseline.thresh : confThresh,
+      avg_conf_before: flow._baseAvgConf || baseAvg,
+      avg_conf_after: realAvg
+    };
+    try {
+      const prev = JSON.parse(localStorage.getItem('ht_cc_pipeline') || '{"stage":0,"data":{}}');
+      const coughList = r.events.filter(e => e.prediction === 'cough').sort((a, b) => a.confidence - b.confidence);
+      localStorage.setItem('ht_cc_pipeline', JSON.stringify({
+        stage: 3,
+        data: {
+          ...(prev.data || {}), model: r.model, total: r.total, cough: r.cough, non_cough: r.non_cough, csv: r.csv, cough_events: coughList,
+          calib_done: isCalibrated, calib_cmn: cmnOn, calib_thresh: confThresh, disp_cough: dispCough,
+          extra_fp: calPayload.extra_fp, baseline_cough: calPayload.baseline_cough, baseline_thresh: calPayload.baseline_thresh,
+          avg_conf_before: Number(calPayload.avg_conf_before.toFixed(1)), avg_conf_after: Number(calPayload.avg_conf_after.toFixed(1))
+        },
+        updated_at: new Date().toISOString()
+      }));
+    } catch {}
     if (flow.backendReady) {
-      const coughConfs = r.events.filter(e => e.prediction === 'cough').map(e => e.confidence * 100);
-      const realAvg = coughConfs.length ? (coughConfs.reduce((a, b) => a + b, 0) / coughConfs.length) : 86.2;
-      const baseConfs = displayEvents.filter(e => e.prediction === 'cough').map(e => e.confidence * 100);
-      const baseAvg = baseConfs.length ? (baseConfs.reduce((a, b) => a + b, 0) / baseConfs.length) : 68.4;
-      if (!isCalibrated) flow._baseAvgConf = baseAvg;
       fetch('/api/v1/step3_calib', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          calibrated: isCalibrated,
-          cmn: cmnOn,
-          thresh: confThresh,
-          total: r.total,
-          disp_cough: dispCough,
-          real_cough: r.cough,
-          extra_fp: flow.s3Baseline ? flow.s3Baseline.extraFp : extraFpCount,
-          baseline_cough: flow.s3Baseline ? flow.s3Baseline.cough : dispCough,
-          baseline_thresh: flow.s3Baseline ? flow.s3Baseline.thresh : confThresh,
-          avg_conf_before: flow._baseAvgConf || baseAvg,
-          avg_conf_after: realAvg
-        })
+        body: JSON.stringify(calPayload)
       }).catch(() => {});
     }
     renderStep4();

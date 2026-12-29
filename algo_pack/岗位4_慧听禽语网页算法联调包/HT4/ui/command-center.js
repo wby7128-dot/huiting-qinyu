@@ -404,16 +404,37 @@
   }
 
   let lastSig = '';
-  async function refresh() {
-    const data = await api('/api/v1/overview');
-    const sig = JSON.stringify([data.pipeline?.stage, data.pipeline?.updated_at, (data.events || [])[0]?.id]);
-    if (sig === lastSig) return;
-    lastSig = sig;
-    state.tasks = data.tasks || [];
-    state.events = data.events || [];
-    state.pipeline = data.pipeline || { stage: 0, data: {} };
-    render();
+  function loadLocalFallback() {
+    try {
+      const raw = localStorage.getItem('ht_cc_pipeline');
+      if (!raw) return;
+      const p = JSON.parse(raw);
+      const sig = JSON.stringify(['local', p.stage, p.updated_at]);
+      if (sig === lastSig) return;
+      lastSig = sig;
+      state.pipeline = p;
+      connection(true);
+      render();
+    } catch {}
   }
+
+  async function refresh() {
+    try {
+      const data = await api('/api/v1/overview');
+      const sig = JSON.stringify([data.pipeline?.stage, data.pipeline?.updated_at, (data.events || [])[0]?.id]);
+      if (sig === lastSig) return;
+      lastSig = sig;
+      state.tasks = data.tasks || [];
+      state.events = data.events || [];
+      state.pipeline = data.pipeline || { stage: 0, data: {} };
+      connection(true);
+      render();
+    } catch {
+      // 公网静态模式（Cloudflare Pages / GitHub Pages）：自动回退至 localStorage 实时跨标签页同步
+      loadLocalFallback();
+    }
+  }
+  window.addEventListener('storage', (e) => { if (e.key === 'ht_cc_pipeline') { lastSig = ''; refresh(); } });
 
   function connection(online) {
     const el = $('connection');
@@ -443,6 +464,7 @@
   $('ccGoStep4Btn')?.addEventListener('click', () => { state.activeTab = 4; render(); });
   $('ccAdvanceLoopBtn')?.addEventListener('click', advanceLoop);
   $('reset-cc')?.addEventListener('click', async () => {
+    try { localStorage.removeItem('ht_cc_pipeline'); } catch {}
     await api('/api/v1/reset', { method: 'POST' }).catch(() => {});
     lastSig = ''; state.tasks = []; state.events = []; state.pipeline = { stage: 0, data: {} }; state.forceShow01 = false; state.ch3Fault = false; state.prevStage = 0; state.greeted = false; state.lastAlarmKey = ''; $('ccChatLog').innerHTML = ''; render();
   });
