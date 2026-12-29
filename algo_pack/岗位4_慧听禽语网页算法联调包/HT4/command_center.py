@@ -51,21 +51,20 @@ def create_command_center(db_path: Path, socketio):
                 payload TEXT NOT NULL DEFAULT '{}', source TEXT NOT NULL DEFAULT 'live',
                 created_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS pipeline_state (
+                id INTEGER PRIMARY KEY CHECK(id = 1),
+                stage INTEGER NOT NULL DEFAULT 0,
+                data TEXT NOT NULL DEFAULT '{}',
+                updated_at TEXT NOT NULL
+            );
             CREATE INDEX IF NOT EXISTS idx_tasks_updated ON tasks(updated_at DESC);
             CREATE INDEX IF NOT EXISTS idx_events_created ON events(created_at DESC);
         """)
-        if db.execute("SELECT COUNT(*) FROM tasks").fetchone()[0] == 0:
-            now = utc_now()
-            seed_tasks = [
-                ("demo-task-audio", "1号 · 舍内采音巡检", "1号 · 采音巡检", "done", "normal", "分区 A3 现场录音已归档，等待联合复核。", "simulation", now, now),
-                ("demo-task-denoise", "2号 · 降噪与候选切片", "2号 · 信号处理", "active", "high", "风机环境样本进入四阶段降噪。模拟进度，仅用于联调演示。", "simulation", now, now),
-                ("demo-task-classify", "3号 · 咳嗽事件分类", "3号 · 声学算法", "queued", "normal", "等待 2 号交接候选片段后调用真实分类器。", "simulation", now, now),
-                ("demo-task-command", "4号 · 风险汇总与处置建议", "4号 · 决策中枢", "active", "high", "聚合任务、事件与风险状态，形成可追踪建议。", "simulation", now, now),
-            ]
-            db.executemany("INSERT INTO tasks VALUES (?,?,?,?,?,?,?,?,?)", seed_tasks)
-            db.execute("INSERT INTO events VALUES (?,?,?,?,?,?,?,?,?)", (
-                "demo-event-start", "demo-task-denoise", "2号 · 信号处理", "task.started",
-                "演示任务已开始：风机环境降噪与切片", "info", json.dumps({"demo": True}), "simulation", now))
+        # 清空旧的演示模拟数据，确保初始为空态，由真实 01→02→03→04 流程逐步填满
+        db.execute("DELETE FROM events WHERE source='simulation'")
+        db.execute("DELETE FROM tasks WHERE source='simulation'")
+        if db.execute("SELECT COUNT(*) FROM pipeline_state").fetchone()[0] == 0:
+            db.execute("INSERT INTO pipeline_state VALUES (1, 0, '{}', ?)", (utc_now(),))
 
     def fail(message, status=400):
         return jsonify({"ok": False, "error": {"message": message}}), status
@@ -102,10 +101,12 @@ def create_command_center(db_path: Path, socketio):
         with closing(connect()) as db, db:
             tasks = [task_json(row) for row in db.execute("SELECT * FROM tasks ORDER BY updated_at DESC LIMIT 100")]
             events = [event_json(row) for row in db.execute("SELECT * FROM events ORDER BY created_at DESC LIMIT 30")]
+            ps = db.execute("SELECT stage, data, updated_at FROM pipeline_state WHERE id=1").fetchone()
+        pipeline = {"stage": ps["stage"], "data": json.loads(ps["data"] or "{}"), "updated_at": ps["updated_at"]} if ps else {"stage": 0, "data": {}}
         active = sum(task["status"] in {"queued", "active", "blocked"} for task in tasks)
         risks = [event for event in events if event["severity"] in {"warning", "high", "critical"}]
         return jsonify({"ok": True, "data": {"members": ["1号 · 采音巡检", "2号 · 信号处理", "3号 · 声学算法", "4号 · 决策中枢"],
-                        "tasks": tasks, "events": events, "metrics": {"total_tasks": len(tasks), "open_tasks": active,
+                        "tasks": tasks, "events": events, "pipeline": pipeline, "metrics": {"total_tasks": len(tasks), "open_tasks": active,
                         "risk_count": len(risks)}, "simulation_present": any(t["source"] == "simulation" for t in tasks)}})
 
     @blueprint.get("/api/v1/tasks")
@@ -218,4 +219,152 @@ def create_command_center(db_path: Path, socketio):
             mode = "simulated-rule-based"
         return jsonify({"ok": True, "data": {**result, "provider": mode, "simulated": mode != "real", "generated_at": utc_now()}})
 
+    def update_pipeline_state(stage: int, patch: dict, reset: bool = False):
+        now = utc_now()
+        with closing(connect()) as db, db:
+            if reset:
+                merged = dict(patch or {})
+            else:
+                row = db.execute("SELECT data FROM pipeline_state WHERE id=1").fetchone()
+                cur = json.loads(row["data"] or "{}") if row else {}
+                cur.update(patch or {})
+                merged = cur
+            db.execute("INSERT OR REPLACE INTO pipeline_state (id, stage, data, updated_at) VALUES (1, ?, ?, ?)",
+                       (int(stage), json.dumps(merged, ensure_ascii=False), now))
+        payload = {"stage": int(stage), "data": merged, "updated_at": now}
+        socketio.emit("command:state", {"type": "pipeline.updated", "data": payload}, namespace="/command-center")
+        return payload
+
+    @blueprint.post("/api/v1/reset")
+    def reset_center():
+        with closing(connect()) as db, db:
+            db.execute("DELETE FROM events")
+            db.execute("DELETE FROM tasks")
+            db.execute("INSERT OR REPLACE INTO pipeline_state (id, stage, data, updated_at) VALUES (1, 0, '{}', ?)", (utc_now(),))
+        socketio.emit("command:reset", {"type": "center.reset"}, namespace="/command-center")
+        return jsonify({"ok": True, "data": {"reset": True}})
+
+    @blueprint.post("/api/v1/step1")
+    def step1_sync():
+        body = request.get_json(silent=True) or {}
+        fname = str(body.get("file") or "录音文件")[:80]
+        dur = float(body.get("duration") or 0)
+        shed = str(body.get("shed") or "S03")[:30]
+        zone = str(body.get("zone") or "C区 · 末端静默区")[:40]
+        zone_code = str(body.get("zone_code") or ("A" if "A" in zone else "B" if "B" in zone else "C"))[:4]
+        temp = str(body.get("temp") or "23.4")[:16]
+        humi = str(body.get("humi") or "64")[:16]
+        sr = int(body.get("sampleRate") or 44100)
+        ch = int(body.get("channels") or 1)
+        # 新导入音频时先清零上一轮数据，保证每轮演示干净从 0 逐步填满
+        with closing(connect()) as db, db:
+            db.execute("DELETE FROM events")
+            db.execute("DELETE FROM tasks")
+        socketio.emit("command:reset", {"type": "center.reset"}, namespace="/command-center")
+        update_pipeline_state(1, {
+            "file": fname, "duration": round(dur, 2), "shed": shed,
+            "zone": zone, "zone_code": zone_code, "temp": temp, "humi": humi,
+            "sampleRate": sr, "channels": ch
+        }, reset=True)
+        ev = record_live_event(
+            actor="1号 · 采音巡检",
+            kind="audio.imported",
+            message=f"已采集并体检现场音频 {fname}（{dur:.1f}s · {shed} {zone} · {temp}℃/{humi}%），交棒 2 号降噪",
+            severity="warning" if float(humi or 0) >= 62 else "info",
+            task_id="live-task-1",
+            task_title="1号 · 舍内采音巡检",
+            task_owner="1号 · 采音巡检",
+            task_status="done",
+            task_priority="normal",
+            task_desc=f"已采音 {fname}（{dur:.1f}s · {shed} {zone} · {temp}℃/{humi}%），体检合格。",
+            payload=body
+        )
+        return jsonify({"ok": True, "data": ev}), 201
+
+    @blueprint.post("/api/v1/step3_calib")
+    def step3_calib_sync():
+        body = request.get_json(silent=True) or {}
+        is_cal = bool(body.get("calibrated"))
+        total = int(body.get("total") or 0)
+        disp_cough = int(body.get("disp_cough") or 0)
+        real_cough = int(body.get("real_cough") or 0)
+        extra_fp = int(body.get("extra_fp") or 0)
+        thresh = float(body.get("thresh") or 0.48)
+        base_cough = int(body.get("baseline_cough") or disp_cough)
+        base_thresh = float(body.get("baseline_thresh") or 0.48)
+        avg_before = float(body.get("avg_conf_before") or 68.4)
+        avg_after = float(body.get("avg_conf_after") or 86.2)
+
+        update_pipeline_state(3, {
+            "calib_done": is_cal,
+            "calib_cmn": bool(body.get("cmn")),
+            "calib_thresh": round(thresh, 2),
+            "disp_cough": disp_cough,
+            "extra_fp": extra_fp,
+            "baseline_cough": base_cough,
+            "baseline_thresh": round(base_thresh, 2),
+            "avg_conf_before": round(avg_before, 1),
+            "avg_conf_after": round(avg_after, 1)
+        })
+        if not is_cal:
+            ev = record_live_event(
+                actor="3号 · 声学算法",
+                kind="calib.baseline",
+                message=f"⚠️ 初版基线对比实验发现异常（未开 CMN · 阈值 {thresh:.2f}）：疑似咳嗽虚高至 {disp_cough} 段（含 {extra_fp} 段风机余噪误报），待现场调优！",
+                severity="warning",
+                task_id="live-task-3",
+                task_title="3号 · 咳嗽事件分类与调优对比",
+                task_owner="3号 · 声学算法",
+                task_status="active",
+                task_priority="high",
+                task_desc=f"初版基线检出 {disp_cough} 段（含 {extra_fp} 段误报），正在现场开启 CMN + 阈值校准对比。",
+                payload=body
+            )
+        else:
+            drop_pct = round(((base_cough - real_cough) / base_cough) * 100, 1) if base_cough > 0 else 0
+            ev = record_live_event(
+                actor="3号 · 声学算法",
+                kind="calib.verified",
+                message=f"✅ 现场调优对比实验通过（CMN 开启 + 阈值 {thresh:.2f}）：疑似咳嗽由 {base_cough} 段精准收敛至 {real_cough} 段，误报直降 -{drop_pct}%！",
+                severity="info",
+                task_id="live-task-3",
+                task_title="3号 · 咳嗽事件分类与调优对比",
+                task_owner="3号 · 声学算法",
+                task_status="done",
+                task_priority="high",
+                task_desc=f"对比验证通过：{base_cough} 段 → {real_cough} 段（误报 -{drop_pct}%），平均置信度提升至 {avg_after:.1f}%。",
+                payload=body
+            )
+        return jsonify({"ok": True, "data": ev}), 201
+
+    def record_live_event(*, actor, kind, message, severity="info", task_id=None, task_title=None, task_owner=None, task_status=None, task_priority="normal", task_desc=None, payload=None):
+        """由真实算法路由调用：自动创建或更新 SQLite 任务（live）并通过 Socket.IO 实时推给驾驶舱。"""
+        now = utc_now()
+        updated_task = None
+        with closing(connect()) as db, db:
+            if task_id:
+                exists = db.execute("SELECT 1 FROM tasks WHERE id=?", (task_id,)).fetchone()
+                if exists:
+                    sets, vals = ["source='live'", "updated_at=?"], [now]
+                    if task_status in {"queued", "active", "blocked", "done"}:
+                        sets.append("status=?"); vals.append(task_status)
+                    if isinstance(task_desc, str) and task_desc.strip():
+                        sets.append("description=?"); vals.append(task_desc.strip()[:2000])
+                    db.execute(f"UPDATE tasks SET {', '.join(sets)} WHERE id=?", (*vals, task_id))
+                else:
+                    st = task_status if task_status in {"queued", "active", "blocked", "done"} else "active"
+                    pr = task_priority if task_priority in {"low", "normal", "high", "urgent"} else "normal"
+                    db.execute("INSERT INTO tasks VALUES (?,?,?,?,?,?,?,?,?)", (
+                        task_id, (task_title or actor)[:160], (task_owner or actor)[:80],
+                        st, pr, (task_desc or "")[:2000], "live", now, now))
+                updated_task = task_json(db.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone())
+            event = create_event(db, actor=actor, kind=kind, message=message, severity=severity,
+                                 task_id=task_id, payload=payload or {}, source="live")
+        if updated_task:
+            emit_task(updated_task, "updated")
+        emit_event(event)
+        return event
+
+    blueprint.record_live_event = record_live_event
+    blueprint.update_pipeline_state = update_pipeline_state
     return blueprint

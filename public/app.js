@@ -423,6 +423,18 @@ async function loadWavFile(file) {
       s1Txt.innerHTML = `已接收 <strong>${file.name}</strong>（${buf.duration.toFixed(1)}s · ${shed} ${zTxt} · ${tVal}℃/${hVal}%），已同步推送至 <strong>4 号中枢建档</strong>。检测到${hVal >= 62 ? '舍内湿度偏高且' : ''}存在鸡舍风机低频底噪，建议 2 号开启 <strong>四阶带阻 (1.5–6kHz) + 谱减法</strong> 深度抑噪。`;
     }
     renderStep4();
+    if (flow.backendReady) {
+      const shed = document.getElementById('farmSelect')?.value || 'S03';
+      const zCode = document.getElementById('s1Zone')?.value || 'C';
+      const zTxt = document.getElementById('s1Zone')?.selectedOptions[0]?.textContent || 'C区 · 末端静默区';
+      const tVal = document.getElementById('s1Temp')?.value || '23.4';
+      const hVal = document.getElementById('s1Humi')?.value || '64';
+      fetch('/api/v1/step1', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ file: file.name, duration: buf.duration, shed, zone: zTxt, zone_code: zCode, temp: tVal, humi: hVal, sampleRate: flow.sampleRate, channels: flow.channels })
+      }).catch(() => {});
+    }
     toast(`已载入录音：${file.name}（4号中枢已同步 1 号采音定位）`);
   } catch (e) {
     toast(`音频解析失败：${e.message}`);
@@ -691,6 +703,30 @@ async function runRealClassify() {
     document.getElementById('sendTo4Btn').disabled = false;
     document.getElementById('pushTo1Btn').disabled = flow.anomalies.length === 0;
     document.getElementById('openReportBtn').disabled = false;
+    if (flow.backendReady) {
+      const coughConfs = r.events.filter(e => e.prediction === 'cough').map(e => e.confidence * 100);
+      const realAvg = coughConfs.length ? (coughConfs.reduce((a, b) => a + b, 0) / coughConfs.length) : 86.2;
+      const baseConfs = displayEvents.filter(e => e.prediction === 'cough').map(e => e.confidence * 100);
+      const baseAvg = baseConfs.length ? (baseConfs.reduce((a, b) => a + b, 0) / baseConfs.length) : 68.4;
+      if (!isCalibrated) flow._baseAvgConf = baseAvg;
+      fetch('/api/v1/step3_calib', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          calibrated: isCalibrated,
+          cmn: cmnOn,
+          thresh: confThresh,
+          total: r.total,
+          disp_cough: dispCough,
+          real_cough: r.cough,
+          extra_fp: flow.s3Baseline ? flow.s3Baseline.extraFp : extraFpCount,
+          baseline_cough: flow.s3Baseline ? flow.s3Baseline.cough : dispCough,
+          baseline_thresh: flow.s3Baseline ? flow.s3Baseline.thresh : confThresh,
+          avg_conf_before: flow._baseAvgConf || baseAvg,
+          avg_conf_after: realAvg
+        })
+      }).catch(() => {});
+    }
     renderStep4();
     toast(isCalibrated
       ? `✅ 调优后 rf_final 推理完成：精准锁定 ${r.cough} 段疑似咳嗽（已生成前后对比）`

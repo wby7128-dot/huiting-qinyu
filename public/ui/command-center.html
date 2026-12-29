@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#060e1a">
+  <title>慧听禽语 · 协同监测驾驶舱</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/ui/command-center.css?v=11">
+</head>
+<body>
+  <div class="cc-bg" aria-hidden="true"></div>
+  <main class="shell">
+    <!-- 极简顶部栏 -->
+    <header class="topbar">
+      <div class="tb-left">
+        <a class="back" href="/">← 返回</a>
+        <div class="brand">
+          <span class="live-dot-sm" id="connection" title="实时同步状态"></span>
+          <h1>慧听禽语</h1>
+        </div>
+      </div>
+
+      <nav class="relay-pills" id="relayPills" role="tablist">
+        <button type="button" class="rp" id="rp1" data-tab="1">01 采集</button>
+        <button type="button" class="rp" id="rp2" data-tab="2">02 降噪</button>
+        <button type="button" class="rp" id="rp3" data-tab="3">03 分类对比</button>
+        <button type="button" class="rp" id="rp4" data-tab="4">04 结果预警</button>
+      </nav>
+
+      <div class="tb-right">
+        <button id="open-phone-preview" class="button sm" type="button">📱 手机端</button>
+        <button id="open-export" class="button sm" type="button">⬇ 导出</button>
+        <button id="reset-cc" class="button sm" type="button">🧹 重置</button>
+      </div>
+    </header>
+
+    <!-- 阶段 0：极简待命 -->
+    <section id="cc-blank" class="blank-hero">
+      <div class="blank-glow">🎙️</div>
+      <h2>等待开始监测</h2>
+      <p>依次执行 01 采集 → 02 降噪 → 03 分类对比 → 04 结果预警，每步结果将自动呈现在这里。</p>
+      <div class="btn-row">
+        <button type="button" class="button primary lg" id="startChDemoBtn">打开 01 四路实时采集 →</button>
+        <a class="button lg" href="/" style="text-decoration:none;">去左侧导入音频</a>
+      </div>
+    </section>
+
+    <div id="cc-active" class="cc-active hidden">
+      <section class="blank-hero hidden" id="secStepLocked" style="min-height:380px;">
+        <div class="blank-glow">⏳</div>
+        <h2 id="lockedTitle">等待前序步骤</h2>
+        <p id="lockedDesc">请先完成前序步骤，数据将自动同步。</p>
+      </section>
+
+      <!-- ==================== 01 采集 ==================== -->
+      <section class="step-view hidden" id="secStage1">
+        <div class="slim-bar">
+          <strong>A–D 四路实时采集监测</strong>
+          <div class="btn-row">
+            <button type="button" class="button warn sm" id="ch3FaultBtn">⚠️ 模拟 CH3 故障</button>
+            <button type="button" class="button primary sm hidden" id="ch3RecoverBtn">✓ 调回增益恢复 CH3</button>
+          </div>
+        </div>
+
+        <div class="fault-banner hidden" id="ch3FaultBanner">
+          <strong>🚨 CH3（C区）无信号响应</strong>
+          <span>请 1 号核对接线并调回增益后复测。</span>
+        </div>
+
+        <div class="ch-grid" id="ccChGrid"></div>
+        <div class="slim-summary" id="ccStep1Slim"></div>
+      </section>
+
+      <!-- ==================== 02 降噪 ==================== -->
+      <section class="step-view hidden" id="secStage2">
+        <div class="grid-2">
+          <article class="panel">
+            <div class="card-head-sm"><strong>降噪前后声谱对照</strong><span class="badge ok" id="ccS2CountBadge">0 段</span></div>
+            <img id="ccCompareImg" class="plot-img" alt="声谱对照图">
+          </article>
+          <article class="panel">
+            <div class="card-head-sm"><strong>端点切片标定</strong><div class="btn-row" id="ccS2Links"></div></div>
+            <img id="ccEndpointsImg" class="plot-img" alt="端点检测图">
+          </article>
+        </div>
+
+        <article class="panel">
+          <div class="card-head-sm"><strong>🎧 原声 vs 降噪输出对比试听</strong></div>
+          <div class="listen-compare" id="ccStagesAudio"></div>
+        </article>
+      </section>
+
+      <!-- ==================== 03 分类对比（去重后只留 1 张核心对比图 + 原声队列） ==================== -->
+      <section class="step-view hidden" id="secStage3">
+        <article class="panel cmp-hero" id="ccCompareHero">
+          <div class="card-head-sm">
+            <strong>🔬 调优前后对比实验（初版基线 vs CMN 校准）</strong>
+            <div class="btn-row">
+              <span class="badge danger" id="ccCmpStatusBadge">⚠️ 初版异常</span>
+              <a id="ccCsvLink" class="button sm hidden" download>⬇ CSV</a>
+              <button type="button" class="button primary sm" id="ccGoStep4Btn">查看 04 结果预警 →</button>
+            </div>
+          </div>
+
+          <div class="cmp-grid">
+            <div class="cmp-cards">
+              <div class="cmp-box before">
+                <div class="cb-tag">调优前 · 初版基线</div>
+                <div class="cb-num" id="ccBaseNum">--</div>
+                <div class="cb-sub" id="ccBaseSub">阈值 0.48 · 无 CMN</div>
+              </div>
+              <div class="cmp-mid-arrow">➜</div>
+              <div class="cmp-box after" id="ccAfterBox">
+                <div class="cb-tag">调优后 · CMN 校准</div>
+                <div class="cb-num" id="ccAfterNum">待调优</div>
+                <div class="cb-sub" id="ccAfterSub">阈值 0.62 · CMN 已开启</div>
+              </div>
+            </div>
+            <div class="cmp-chart-card">
+              <canvas id="ccCompareCanvas" width="560" height="175"></canvas>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="card-head-sm">
+            <strong>🎧 疑似咳嗽原声回放（点击核听）</strong>
+            <span class="badge danger" id="ccCoughCountBadge">0 条</span>
+          </div>
+          <div id="ccCoughQueue" class="cough-queue-grid"></div>
+        </article>
+      </section>
+
+      <!-- ==================== 04 结果预警（极致减法 · 农户 1 秒看懂问题与行动） ==================== -->
+      <section class="step-view hidden" id="secStage4">
+        <article class="panel farmer-hero" id="ccAlertBox">
+          <!-- 视觉唯一中心：大字突出核心问题 -->
+          <div class="fh-top">
+            <span class="fv-pill" id="ccVerdictPill">🚨 需要马上查看</span>
+            <span class="fv-score-pill" id="ccHealthPill">健康分 52</span>
+          </div>
+          <h2 class="fh-title" id="ccAlertTitle">C区发现疑似病鸡 · 听到 15 声咳嗽</h2>
+          <p class="fh-sub" id="ccFarmerSub">S03鸡舍 · 当前湿度 64%（偏潮湿）· 其余区域正常</p>
+
+          <!-- 四区极简一行对比条（替代原来的 4 大块卡片） -->
+          <div class="zone-strip" id="ccZone4Grid"></div>
+
+          <!-- 3 句极短大白话行动（不写长段落） -->
+          <div class="todo-short" id="ccAdvice3"></div>
+
+          <!-- 底部唯一行动栏 -->
+          <div class="fh-actions">
+            <button type="button" class="button primary lg" id="ccAdvanceLoopBtn">✓ 我已去鸡舍查看</button>
+            <button type="button" class="button lg" id="ccAskCheapQuick">💰 有没有更省钱的办法？</button>
+            <button type="button" class="button lg" id="ccAskSleepQuick">🌙 半夜能撑到天亮吗？</button>
+            <span class="loop-pill" id="ccLoopBadge" style="margin-left:auto;">未查看</span>
+          </div>
+          <div class="fh-vet">⚕️ 具体用药请由执业兽医结合现场诊断决定</div>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <!-- 📱 手机端预览 -->
+  <dialog id="phone-dialog" class="phone-dlg">
+    <div class="card-head-sm"><strong>📱 手机端深夜告警</strong><button class="icon-button" id="close-phone-dlg">×</button></div>
+    <div class="phone-mock">
+      <div class="pm-status-bar"><span>02:18</span><span>5G · 94%</span></div>
+      <div class="pm-notif">
+        <div class="pm-n-head"><span>🐥 慧听禽语 · 急报</span><span>刚刚</span></div>
+        <strong id="pmNotifTitle">等待监测...</strong>
+        <p id="pmNotifDesc">发现异常将实时推送到手机锁屏。</p>
+      </div>
+      <div class="pm-card"><div class="pm-c-lbl">处理状态</div><div class="pm-c-val" id="pmLoopState">未查看</div></div>
+      <button type="button" class="button primary" id="pmConfirmBtn">✓ 我已查看</button>
+      <button type="button" class="button" id="pmAskCheapBtn">💰 问更省钱办法</button>
+    </div>
+  </dialog>
+
+  <!-- 📤 导出报告 -->
+  <dialog id="export-dialog" class="export-dlg">
+    <div class="card-head-sm"><strong>📤 导出监测报告</strong><button class="icon-button" id="close-export-dlg">×</button></div>
+    <div class="exp-tabs">
+      <button type="button" class="button sm exp-fmt active" data-fmt="html">HTML 报告</button>
+      <button type="button" class="button sm exp-fmt" data-fmt="csv">CSV 台账</button>
+      <button type="button" class="button sm exp-fmt" data-fmt="json">JSON 数据</button>
+    </div>
+    <textarea id="expPreview" class="exp-preview" readonly rows="9"></textarea>
+    <div class="form-actions">
+      <span id="expStatus" class="muted" style="margin-right:auto;font-size:12px;">已生成</span>
+      <button type="button" class="button" id="expCopyBtn">复制</button>
+      <button type="button" class="button primary" id="expDownloadBtn">下载</button>
+    </div>
+  </dialog>
+
+  <!-- 🐥 3D 像素小鸡 AI 助手（统一收口：报警提醒 + 点开直接对话，绝不遮挡正文） -->
+  <div class="cc-chick-drawer hidden" id="ccChickDrawer" role="dialog" aria-label="慧听禽医问答">
+    <div class="ca-head">
+      <span>🐥 慧听禽医 · 在线问答</span>
+      <button type="button" class="ca-close" id="ccDrawerClose">×</button>
+    </div>
+    <div class="ai-chips" style="margin-bottom:8px;">
+      <button type="button" class="chip" data-ask="该区咳嗽增多，应先检查哪些情况？">🔍 先查什么？</button>
+      <button type="button" class="chip" data-ask="有没有更便宜的方法？">💰 更省钱办法？</button>
+      <button type="button" class="chip" data-ask="我现在在睡觉，能不能撑到天亮再处理？">🌙 能撑到天亮吗？</button>
+    </div>
+    <div id="ccChatLog" class="chat-log"></div>
+    <form id="ccChatForm" class="chat-form">
+      <input type="text" id="ccChatInput" placeholder="直接打字提问..." autocomplete="off">
+      <button type="submit" class="button primary sm">发送</button>
+    </form>
+  </div>
+
+  <div class="cc-chick-alarm hidden" id="ccChickAlarm" role="alert">
+    <div class="ca-head">
+      <span>🚨 慧听禽医 · 报警提醒</span>
+      <button type="button" class="ca-close" id="ccAlarmClose">×</button>
+    </div>
+    <p id="ccAlarmText">发现疑似病鸡咳嗽，请尽快查看！</p>
+    <div class="ca-btns">
+      <button type="button" class="button primary sm" id="ccAlarmViewBtn">查看结果</button>
+      <button type="button" class="button sm" id="ccAlarmCheapBtn">💰 更省钱办法</button>
+    </div>
+  </div>
+
+  <button type="button" class="cc-chick-fab" id="ccChickFab" title="慧听禽医 AI">
+    <span class="cc-chick-bubble" id="ccChickBubble">叽~ 听鸡舍中</span>
+    <span class="cc-chick-stage" aria-hidden="true">
+      <span class="cc-chick-ring"></span>
+      <svg class="cc-chick-svg" viewBox="0 0 18 18" shape-rendering="crispEdges">
+        <rect x="7" y="1" width="2" height="1" fill="#f97316"/><rect x="9" y="2" width="2" height="1" fill="#fb923c"/><rect x="6" y="2" width="1" height="1" fill="#fbbf24"/>
+        <rect x="4" y="4" width="1" height="2" fill="#38bdf8"/><rect x="5" y="3" width="8" height="1" fill="#38bdf8"/><rect x="13" y="4" width="1" height="2" fill="#38bdf8"/>
+        <rect x="5" y="4" width="8" height="2" fill="#fef08a"/><rect x="4" y="6" width="10" height="4" fill="#fde047"/><rect x="5" y="5" width="3" height="1" fill="#fef9c3"/>
+        <rect x="4" y="10" width="10" height="3" fill="#facc15"/><rect x="5" y="13" width="8" height="1" fill="#d97706"/><rect x="12" y="7" width="2" height="6" fill="#eab308"/>
+        <rect x="3" y="6" width="1" height="3" fill="#2dd4bf"/><rect x="14" y="6" width="1" height="3" fill="#2dd4bf"/>
+        <rect x="6" y="7" width="1" height="2" fill="#0f172a"/><rect x="11" y="7" width="1" height="2" fill="#0f172a"/>
+        <rect x="5" y="9" width="1" height="1" fill="#fb7185" opacity="0.85"/><rect x="12" y="9" width="1" height="1" fill="#fb7185" opacity="0.85"/>
+        <rect x="8" y="8" width="2" height="1" fill="#fb923c"/><rect x="8" y="9" width="2" height="1" fill="#ea580c"/>
+        <rect x="2" y="9" width="2" height="3" fill="#facc15"/><rect x="14" y="9" width="2" height="3" fill="#eab308"/>
+        <rect x="6" y="14" width="1" height="2" fill="#f97316"/><rect x="5" y="16" width="2" height="1" fill="#ea580c"/>
+        <rect x="11" y="14" width="1" height="2" fill="#f97316"/><rect x="11" y="16" width="2" height="1" fill="#ea580c"/>
+      </svg>
+    </span>
+    <span class="cc-chick-tag">慧听禽医</span>
+  </button>
+
+  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+  <script src="/ui/command-center.js?v=14"></script>
+</body>
+</html>
