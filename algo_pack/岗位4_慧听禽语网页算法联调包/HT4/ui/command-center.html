@@ -24,5 +24,5 @@
     <footer>岗位 4 · 统一 JSON API <code>/api/v1</code> · SQLite 任务/事件记录 · Socket.IO 实时推送</footer>
   </main>
   <dialog id="task-dialog"><form method="dialog" id="task-form"><div class="section-head"><h2>新建协同任务</h2><button class="icon-button" value="cancel" aria-label="关闭">×</button></div><label>任务标题<input name="title" required maxlength="160" placeholder="例如：复核 A3 舍区异常声事件"></label><label>负责人<select name="owner"><option>1号 · 采音巡检</option><option>2号 · 信号处理</option><option>3号 · 声学算法</option><option>4号 · 决策中枢</option></select></label><label>优先级<select name="priority"><option value="normal">普通</option><option value="high">高</option><option value="urgent">紧急</option><option value="low">低</option></select></label><label>任务说明<textarea name="description" rows="3"></textarea></label><div class="form-actions"><button class="button" value="cancel">取消</button><button class="button primary" id="save-task" type="button">创建任务</button></div></form></dialog>
-  <script src="/socket.io/socket.io.js"></script><script src="/ui/command-center.js"></script>
+  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script><script src="/ui/command-center.js"></script>
 </body></html>
