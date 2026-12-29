@@ -1,0 +1,191 @@
+﻿import os
+import librosa
+import numpy as np
+import matplotlib.pyplot as plt
+import soundfile as sf
+
+
+def short_time_energy(signal, frame_size, hop_length):
+    # 计算短时能量
+    energy = np.array([
+        np.sum(signal[i:i + frame_size] ** 2)
+        for i in range(0, len(signal), hop_length)
+    ])
+    return energy
+
+
+def zero_crossing_rate(signal, frame_size, hop_length):
+    # 计算过零率
+    zcr = []
+
+    for i in range(0, len(signal), hop_length):
+        frame = signal[i:i + frame_size]
+
+        if len(frame) < 2:
+            zcr.append(0)
+            continue
+
+        crossings = np.sum(np.abs(np.diff(np.sign(frame)))) / 2
+        zcr.append(crossings / len(frame))
+
+    return np.array(zcr)
+
+
+def double_threshold_endpoint_detection(energy, zcr, high_threshold, low_threshold, zcr_threshold):
+    # 短时能量 + 过零率的双阈值端点检测
+    events = []
+    is_event = False
+
+    min_len = min(len(energy), len(zcr))
+
+    for i in range(min_len):
+        e = energy[i]
+        z = zcr[i]
+
+        # 事件开始：短时能量超过高阈值
+        if e > high_threshold and not is_event:
+            start = i
+            is_event = True
+
+        # 事件结束：短时能量低于低阈值，同时过零率低于阈值
+        elif e < low_threshold and z < zcr_threshold and is_event:
+            end = i
+            is_event = False
+            events.append((start, end))
+
+    if is_event:
+        events.append((start, min_len - 1))
+
+    return events
+
+
+def process_audio_file(file_path, output_base_dir):
+    # 加载音频文件
+    y, sr = librosa.load(file_path, sr=None)
+
+    # 参数设置
+    frame_size = 1024
+    hop_length = 512
+
+    # 计算短时能量和过零率
+    energy = short_time_energy(y, frame_size, hop_length)
+    zcr = zero_crossing_rate(y, frame_size, hop_length)
+
+    # 设置阈值
+    high_threshold = np.mean(energy) * 0.5
+    low_threshold = np.mean(energy) * 0.2
+    zcr_threshold = np.mean(zcr)
+
+    # 端点检测
+    events = double_threshold_endpoint_detection(
+        energy,
+        zcr,
+        high_threshold,
+        low_threshold,
+        zcr_threshold
+    )
+
+    # 将事件帧索引转换为时间
+    event_times = [
+        (start * hop_length / sr, end * hop_length / sr)
+        for start, end in events
+    ]
+
+    # 获取音频文件的名称（不带扩展名）
+    file_name = os.path.splitext(os.path.basename(file_path))[0]
+
+    # 创建每个音频文件的保存目录
+    output_dir = os.path.join(output_base_dir, file_name)
+    os.makedirs(output_dir, exist_ok=True)
+
+    # 标签文件路径
+    label_file_path = os.path.join(output_dir, "event_labels.txt")
+
+    # 打开文件以写入标签信息
+    with open(label_file_path, 'w', encoding='utf-8') as label_file:
+        label_file.write("Event Number\tStart Time (s)\tEnd Time (s)\n")
+
+        # 提取和保存每个声音事件
+        for i, (start, end) in enumerate(events):
+            start_sample = int(start * hop_length)
+            end_sample = int(end * hop_length)
+
+            event_audio = y[start_sample:end_sample]
+
+            output_file = os.path.join(
+                output_dir,
+                f"{start_sample / sr:.2f}_to_{end_sample / sr:.2f}.wav"
+            )
+
+            sf.write(output_file, event_audio, sr)
+            print(f"Event {i + 1}: Saved to {output_file}")
+
+            label_file.write(
+                f"{i + 1}\t{start_sample / sr:.2f}\t{end_sample / sr:.2f}\n"
+            )
+
+    # 可视化短时能量、过零率和检测到的事件
+    plt.figure(figsize=(12, 6))
+
+    plt.plot(np.arange(len(y)) / sr, y, label='Audio Signal')
+
+    if max(energy) > 0:
+        plt.plot(
+            np.arange(len(energy)) * hop_length / sr,
+            energy / max(energy),
+            label='Short-Time Energy'
+        )
+
+    if max(zcr) > 0:
+        plt.plot(
+            np.arange(len(zcr)) * hop_length / sr,
+            zcr / max(zcr),
+            label='Zero-Crossing Rate'
+        )
+
+    for idx, (start_time, end_time) in enumerate(event_times):
+        plt.axvspan(
+            start_time,
+            end_time,
+            color='r',
+            alpha=0.3,
+            label='Detected Event' if idx == 0 else ""
+        )
+
+    plt.xlabel('Time (s)')
+    plt.ylabel('Amplitude / Normalized Feature Value')
+    plt.title('Short-Time Energy, Zero-Crossing Rate and Detected Events')
+    plt.legend()
+
+    # 保存图像
+    image_output_path = os.path.join(output_dir, "energy_zcr_and_events.png")
+    plt.savefig(image_output_path)
+    print(f"Figure saved to {image_output_path}")
+
+    # 显示图像
+    plt.show()
+
+    print(f"Labels saved to {label_file_path}")
+
+
+def process_folder_recursively(base_folder, output_base_dir):
+    # 遍历基文件夹下的所有子文件夹
+    for root, dirs, files in os.walk(base_folder):
+        for dir_name in dirs:
+            subfolder_path = os.path.join(root, dir_name)
+            print(f"Processing folder: {subfolder_path}")
+
+            output_subfolder = os.path.join(output_base_dir, dir_name)
+            os.makedirs(output_subfolder, exist_ok=True)
+
+            for filename in os.listdir(subfolder_path):
+                if filename.lower().endswith(".wav"):
+                    file_path = os.path.join(subfolder_path, filename)
+                    process_audio_file(file_path, output_subfolder)
+
+
+# 示例用法
+base_folder = r'D:/声音实验/'
+output_base_dir = r'D:/声音实验/'
+
+process_folder_recursively(base_folder, output_base_dir)

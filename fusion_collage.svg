@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <!-- The Traveler 极黑丝绒基底 -->
+    <radialGradient id="fBg" cx="50%" cy="40%" r="72%">
+      <stop offset="0%" stop-color="#151118"/>
+      <stop offset="56%" stop-color="#0a080c"/>
+      <stop offset="100%" stop-color="#050406"/>
+    </radialGradient>
+
+    <!-- 博物馆暗角暖金与绯红聚光 -->
+    <radialGradient id="fGlowL" cx="10%" cy="48%" r="36%">
+      <stop offset="0%" stop-color="#c99352" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#08060a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="fGlowR" cx="90%" cy="56%" r="34%">
+      <stop offset="0%" stop-color="#4e7442" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#08060a" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- 复古大橘日（Diesel Farm 元素融入暗夜） -->
+    <radialGradient id="fSun" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f28c4b" stop-opacity="0.88"/>
+      <stop offset="78%" stop-color="#c9562b" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#5c1f10" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- The Traveler 橄榄古铜阔叶 -->
+    <linearGradient id="fOlive" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#687a48"/>
+      <stop offset="52%" stop-color="#374627"/>
+      <stop offset="100%" stop-color="#141a0f"/>
+    </linearGradient>
+    <linearGradient id="fBronze" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b6740"/>
+      <stop offset="52%" stop-color="#453623"/>
+      <stop offset="100%" stop-color="#17120c"/>
+    </linearGradient>
+
+    <!-- The Traveler 标志绯红渐变扇花 -->
+    <linearGradient id="fRose" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#c72258"/>
+      <stop offset="48%" stop-color="#e37e9a"/>
+      <stop offset="84%" stop-color="#f6e3e7"/>
+      <stop offset="100%" stop-color="#fffaf8"/>
+    </linearGradient>
+
+    <!-- Diesel Farm 标志矢车菊蓝花 -->
+    <linearGradient id="fCorn" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#90bce8"/>
+      <stop offset="52%" stop-color="#4778b2"/>
+      <stop offset="100%" stop-color="#1b375e"/>
+    </linearGradient>
+
+    <!-- 栖鸟羽翼 -->
+    <linearGradient id="fBirdH" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c42850"/>
+      <stop offset="68%" stop-color="#7c1934"/>
+      <stop offset="100%" stop-color="#360b16"/>
+    </linearGradient>
+    <linearGradient id="fBirdW" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6b823f"/>
+      <stop offset="60%" stop-color="#364a20"/>
+      <stop offset="100%" stop-color="#17220d"/>
+    </linearGradient>
+
+    <!-- 拼贴纸片柔和投影 -->
+    <filter id="fCut" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="5" dy="8" stdDeviation="7" flood-color="#000000" flood-opacity="0.68"/>
+    </filter>
+  </defs>
+
+  <!-- 1. 极黑丝绒基底 + 暖金/森林绿聚光 -->
+  <rect width="1920" height="1080" fill="url(#fBg)"/>
+  <rect width="1920" height="1080" fill="url(#fGlowL)"/>
+  <rect width="1920" height="1080" fill="url(#fGlowR)"/>
+
+  <!-- 2. 右上角 Diesel Farm 复古橘红大圆日（暗夜蚀日感） -->
+  <circle cx="1690" cy="185" r="155" fill="url(#fSun)" opacity="0.82"/>
+
+  <!-- 3. 左侧：The Traveler 绯红栖鸟 + 橄榄古铜阔叶 + 绯红扇花 + Diesel Farm 矢车菊拼贴 -->
+  <g filter="url(#fCut)">
+    <!-- 左下古铜阔叶 -->
+    <path d="M-45 815 C45 645, 225 585, 325 660 C405 720, 345 905, 215 995 C90 1075, -35 985, -45 815 Z" fill="url(#fBronze)"/>
+    <path d="M-15 960 C78 830, 185 742, 305 670" stroke="#b08e5f" stroke-width="2.2" fill="none" opacity="0.58"/>
+
+    <!-- 左中橄榄阔叶 -->
+    <path d="M-35 550 C20 385, 185 295, 305 360 C400 412, 365 570, 240 645 C125 715, -30 680, -35 550 Z" fill="url(#fOlive)"/>
+    <path d="M-10 612 C100 532, 195 455, 294 372" stroke="#9eb072" stroke-width="2.2" fill="none" opacity="0.52"/>
+
+    <!-- 左上 The Traveler 标志性绯红绿翼栖鸟 -->
+    <g transform="translate(24, 62) scale(1.02)">
+      <path d="M22 145 L-18 228 L10 218 L42 155 Z" fill="#2c4d3a"/>
+      <path d="M32 150 L-2 232 L22 216 L50 156 Z" fill="#a82648"/>
+      <path d="M35 88 C65 65, 118 78, 122 128 C126 168, 72 188, 34 156 C14 138, 15 104, 35 88 Z" fill="url(#fBirdW)"/>
+      <path d="M88 32 C112 24, 140 38, 144 62 C148 82, 132 108, 114 122 C96 105, 86 80, 74 62 C70 46, 74 36, 88 32 Z" fill="url(#fBirdH)"/>
+      <path d="M142 48 C158 50, 165 62, 154 72 C148 67, 144 62, 140 58 Z" fill="#e2be82"/>
+      <circle cx="126" cy="52" r="3.4" fill="#09070a"/>
+      <circle cx="127" cy="51" r="1.2" fill="#fffaf2"/>
+    </g>
+
+    <!-- 左中 The Traveler 标志绯红渐变扇花 -->
+    <g transform="translate(172, 520) rotate(-14)">
+      <path d="M0 0 C-78 -58, -114 -14, -98 48 C-82 98, -26 80, 0 0 Z" fill="url(#fRose)"/>
+      <path d="M0 0 C34 -54, 82 -38, 65 14 C50 50, 12 36, 0 0 Z" fill="#f3e7d8" opacity="0.92"/>
+      <circle cx="2" cy="4" r="7.5" fill="#5e3a2d"/>
+    </g>
+
+    <!-- 左下 Diesel Farm 奶油黄拼贴花朵 -->
+    <g transform="translate(268, 925) rotate(12) scale(0.86)">
+      <ellipse cx="0" cy="-32" rx="20" ry="36" fill="#e9c86b"/>
+      <ellipse cx="30" cy="-10" rx="20" ry="36" transform="rotate(72 30 -10)" fill="#dfb652"/>
+      <ellipse cx="19" cy="26" rx="20" ry="36" transform="rotate(144 19 26)" fill="#e9c86b"/>
+      <ellipse cx="-19" cy="26" rx="20" ry="36" transform="rotate(216 -19 26)" fill="#dfb652"/>
+      <ellipse cx="-30" cy="-10" rx="20" ry="36" transform="rotate(288 -30 -10)" fill="#e9c86b"/>
+      <circle cx="0" cy="0" r="13" fill="#4f3610"/>
+    </g>
+  </g>
+
+  <!-- 4. 右侧：Diesel Farm 矢车菊大蓝花 + 羽状绿叶枝 + 意式柏树剪影 + 古铜叶拼贴 -->
+  <g filter="url(#fCut)">
+    <!-- 右下意式柏树剪影 -->
+    <path d="M1620 1080 C1612 910, 1622 790, 1638 725 C1654 790, 1664 910, 1656 1080 Z" fill="#1b2d17" opacity="0.9"/>
+    <path d="M1678 1080 C1672 950, 1680 865, 1692 812 C1704 865, 1712 950, 1706 1080 Z" fill="#23391e" opacity="0.88"/>
+
+    <!-- 右上羽状长叶枝（Diesel Farm） -->
+    <path d="M1808 525 C1802 350, 1808 200, 1818 65" stroke="#426134" stroke-width="4.5" fill="none"/>
+    <ellipse cx="1748" cy="165" rx="46" ry="20" transform="rotate(24 1748 165)" fill="url(#fOlive)"/>
+    <ellipse cx="1872" cy="180" rx="46" ry="20" transform="rotate(-24 1872 180)" fill="url(#fBronze)"/>
+    <ellipse cx="1742" cy="255" rx="52" ry="22" transform="rotate(20 1742 255)" fill="url(#fBronze)"/>
+    <ellipse cx="1874" cy="275" rx="52" ry="22" transform="rotate(-20 1874 275)" fill="url(#fOlive)"/>
+    <ellipse cx="1745" cy="355" rx="54" ry="23" transform="rotate(18 1745 355)" fill="url(#fOlive)"/>
+    <ellipse cx="1872" cy="375" rx="54" ry="23" transform="rotate(-18 1872 375)" fill="url(#fBronze)"/>
+
+    <!-- 右中 Diesel Farm 标志矢车菊大蓝花 -->
+    <g transform="translate(1785, 575) rotate(22) scale(0.9)">
+      <path d="M0 0 C-24 -85, -10 -150, 14 -165 C34 -120, 36 -55, 0 0 Z" fill="url(#fCorn)"/>
+      <path d="M0 0 C32 -78, 86 -125, 118 -118 C102 -72, 62 -25, 0 0 Z" fill="url(#fCorn)"/>
+      <path d="M0 0 C74 -48, 138 -52, 162 -26 C126 6, 68 18, 0 0 Z" fill="url(#fCorn)"/>
+      <path d="M0 0 C78 10, 126 54, 128 88 C82 82, 34 44, 0 0 Z" fill="url(#fCorn)"/>
+      <path d="M0 0 C22 68, 22 128, -4 148 C-28 112, -30 52, 0 0 Z" fill="url(#fCorn)"/>
+      <path d="M0 0 C-56 46, -112 64, -138 42 C-112 4, -62 -16, 0 0 Z" fill="url(#fCorn)"/>
+      <path d="M0 0 C-74 -18, -116 -68, -104 -102 C-62 -86, -24 -46, 0 0 Z" fill="url(#fCorn)"/>
+      <circle cx="0" cy="0" r="18" fill="#142945"/>
+    </g>
+
+    <!-- 右下大型橄榄叶 -->
+    <path d="M1675 880 C1725 748, 1870 725, 1960 812 C2020 882, 1955 1035, 1822 1068 C1710 1092, 1635 985, 1675 880 Z" fill="url(#fOlive)"/>
+    <path d="M1708 968 C1782 908, 1852 858, 1938 818" stroke="#9db274" stroke-width="2.2" fill="none" opacity="0.56"/>
+  </g>
+
+  <!-- 5. 微星点博物古纸肌理 -->
+  <g fill="#f7e8ce" opacity="0.16">
+    <circle cx="390" cy="170" r="1.3"/><circle cx="1480" cy="195" r="1.4"/><circle cx="1370" cy="870" r="1.2"/>
+    <circle cx="520" cy="810" r="1.3"/><circle cx="340" cy="450" r="1.1"/><circle cx="1580" cy="480" r="1.2"/>
+  </g>
+</svg>

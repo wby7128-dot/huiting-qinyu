@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" fill="none">
+  <!-- 橄榄古铜叶枝 -->
+  <path d="M168 18 C132 32, 92 64, 52 114" stroke="#4a6338" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M142 32 C125 6, 95 6, 86 28 C98 44, 126 46, 142 32 Z" fill="#466235"/>
+  <path d="M116 56 C144 46, 168 62, 162 84 C140 90, 118 76, 116 56 Z" fill="#5e7944"/>
+  <path d="M88 78 C64 56, 36 62, 34 86 C54 100, 78 96, 88 78 Z" fill="#3a522b"/>
+  <!-- 绯红博物扇花（The Traveler 点缀） -->
+  <g transform="translate(128, 42) rotate(14)">
+    <path d="M0 0 C-26 -24, -42 -4, -34 18 C-26 36, -6 28, 0 0 Z" fill="#c9315e"/>
+    <path d="M-2 2 C-18 -12, -30 0, -24 14" stroke="#f6d5df" stroke-width="1.4" opacity="0.8"/>
+    <path d="M0 0 C14 -20, 32 -12, 24 8 C18 22, 4 14, 0 0 Z" fill="#f7ebe0"/>
+    <circle cx="0" cy="2" r="4" fill="#6b3b2e"/>
+  </g>
+  <!-- 精致栖鸟剪影（呼应封面左上角绯红绿翼鸟） -->
+  <g transform="translate(50, 14) scale(0.55)">
+    <path d="M12 68 L-8 106 L8 100 L22 72 Z" fill="#2c4a38"/>
+    <path d="M18 42 C34 28, 62 34, 65 60 C68 82, 40 92, 18 74 C6 64, 8 48, 18 42 Z" fill="#4f6d33"/>
+    <path d="M46 14 C60 10, 74 18, 76 30 C78 40, 68 54, 58 60 C48 52, 42 38, 38 28 C36 20, 38 16, 46 14 Z" fill="#b8294d"/>
+    <path d="M75 22 C84 24, 88 30, 82 35 C78 32, 76 30, 74 28 Z" fill="#d8b378"/>
+    <circle cx="66" cy="24" r="2.2" fill="#120e12"/>
+  </g>
+  <!-- 古金细果点缀 -->
+  <circle cx="152" cy="22" r="3.5" fill="#d8a855"/>
+  <circle cx="102" cy="94" r="3" fill="#d8a855"/>
+</svg>

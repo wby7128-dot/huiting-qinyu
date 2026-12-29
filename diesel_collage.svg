@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <!-- Diesel Farm 标志性暖麦秆淡黄天空底色 -->
+    <linearGradient id="strawSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#e3e6a8"/>
+      <stop offset="68%" stop-color="#d8dc98"/>
+      <stop offset="100%" stop-color="#b8bd7a"/>
+    </linearGradient>
+
+    <!-- 暖橘复古太阳 -->
+    <radialGradient id="retroSun" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f79c5c"/>
+      <stop offset="80%" stop-color="#eb7d44"/>
+      <stop offset="100%" stop-color="#d86834"/>
+    </radialGradient>
+
+    <!-- 森林墨绿植物叶片 -->
+    <linearGradient id="dfLeaf1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4e7442"/>
+      <stop offset="55%" stop-color="#2c4a26"/>
+      <stop offset="100%" stop-color="#192c16"/>
+    </linearGradient>
+    <linearGradient id="dfLeaf2" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#243d1f"/>
+      <stop offset="60%" stop-color="#476d3b"/>
+      <stop offset="100%" stop-color="#6b8f54"/>
+    </linearGradient>
+
+    <!-- 矢车菊蓝花瓣（还原 Diesel Farm 左上角大蓝花） -->
+    <linearGradient id="cornflower" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8bb8e8"/>
+      <stop offset="50%" stop-color="#4b7db8"/>
+      <stop offset="100%" stop-color="#234878"/>
+    </linearGradient>
+
+    <!-- 复古虞美人橘红花瓣 -->
+    <linearGradient id="poppyRed" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ee5a3c"/>
+      <stop offset="65%" stop-color="#c43422"/>
+      <stop offset="100%" stop-color="#7c1b12"/>
+    </linearGradient>
+
+    <!-- 淡奶油黄大花 -->
+    <linearGradient id="butterFlower" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8e396"/>
+      <stop offset="60%" stop-color="#dfb858"/>
+      <stop offset="100%" stop-color="#9e7828"/>
+    </linearGradient>
+
+    <!-- 拼贴纸片柔和投影 -->
+    <filter id="cutoutShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="4" dy="6" stdDeviation="5" flood-color="#1d2814" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+
+  <!-- 1. 暖麦秆淡黄纸感底色 -->
+  <rect width="1920" height="1080" fill="url(#strawSky)"/>
+
+  <!-- 2. 右上角复古大橘太阳（呼应 Diesel Farm 农舍后的大圆日） -->
+  <circle cx="1510" cy="145" r="145" fill="url(#retroSun)" opacity="0.88"/>
+
+  <!-- 3. 远景意式柏树与低矮丘陵剪贴层（底部左右延展） -->
+  <g opacity="0.72">
+    <path d="M0 780 Q320 710 680 790 T1420 770 T1920 740 L1920 1080 L0 1080 Z" fill="#9ea662"/>
+    <path d="M0 870 Q420 820 920 880 T1920 845 L1920 1080 L0 1080 Z" fill="#7c8748"/>
+    <!-- 左侧意式柏树剪影 -->
+    <path d="M185 745 C178 650, 184 560, 195 510 C206 560, 212 650, 205 745 Z" fill="#23371e"/>
+    <path d="M238 755 C232 675, 238 600, 248 555 C258 600, 264 675, 258 755 Z" fill="#2b4225"/>
+    <path d="M295 765 C290 700, 294 645, 302 612 C310 645, 314 700, 310 765 Z" fill="#324c2b"/>
+    <!-- 右侧意式柏树剪影 -->
+    <path d="M1675 745 C1668 640, 1676 540, 1690 485 C1704 540, 1712 640, 1705 745 Z" fill="#23371e"/>
+    <path d="M1745 752 C1740 670, 1746 595, 1756 548 C1766 595, 1772 670, 1766 752 Z" fill="#2f4928"/>
+  </g>
+
+  <!-- 4. 左上角：Diesel Farm 标志性矢车菊大蓝花 + 暖橘小花 -->
+  <g filter="url(#cutoutShadow)">
+    <g transform="translate(88, 175) rotate(-18)">
+      <path d="M0 0 C-24 -85, -10 -150, 14 -165 C34 -120, 36 -55, 0 0 Z" fill="url(#cornflower)"/>
+      <path d="M0 0 C32 -78, 86 -125, 118 -118 C102 -72, 62 -25, 0 0 Z" fill="url(#cornflower)"/>
+      <path d="M0 0 C74 -48, 138 -52, 162 -26 C126 6, 68 18, 0 0 Z" fill="url(#cornflower)"/>
+      <path d="M0 0 C78 10, 126 54, 128 88 C82 82, 34 44, 0 0 Z" fill="url(#cornflower)"/>
+      <path d="M0 0 C22 68, 22 128, -4 148 C-28 112, -30 52, 0 0 Z" fill="url(#cornflower)"/>
+      <path d="M0 0 C-56 46, -112 64, -138 42 C-112 4, -62 -16, 0 0 Z" fill="url(#cornflower)"/>
+      <path d="M0 0 C-74 -18, -116 -68, -104 -102 C-62 -86, -24 -46, 0 0 Z" fill="url(#cornflower)"/>
+      <circle cx="0" cy="0" r="18" fill="#1e3659"/>
+      <circle cx="0" cy="0" r="8" fill="#d9e8f8" opacity="0.65"/>
+    </g>
+    <!-- 左中暖橘五瓣野花 -->
+    <g transform="translate(55, 455)">
+      <circle cx="0" cy="-26" r="22" fill="#e67e35"/>
+      <circle cx="25" cy="-8" r="22" fill="#df6e2c"/>
+      <circle cx="15" cy="21" r="22" fill="#ea893d"/>
+      <circle cx="-15" cy="21" r="22" fill="#d86426"/>
+      <circle cx="-25" cy="-8" r="22" fill="#eb8d42"/>
+      <circle cx="0" cy="0" r="12" fill="#5e2d10"/>
+    </g>
+  </g>
+
+  <!-- 5. 左下角：浓郁博物版画绿叶丛 + 复古红花 + 奶油黄大花 -->
+  <g filter="url(#cutoutShadow)">
+    <path d="M-30 740 C60 640, 200 660, 235 760 C270 860, 155 975, 45 965 C-35 955, -75 820, -30 740 Z" fill="url(#dfLeaf1)"/>
+    <path d="M-10 925 C75 850, 145 795, 220 752" stroke="#85ab6e" stroke-width="2" fill="none" opacity="0.65"/>
+    <path d="M120 960 C175 825, 315 795, 385 885 C445 960, 360 1085, 230 1095 C135 1100, 85 1040, 120 960 Z" fill="url(#dfLeaf2)"/>
+    <path d="M165 1055 C235 985, 300 935, 372 885" stroke="#99be80" stroke-width="2" fill="none" opacity="0.6"/>
+    <!-- 复古虞美人红花 -->
+    <g transform="translate(195, 815) rotate(-12)">
+      <path d="M0 0 C-48 -58, 12 -98, 42 -42 C58 -12, 26 12, 0 0 Z" fill="url(#poppyRed)"/>
+      <path d="M0 0 C54 -42, 92 22, 34 52 C6 66, -12 24, 0 0 Z" fill="url(#poppyRed)"/>
+      <path d="M0 0 C-18 58, -88 34, -64 -18 C-48 -50, -10 -22, 0 0 Z" fill="url(#poppyRed)"/>
+      <circle cx="0" cy="0" r="11" fill="#2c120d"/>
+    </g>
+    <!-- 奶油黄大花 -->
+    <g transform="translate(365, 985) rotate(14)">
+      <ellipse cx="0" cy="-34" rx="22" ry="38" fill="url(#butterFlower)"/>
+      <ellipse cx="32" cy="-10" rx="22" ry="38" transform="rotate(72 32 -10)" fill="url(#butterFlower)"/>
+      <ellipse cx="20" cy="28" rx="22" ry="38" transform="rotate(144 20 28)" fill="url(#butterFlower)"/>
+      <ellipse cx="-20" cy="28" rx="22" ry="38" transform="rotate(216 -20 28)" fill="url(#butterFlower)"/>
+      <ellipse cx="-32" cy="-10" rx="22" ry="38" transform="rotate(288 -32 -10)" fill="url(#butterFlower)"/>
+      <circle cx="0" cy="0" r="14" fill="#6b4e16"/>
+    </g>
+  </g>
+
+  <!-- 6. 右侧：意式羽状长叶枝 + 博物绿叶拼贴 -->
+  <g filter="url(#cutoutShadow)">
+    <!-- 右上羽状长叶枝（呼应 Diesel Farm 右侧绿枝） -->
+    <path d="M1805 490 C1800 320, 1805 180, 1815 45" stroke="#2c4a26" stroke-width="5" fill="none"/>
+    <ellipse cx="1745" cy="145" rx="46" ry="20" transform="rotate(24 1745 145)" fill="url(#dfLeaf1)"/>
+    <ellipse cx="1868" cy="160" rx="46" ry="20" transform="rotate(-24 1868 160)" fill="url(#dfLeaf2)"/>
+    <ellipse cx="1740" cy="235" rx="52" ry="22" transform="rotate(20 1740 235)" fill="url(#dfLeaf2)"/>
+    <ellipse cx="1872" cy="255" rx="52" ry="22" transform="rotate(-20 1872 255)" fill="url(#dfLeaf1)"/>
+    <ellipse cx="1742" cy="335" rx="54" ry="23" transform="rotate(18 1742 335)" fill="url(#dfLeaf1)"/>
+    <ellipse cx="1870" cy="355" rx="54" ry="23" transform="rotate(-18 1870 355)" fill="url(#dfLeaf2)"/>
+    <ellipse cx="1812" cy="65" rx="24" ry="44" fill="url(#dfLeaf1)"/>
+
+    <!-- 右下大型绿叶 -->
+    <path d="M1675 885 C1725 755, 1865 730, 1955 815 C2015 885, 1950 1035, 1820 1065 C1710 1090, 1635 985, 1675 885 Z" fill="url(#dfLeaf1)"/>
+    <path d="M1705 970 C1780 910, 1850 860, 1935 820" stroke="#8cb273" stroke-width="2.2" fill="none" opacity="0.6"/>
+  </g>
+</svg>

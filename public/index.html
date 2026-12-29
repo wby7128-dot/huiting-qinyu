@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1320" />
+  <title>慧听禽语 — AI 智慧家禽声学健康监测平台</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=7.9" />
+  <link rel="preconnect" href="https://fonts.loli.net" />
+  <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Fira+Code:wght@500;700&family=Fira+Sans:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap" />
+  <link rel="stylesheet" href="styles.css?v=7.2" />
+  <link rel="stylesheet" href="interface-theme.css?v=35" />
+  <script>
+    (() => {
+      const requested = new URLSearchParams(location.search).get('theme');
+      let saved;
+      try { saved = localStorage.getItem('huiting-interface'); } catch {}
+      document.documentElement.dataset.interface =
+        (requested || saved) === 'classic' ? 'classic' : 'tech';
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-root">
+    <!-- 一体化悬浮科技玻璃长条 -->
+    <header class="top-bar">
+      <div class="hud-island brand-area">
+        <div class="brand-left">
+          <div class="brand-mark" aria-hidden="true">
+            <img src="favicon.svg?v=7.9" alt="慧听禽语 Logo" style="width:42px;height:42px;display:block;filter:drop-shadow(0 0 10px rgba(56,189,248,0.45));" />
+          </div>
+          <div class="brand-text">
+            <div class="brand-name">慧听禽语 <span class="brand-tag" id="backendTag">检测后端中...</span></div>
+            <div class="brand-sub">
+              <span class="status-dot" id="backendDot"></span>
+              <select id="farmSelect" class="shed-select" aria-label="选择鸡舍">
+                <option value="S03">S03 肉鸡舍 · 32日龄</option>
+                <option value="S01">S01 肉鸡舍 · 28日龄</option>
+                <option value="S02">S02 蛋鸡舍 · 140日龄</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <span class="island-sep" aria-hidden="true"></span>
+
+        <div class="top-actions">
+          <select id="bgThemeSelect" class="bg-select" aria-label="切换背景风格">
+            <option value="smartnature" selected>✨ 智简自然（推荐）</option>
+            <option value="artnature">🌿 复古油画典藏</option>
+            <option value="fusion">🏛️ 黑金拼贴博物</option>
+            <option value="diesel">🎨 意式拼贴杂志</option>
+            <option value="clouds">🌾 生态风车牧场</option>
+            <option value="sunrise">🌅 晨雾日出树林</option>
+            <option value="village">⛰️ 山谷圣光村庄</option>
+            <option value="flowers">🌼 晴空白花草坡</option>
+            <option value="clean">🤍 纯净工业白</option>
+          </select>
+          <input type="file" id="bgFileInput" accept="image/*" hidden />
+          <button class="top-btn" id="uploadBgBtn" title="上传自己的鸡舍/乡村照片">🖼️</button>
+          <button class="top-btn" id="resetFlowBtn" title="重置整条流程">↺</button>
+        </div>
+      </div>
+
+      <div class="hud-island status-dock">
+        <div class="live-clock-box">
+          <div class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <strong id="hudClock">--:--:--</strong>
+        </div>
+        <span class="island-sep sm" aria-hidden="true"></span>
+        <button class="top-btn" id="historyBtn" title="展开往期 1-5天 / 1-7天 连续监测档案">📚 往期档案</button>
+        <button class="top-btn gesture-cam-btn" id="airGestureBtn" title="开启摄像头隔空 AI 手势控制（免触控切换步骤与大屏）">🖐 隔空手势</button>
+        <button class="top-btn wake-voice-btn" id="wakeVoiceBtn" data-tech-only title="点击开启后，直接喊“慧听+需求”即可免触控语音指挥">🗣️ 喊“慧听”唤醒</button>
+        <button class="top-btn demo-btn" id="autoDemoBtn" title="使用真实样本 H2D7.wav 自动跑通真实算法全链路">⚡ 真实样本演示</button>
+        <button class="top-btn" id="archBtn" title="查看四岗位真实算法与接口说明">ⓘ 架构</button>
+        <button class="top-btn" id="fullscreenBtn" title="一键全屏演示">⛶ 全屏</button>
+        <a class="top-btn" href="mobile.html" title="打开独立手机端 App 界面" style="text-decoration:none;">📱 手机端</a>
+        <button class="top-btn interface-toggle" type="button" id="interfaceToggle">切换经典版</button>
+      </div>
+    </header>
+
+    <aside class="tech-sidebar" data-tech-only aria-label="监测工作台">
+      <div class="tech-nav-label">监测工作台</div>
+      <div id="techNavSlot"></div>
+    </aside>
+
+    <div class="content-wrap">
+      <!-- 超大 3D 立体主标题区（v34 两侧 3D 像素萌鸡小挂饰 + 动态声谱指挥台横幅） -->
+      <div class="hero-masthead hero-v19 hero-v34">
+        <!-- 左侧 3D 像素小黄鸡小挂饰 -->
+        <div class="hero-px-charm charm-left" data-tech-only aria-hidden="true">
+          <span class="charm-string"></span>
+          <span class="charm-ring"></span>
+          <svg class="charm-svg" viewBox="0 0 18 18" shape-rendering="crispEdges">
+            <rect x="7" y="1" width="2" height="1" fill="#f97316"/><rect x="9" y="2" width="2" height="1" fill="#fb923c"/>
+            <rect x="4" y="4" width="1" height="2" fill="#38bdf8"/><rect x="5" y="3" width="8" height="1" fill="#38bdf8"/><rect x="13" y="4" width="1" height="2" fill="#38bdf8"/>
+            <rect x="5" y="4" width="8" height="2" fill="#fef08a"/><rect x="4" y="6" width="10" height="4" fill="#fde047"/>
+            <rect x="5" y="5" width="3" height="1" fill="#fef9c3"/><rect x="4" y="10" width="10" height="3" fill="#facc15"/>
+            <rect x="5" y="13" width="8" height="1" fill="#d97706"/><rect x="12" y="7" width="2" height="6" fill="#eab308"/>
+            <rect x="3" y="6" width="1" height="3" fill="#2dd4bf"/><rect x="14" y="6" width="1" height="3" fill="#2dd4bf"/>
+            <rect x="6" y="7" width="1" height="2" fill="#0f172a"/><rect x="11" y="7" width="1" height="2" fill="#0f172a"/>
+            <rect x="5" y="9" width="1" height="1" fill="#fb7185"/><rect x="12" y="9" width="1" height="1" fill="#fb7185"/>
+            <rect x="8" y="8" width="2" height="1" fill="#fb923c"/><rect x="8" y="9" width="2" height="1" fill="#ea580c"/>
+            <rect x="2" y="9" width="2" height="3" fill="#facc15"/><rect x="14" y="9" width="2" height="3" fill="#eab308"/>
+            <rect x="6" y="14" width="1" height="2" fill="#f97316"/><rect x="5" y="16" width="2" height="1" fill="#ea580c"/>
+            <rect x="11" y="14" width="1" height="2" fill="#f97316"/><rect x="11" y="16" width="2" height="1" fill="#ea580c"/>
+          </svg>
+        </div>
+
+        <div class="hero-v19-center">
+          <div class="hero-v19-left">
+            <div class="hero-eyebrow"><span class="live-pulse-dot"></span> SMART POULTRY ACOUSTIC AI · RF_FINAL 100 TREES · 13-DIM MFCC</div>
+            <h1 class="hero-h1">慧听禽语 <span class="hero-italic">家禽呼吸健康声学预警平台</span></h1>
+            <p class="hero-v19-sub">面向规模化鸡舍风机强噪环境 · 四阶段声学降噪 × 13 维 MFCC × 离线实算容灾闭环</p>
+          </div>
+          <div class="hero-v19-viz" data-tech-only aria-hidden="true">
+            <div class="viz-label"><span>ACOUSTIC ENGINE</span><b>ONLINE</b></div>
+            <div class="viz-bars">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div class="viz-meta">44.1 kHz · MONO · 100 TREES</div>
+          </div>
+        </div>
+
+        <!-- 右侧 3D 像素小白鸡小挂饰 -->
+        <div class="hero-px-charm charm-right" data-tech-only aria-hidden="true">
+          <span class="charm-string"></span>
+          <span class="charm-ring emerald"></span>
+          <svg class="charm-svg" viewBox="0 0 18 18" shape-rendering="crispEdges">
+            <!-- 发光生态小光环 -->
+            <rect x="6" y="1" width="6" height="1" fill="#34d399"/>
+            <!-- 立体红鸡冠 -->
+            <rect x="7" y="2" width="2" height="2" fill="#f43f5e"/><rect x="9" y="3" width="2" height="1" fill="#e11d48"/>
+            <!-- 3D 像素小白鸡主体（纯白高光 + 冰蓝立体阴影） -->
+            <rect x="5" y="4" width="8" height="2" fill="#ffffff"/><rect x="4" y="6" width="10" height="4" fill="#f1f5f9"/>
+            <rect x="4" y="10" width="10" height="3" fill="#e2e8f0"/><rect x="5" y="13" width="8" height="1" fill="#94a3b8"/>
+            <rect x="12" y="7" width="2" height="6" fill="#cbd5e1"/>
+            <!-- 像素眼睛与腮红 -->
+            <rect x="6" y="7" width="1" height="2" fill="#0f172a"/><rect x="11" y="7" width="1" height="2" fill="#0f172a"/>
+            <rect x="5" y="9" width="1" height="1" fill="#fda4af"/><rect x="12" y="9" width="1" height="1" fill="#fda4af"/>
+            <!-- 小橘嘴与红肉垂 -->
+            <rect x="8" y="8" width="2" height="1" fill="#fb923c"/><rect x="8" y="9" width="2" height="1" fill="#ea580c"/>
+            <rect x="8" y="10" width="2" height="1" fill="#f43f5e"/>
+            <!-- 像素小翅膀与小脚 -->
+            <rect x="2" y="9" width="2" height="3" fill="#f8fafc"/><rect x="14" y="9" width="2" height="3" fill="#cbd5e1"/>
+            <rect x="6" y="14" width="1" height="2" fill="#f97316"/><rect x="5" y="16" width="2" height="1" fill="#ea580c"/>
+            <rect x="11" y="14" width="1" height="2" fill="#f97316"/><rect x="11" y="16" width="2" height="1" fill="#ea580c"/>
+          </svg>
+        </div>
+        <div class="hero-ornament" aria-hidden="true"><span></span><i>❦</i><span></span></div>
+      </div>
+
+      <!-- 工作流接力控制台 -->
+      <div class="workflow-bar">
+        <div class="wf-status">
+          <span class="wf-dot"></span>
+          <div>
+            <strong id="wfCurrentTitle">当前工序：01 采音与巡检体检（1号）</strong>
+            <small id="wfModelMeta">正在连接真实算法后端...</small>
+          </div>
+        </div>
+        <nav class="hud-island stepper" id="handoffBar" aria-label="四岗位接力流程">
+          <button class="step-btn active" data-step="1"><em id="dot1">STEP 01</em><span>采音检查</span></button>
+          <span class="step-line" id="line1"></span>
+          <button class="step-btn" data-step="2"><em id="dot2">STEP 02</em><span>降噪切片</span></button>
+          <span class="step-line" id="line2"></span>
+          <button class="step-btn" data-step="3"><em id="dot3">STEP 03</em><span>特征分类</span></button>
+          <span class="step-line" id="line3"></span>
+          <button class="step-btn" data-step="4"><em id="dot4">STEP 04</em><span>预警大屏</span></button>
+          <span class="step-line" id="line4"></span>
+          <button class="step-btn" data-step="1" id="loopBackNode"><em id="dot5">LOOP ↺</em><span>复核闭环</span></button>
+        </nav>
+      </div>
+
+      <!-- ==================== 步骤 1：1号 养殖巡检员 ==================== -->
+      <main class="view-section active" id="step-1">
+        <div class="grid-2col">
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h3>1号 · 录音采集与巡检登记</h3>
+                <p>联调规范：支持 44.1 kHz 单声道 WAV 录音（时长 1~60 秒，≤24 MB）</p>
+              </div>
+              <span class="pill pill-info" id="s1Badge">待导入音频</span>
+            </div>
+
+            <!-- 三联真实音频采集磁贴（博物画册版式） -->
+            <div class="capture-deck" id="dropZone">
+              <input type="file" id="audioFileInput" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg" hidden />
+              <button type="button" class="cap-tile primary" id="pickFileBtn">
+                <span class="cap-tag">NO. 01 · UPLOAD</span>
+                <span class="cap-ico" aria-hidden="true">
+                  <svg viewBox="0 0 28 28" fill="none"><path d="M14 19V7m0 0-4.5 4.5M14 7l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 18.5v2.2A2.3 2.3 0 0 0 7.3 23h13.4a2.3 2.3 0 0 0 2.3-2.3v-2.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </span>
+                <strong>导入本地录音 (任意音频)</strong>
+                <small>点击选取或拖入 WAV / MP3（公网/本机皆可实算）</small>
+              </button>
+              <button type="button" class="cap-tile" id="loadH2D1Btn">
+                <span class="cap-tag">NO. 02 · DAY 01</span>
+                <span class="cap-ico" aria-hidden="true">
+                  <svg viewBox="0 0 28 28" fill="none"><path d="M4 14h3l2.2-6 3 12 2.8-8 2.2 4.5L19 14h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21.5" cy="8.5" r="2.2" stroke="currentColor" stroke-width="1.6"/></svg>
+                </span>
+                <strong>载入真实样本 H2D1.wav</strong>
+                <small>联调包实采鸡舍音频（第1日平稳样本）</small>
+              </button>
+              <button type="button" class="cap-tile accent" id="loadH2D7Btn">
+                <span class="cap-tag">NO. 03 · DAY 07</span>
+                <span class="cap-ico" aria-hidden="true">
+                  <svg viewBox="0 0 28 28" fill="none"><path d="M14 4.5 16.6 10l6 .7-4.5 4.1 1.2 5.9L14 17.8l-5.3 2.9 1.2-5.9-4.5-4.1 6-.7L14 4.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                </span>
+                <strong>载入真实样本 H2D7.wav</strong>
+                <small>联调包实采鸡舍音频（第7日高发样本）</small>
+              </button>
+            </div>
+
+            <div class="file-list" id="fileList"><div class="empty-tip">✦ 尚未导入录音文件（切换文件将自动清空旧任务 job_id）✦</div></div>
+
+            <!-- 现代化巡检参数面板 -->
+            <div class="inspect-deck">
+              <div class="deck-row">
+                <div class="deck-group">
+                  <span class="deck-lbl">◈ 采音分区（同步热力图）</span>
+                  <div class="seg-pills" id="zonePills">
+                    <button type="button" class="seg-pill" data-val="A">A区 · 前段</button>
+                    <button type="button" class="seg-pill" data-val="B">B区 · 中段</button>
+                    <button type="button" class="seg-pill active" data-val="C">C区 · 末端</button>
+                  </div>
+                  <select id="s1Zone" hidden>
+                    <option value="C" selected>C区 · 末端静默区</option>
+                    <option value="B">B区 · 中段采食区</option>
+                    <option value="A">A区 · 前段近风机</option>
+                  </select>
+                </div>
+
+                <div class="deck-group">
+                  <span class="deck-lbl">◈ 风机运行档位</span>
+                  <div class="seg-pills" id="fanPills">
+                    <button type="button" class="seg-pill" data-fan="1档低速">1档 · 轻噪</button>
+                    <button type="button" class="seg-pill active" data-fan="2档运转">2档 · 中强</button>
+                    <button type="button" class="seg-pill" data-fan="3档满载">3档 · 强噪</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sensor-strip">
+                <div class="sensor-tile">
+                  <span class="sensor-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17.5" r="1.6" fill="currentColor"/></svg>
+                  </span>
+                  <div class="sensor-body">
+                    <span class="sensor-name">TEMP · 舍内温度</span>
+                    <div class="sensor-edit"><input type="number" id="s1Temp" value="23.4" step="0.1" /><em>℃</em></div>
+                  </div>
+                </div>
+                <div class="sensor-tile">
+                  <span class="sensor-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5C12 3.5 6 10.2 6 14.5a6 6 0 0 0 12 0C18 10.2 12 3.5 12 3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                  </span>
+                  <div class="sensor-body">
+                    <span class="sensor-name">HUMI · 相对湿度</span>
+                    <div class="sensor-edit"><input type="number" id="s1Humi" value="64" /><em>%</em></div>
+                  </div>
+                </div>
+                <div class="note-tile">
+                  <span class="sensor-name">✎ NOTES · 现场巡检手记</span>
+                  <input type="text" id="s1Note" value="44.1kHz 单声道固定点位采音（距鸡群1.2m，已装防风毛套）。" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div class="stack">
+            <section class="card">
+              <div class="card-head">
+                <div>
+                  <h3>音频波形体检与交接</h3>
+                  <p>校验 WAV 格式、44.1 kHz 采样率、单声道与 1~60 秒时长，合格后交付 2 号</p>
+                </div>
+                <button class="btn btn-sm btn-outline" id="s1PlayBtn" disabled>▶ 试听原声</button>
+              </div>
+              <div class="scope-frame">
+                <div class="scope-hud"><span>AUDIO SCOPE · 44.1 kHz MONO WAV</span><span class="scope-dot">READY</span></div>
+                <canvas id="s1WaveCanvas" width="640" height="120"></canvas>
+              </div>
+              <div class="check-tiles">
+                <div class="chk-tile">
+                  <span class="chk-ico">🎚️</span>
+                  <div><small>采样与声道</small><strong id="s1SampleRate">--</strong></div>
+                </div>
+                <div class="chk-tile">
+                  <span class="chk-ico">⏱️</span>
+                  <div><small>音频时长</small><strong id="s1Dur">--</strong></div>
+                </div>
+                <div class="chk-tile">
+                  <span class="chk-ico">🩺</span>
+                  <div><small>体检结论</small><strong id="s1CheckStatus" class="txt-muted">待导入</strong></div>
+                </div>
+              </div>
+              <div class="card-foot">
+                <button class="btn btn-primary btn-block" id="sendTo2Btn" disabled>✓ 体检合格，将录音与巡检单交给 2 号 →</button>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head">
+                <div>
+                  <h3>闭环回流 · 1号预警听音复核</h3>
+                  <p>接收 4 号平台推送的疑似咳嗽切片，回听真实原声并确认或标误报</p>
+                </div>
+                <span class="pill pill-muted" id="s1AlertBadge">暂无预警推送</span>
+              </div>
+              <div id="s1ReviewList" class="review-list">
+                <div class="empty-card">
+                  <span>🔔</span>
+                  <div><strong>暂无待复核预警</strong><small>完成 1 → 2 → 3 → 4 流程后，4 号推送的疑似咳嗽片段将回流至此供 1 号听音核验。</small></div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+
+      <!-- ==================== 步骤 2：2号 音频处理技术员（真实4阶段降噪+端点检测） ==================== -->
+      <main class="view-section" id="step-2">
+        <div class="status-banner warn" id="s2ReceivedBanner">
+          <span>⏳ 正在等待 1 号提交录音与巡检记录...</span>
+          <button class="btn btn-sm btn-outline" onclick="goStep(1)">返回 1 号</button>
+        </div>
+
+        <div class="grid-2col">
+          <section class="card">
+            <!-- Step 2 迷你 3D 像素耳机小鸭挂饰 -->
+            <div class="card-px-charm" data-tech-only aria-hidden="true">
+              <span class="charm-string sm"></span>
+              <span class="charm-ring"></span>
+              <svg class="charm-svg sm" viewBox="0 0 18 18" shape-rendering="crispEdges">
+                <rect x="5" y="2" width="8" height="1" fill="#38bdf8"/><rect x="4" y="3" width="1" height="3" fill="#38bdf8"/><rect x="13" y="3" width="1" height="3" fill="#38bdf8"/>
+                <rect x="5" y="3" width="8" height="3" fill="#fde047"/><rect x="4" y="6" width="10" height="5" fill="#facc15"/>
+                <rect x="5" y="11" width="8" height="2" fill="#eab308"/><rect x="6" y="13" width="6" height="1" fill="#ca8a04"/>
+                <rect x="6" y="6" width="1" height="2" fill="#0f172a"/><rect x="11" y="6" width="1" height="2" fill="#0f172a"/>
+                <rect x="7" y="8" width="4" height="1" fill="#fb923c"/><rect x="8" y="9" width="2" height="1" fill="#ea580c"/>
+                <rect x="3" y="6" width="1" height="2" fill="#2dd4bf"/><rect x="14" y="6" width="1" height="2" fill="#2dd4bf"/>
+                <rect x="6" y="14" width="1" height="2" fill="#f97316"/><rect x="11" y="14" width="1" height="2" fill="#f97316"/>
+              </svg>
+            </div>
+            <div class="card-head">
+              <div>
+                <h3>2号 · 四阶段降噪与双门限端点检测</h3>
+                <p>调用 POST /api/preprocess：二阶带通(1–6kHz) → 四阶带阻(1.5–6kHz) → 维纳滤波 → 谱减法 → 能量/过零率切片</p>
+              </div>
+              <div class="btn-row" id="s2DownloadLinks"></div>
+            </div>
+
+            <div class="card-foot" style="margin-top:0; margin-bottom:14px;">
+              <button class="btn btn-primary btn-block" id="runDenoiseBtn" disabled>⚙️ 调用真实后端执行四阶段降噪与端点检测</button>
+            </div>
+            <div class="exc-banner danger hidden" id="s2ExceptionBox"></div>
+
+            <!-- 5阶段真实音频试听对比条 -->
+            <div class="stages-grid hidden" id="s2StagesGrid"></div>
+
+            <!-- 真实后端生成的声谱对照图 & 端点检测图 -->
+            <div class="plots-stack hidden" id="s2PlotsWrap">
+              <div class="plot-card">
+                <div class="plot-title">📊 五阶段声谱对照图（后端真实生成 compare.png）</div>
+                <img id="s2CompareImg" alt="五阶段声谱对照图" />
+              </div>
+              <div class="plot-card">
+                <div class="plot-title">📐 前 6 秒短时能量 + 过零率双门限端点检测图（events.png）</div>
+                <img id="s2EndpointsImg" alt="端点检测图" />
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h3>交接清单 · segments.csv（候选声音事件）</h3>
+                <p>由后端真实切分出的候选事件（尚未识别咳嗽），每段均可直接播放原声</p>
+              </div>
+              <span class="pill pill-info" id="s2SliceBadge">0 段</span>
+            </div>
+            <div class="table-box">
+              <table class="data-table">
+                <thead><tr><th>事件编号</th><th>起始 (s)</th><th>结束 (s)</th><th>时长</th><th>切片回听</th></tr></thead>
+                <tbody id="s2SegTable">
+                  <tr><td colspan="5" class="empty-td">请先点击上方“调用真实后端执行四阶段降噪与端点检测”</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="card-foot">
+              <button class="btn btn-primary btn-block" id="sendTo3Btn" disabled>✓ 将候选切片与 job_id 交给 3 号 →</button>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- ==================== 步骤 3：3号 数据分析员（真实 rf_final 随机森林分类） ==================== -->
+      <main class="view-section" id="step-3">
+        <div class="status-banner warn" id="s3ReceivedBanner">
+          <span>⏳ 正在等待 2 号交付预处理任务（job_id）与候选切片...</span>
+          <button class="btn btn-sm btn-outline" onclick="goStep(2)">返回 2 号</button>
+        </div>
+
+        <div class="grid-2col">
+          <section class="card">
+            <!-- Step 3 迷你 3D 像素戴眼镜智慧小鸟挂饰 -->
+            <div class="card-px-charm" data-tech-only aria-hidden="true">
+              <span class="charm-string sm"></span>
+              <span class="charm-ring emerald"></span>
+              <svg class="charm-svg sm" viewBox="0 0 18 18" shape-rendering="crispEdges">
+                <rect x="5" y="2" width="2" height="2" fill="#60a5fa"/><rect x="11" y="2" width="2" height="2" fill="#60a5fa"/>
+                <rect x="4" y="4" width="10" height="8" fill="#38bdf8"/><rect x="5" y="5" width="8" height="6" fill="#7dd3fc"/>
+                <rect x="5" y="12" width="8" height="2" fill="#0284c7"/>
+                <!-- 像素科技小眼镜 -->
+                <rect x="5" y="6" width="3" height="2" fill="#0f172a"/><rect x="10" y="6" width="3" height="2" fill="#0f172a"/>
+                <rect x="8" y="6" width="2" height="1" fill="#e2e8f0"/><rect x="6" y="6" width="1" height="1" fill="#34d399"/><rect x="11" y="6" width="1" height="1" fill="#34d399"/>
+                <rect x="8" y="8" width="2" height="2" fill="#fbbf24"/>
+                <rect x="6" y="14" width="1" height="2" fill="#f59e0b"/><rect x="11" y="14" width="1" height="2" fill="#f59e0b"/>
+              </svg>
+            </div>
+            <div class="card-head">
+              <div>
+                <h3>3号 · 13维 MFCC 特征提取与 rf_final 随机森林分类</h3>
+                <p>调用 POST /api/classify/&lt;job_id&gt;：加载 100 棵决策树与原训练集标准化参数（现场不重训、不覆盖预测）</p>
+              </div>
+              <div class="btn-row">
+                <a class="btn btn-sm btn-outline hidden" id="s3CsvLink" download>⬇ 下载 results.csv</a>
+                <button class="btn btn-sm btn-primary" id="runClassifyBtn" disabled>🤖 运行 rf_final 模型分类</button>
+              </div>
+            </div>
+
+            <div class="kpi-trio">
+              <div class="mini-kpi"><span class="mk-ico">🧩</span><span>候选切片总数</span><strong id="s3Total">--</strong></div>
+              <div class="mini-kpi danger"><span class="mk-ico">🚨</span><span>疑似咳嗽 (cough)</span><strong id="s3Cough">--</strong></div>
+              <div class="mini-kpi ok"><span class="mk-ico">✅</span><span>非咳嗽 (non_cough)</span><strong id="s3NonCough">--</strong></div>
+            </div>
+            <p class="note-hint mt12">说明：严格按切片独立统计；置信度为 100 棵树叶节点平均预测得分（0~100%），不代表准确率，请结合回听复核。</p>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h3>rf_final 真实分类明细（含 13 维 MFCC 均值）</h3>
+                <p>所有预测类别与置信度均直接来自 rf_final.npz 推理结果，严禁前端规则覆盖</p>
+              </div>
+              <span class="pill pill-info" id="s3ClsBadge">待分类</span>
+            </div>
+            <div class="table-box tall">
+              <table class="data-table">
+                <thead><tr><th>事件编号</th><th>时间区间 (s)</th><th>模型预测</th><th>预测得分</th><th>MFCC 前3维均值</th><th>回听</th></tr></thead>
+                <tbody id="s3ClsTable">
+                  <tr><td colspan="6" class="empty-td">请先点击上方“运行 rf_final 模型分类”</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="card-foot">
+              <button class="btn btn-primary btn-block" id="sendTo4Btn" disabled>✓ 将真实模型分类结果交给 4 号大屏 →</button>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- ==================== 步骤 4：4号 信息系统管理员（本次录音独立统计 + 复核闭环） ==================== -->
+      <main class="view-section" id="step-4">
+        <!-- 阶段 0 空态：未测之前啥也没有 -->
+        <section class="card" id="s4BlankState" style="text-align:center; padding: 56px 24px;">
+          <div style="font-size: 40px; margin-bottom: 12px; opacity: 0.78;">📡</div>
+          <h3 style="margin: 0 0 8px; font-size: 18px;">预警大屏 · 暂无监测数据</h3>
+          <p style="margin: 0 auto 20px; max-width: 460px; opacity: 0.72; font-size: 13.5px; line-height: 1.65;">
+            当前尚未开始检测。请按顺序执行 <strong>01 采音 → 02 降噪切片 → 03 特征分类</strong>，每测完一步，本屏将逐步解锁并展示对应数据模块。
+          </p>
+          <button class="btn btn-primary" type="button" onclick="goStep(1)">前往 01 采音检查 →</button>
+        </section>
+
+        <div class="status-banner warn hidden" id="s4ReceivedBanner">
+          <span>⏳ 正在等待 3 号提交 rf_final 分类结果...</span>
+          <button class="btn btn-sm btn-outline" onclick="goStep(3)">返回 3 号</button>
+        </div>
+
+        <!-- 顶部 3 张 KPI 指标卡（随步骤逐张解锁） -->
+        <div class="kpi-quad kpi-3 hidden" id="s4KpiRow">
+          <div class="kpi-card" id="s4KpiTotalCard">
+            <div class="kpi-top"><span class="kpi-lbl">本次候选切片总数</span><span class="kpi-ico">🧩</span></div>
+            <strong class="kpi-val" id="s4TotalEvents">--</strong>
+            <small id="s4RecMeta">待接收本次录音结果</small>
+          </div>
+          <div class="kpi-card hidden" id="s4KpiCoughCard">
+            <div class="kpi-top"><span class="kpi-lbl">本次有效疑似咳嗽</span><span class="kpi-ico">🚨</span></div>
+            <strong class="kpi-val" id="s4SessionCough">--</strong>
+            <small id="s4CoughRatio">独立统计 · 不混入历史假数</small>
+          </div>
+          <div class="kpi-card hidden" id="s4KpiReviewCard">
+            <div class="kpi-top"><span class="kpi-lbl">1号听音复核进度</span><span class="kpi-ico">🔁</span></div>
+            <strong class="kpi-val" id="s4ReviewProg">0 / 0</strong>
+            <small id="s4ReviewSub">确认/误报实时修正本次计数</small>
+          </div>
+        </div>
+
+        <div class="grid-3col mt14 hidden" id="s4MainGrid">
+          <!-- 分区定位与阈值设置 -->
+          <div class="stack" id="s4Col1">
+            <section class="card" id="s4MapCard">
+              <div class="card-head">
+                <div>
+                  <h3>鸡舍分区定位与本次巡检分布</h3>
+                  <p>每次录音独立统计，仅累加至本次采音所选分区</p>
+                </div>
+                <span class="pill pill-info" id="s4ShedBadge">S03</span>
+              </div>
+              <div class="heatmap-wrap">
+                <div class="tech-map" data-tech-only aria-label="鸡舍分区示意图">
+                  <div class="card-px-charm map-charm" aria-hidden="true">
+                    <span class="charm-string sm"></span>
+                    <span class="charm-ring amber"></span>
+                    <svg class="charm-svg sm" viewBox="0 0 18 18" shape-rendering="crispEdges">
+                      <rect x="7" y="2" width="2" height="2" fill="#f43f5e"/><rect x="5" y="4" width="8" height="8" fill="#f8fafc"/>
+                      <rect x="5" y="12" width="8" height="1" fill="#94a3b8"/><rect x="6" y="7" width="1" height="2" fill="#0f172a"/>
+                      <rect x="11" y="7" width="1" height="2" fill="#0f172a"/><rect x="8" y="8" width="2" height="1" fill="#fb923c"/>
+                      <rect x="8" y="9" width="2" height="1" fill="#f43f5e"/><rect x="6" y="13" width="1" height="2" fill="#f97316"/>
+                      <rect x="11" y="13" width="1" height="2" fill="#f97316"/>
+                    </svg>
+                  </div>
+                  <span class="tech-map-label">鸡舍空间示意</span>
+                  <div class="tech-map-scene" id="techMap">
+                    <canvas id="techFloorplan" aria-hidden="true"></canvas>
+                    <button type="button" data-map-zone="A" aria-label="查看 A 区 · 前段近风机">A</button>
+                    <button type="button" data-map-zone="B" aria-label="查看 B 区 · 中段采食区">B</button>
+                    <button type="button" data-map-zone="C" aria-label="查看 C 区 · 末端静默区">C</button>
+                  </div>
+                  <div class="tech-map-legend"><span>采音区</span><span>预警区</span></div>
+                </div>
+                <div class="fan-wall">💨 排风扇强噪墙（低频噪声源）</div>
+                <div class="zone-list">
+                  <div class="zone-card ok" id="hmZoneA">
+                    <div class="z-top"><strong>A区 · 前段近风机</strong><span class="z-tag" id="hmTagA">未采音</span></div>
+                    <div class="z-num" id="hmNumA">0 次</div>
+                    <div class="z-sub">本次实测独立计数</div>
+                  </div>
+                  <div class="zone-card ok" id="hmZoneB">
+                    <div class="z-top"><strong>B区 · 中段采食区</strong><span class="z-tag" id="hmTagB">未采音</span></div>
+                    <div class="z-num" id="hmNumB">0 次</div>
+                    <div class="z-sub">本次实测独立计数</div>
+                  </div>
+                  <div class="zone-card ok" id="hmZoneC">
+                    <div class="z-top"><strong>C区 · 末端静默区</strong><span class="z-tag" id="hmTagC">待检测</span></div>
+                    <div class="z-num" id="hmNumC">0 次</div>
+                    <div class="z-sub">本次实测独立计数</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card hidden" id="s4ThresholdCard">
+              <div class="card-head">
+                <div>
+                  <h3>本次录音预警阈值与闭环推送</h3>
+                  <p>按本次单段录音的疑似咳嗽切片数设置高危红线，一键推回 1 号复核</p>
+                </div>
+                <span class="pill pill-info" id="s4EnvBadge">23.4℃ / 64%</span>
+              </div>
+              <div class="slider-box">
+                <div class="sl-head">
+                  <span>🚨 本次录音高危预警红线</span>
+                  <strong><em id="threshValText">5</em> 次/次采音</strong>
+                </div>
+                <input type="range" id="threshSlider" min="1" max="30" value="5" />
+              </div>
+              <button class="btn btn-danger btn-block mt12" id="pushTo1Btn" disabled>🚨 将本次疑似咳嗽切片推送给 1 号复核</button>
+            </section>
+          </div>
+
+          <!-- 识别结果分布 -->
+          <div class="stack hidden" id="s4Col2">
+            <section class="card" id="s4ChartCard">
+              <div class="card-head">
+                <div>
+                  <h3>本次识别结果分布（疑似咳嗽 vs 非咳嗽）</h3>
+                  <p>100% 来自 rf_final.npz 真实推理结果，不自动写入历史趋势</p>
+                </div>
+                <button class="btn btn-sm btn-primary" id="openReportBtn" disabled>📄 生成巡检报告</button>
+              </div>
+              <div class="scope-frame">
+                <div class="scope-hud"><span>SESSION CLASSIFICATION SUMMARY · RF_FINAL</span><span class="scope-dot">REAL</span></div>
+                <canvas id="s4TrendCanvas" width="560" height="200"></canvas>
+              </div>
+            </section>
+          </div>
+
+          <!-- 本次疑似咳嗽队列 -->
+          <section class="card hidden" id="s4QueueCard">
+            <div class="card-head">
+              <div>
+                <h3>本次疑似咳嗽切片队列</h3>
+                <p>仅展示 rf_final 预测为 cough 的片段（低置信度优先置顶）</p>
+              </div>
+              <span class="pill pill-danger" id="s4ReviewCount">0 条</span>
+            </div>
+            <p class="tech-zone-empty" data-tech-only id="techZoneEmpty" hidden></p>
+            <div class="review-list tall" id="s4AnomalyList">
+              <div class="empty-card">
+                <span>🎧</span>
+                <div><strong>等待 3 号传入模型分类结果</strong><small>完成 03 特征分类并交付后，疑似咳嗽切片将自动汇总至此队列。</small></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- 巡检报告弹窗 -->
+  <div class="modal-mask" id="reportModal">
+    <div class="report-box">
+      <div class="report-bar no-print">
+        <strong>《慧听禽语》鸡舍呼吸健康巡检报告（rf_final 实测数据）</strong>
+        <div class="btn-row">
+          <button class="btn btn-sm btn-primary" id="printBtn">🖨️ 打印 / 存PDF</button>
+          <button class="btn btn-sm btn-outline" id="closeReportBtn">关闭</button>
+        </div>
+      </div>
+      <div class="report-content" id="reportContent"></div>
+    </div>
+  </div>
+
+  <!-- 技术架构速查弹窗 -->
+  <div class="modal-mask" id="archModal">
+    <div class="report-box">
+      <div class="report-bar">
+        <strong>《慧听禽语》真实算法联调架构（HT4）</strong>
+        <button class="btn btn-sm btn-outline" id="closeArchBtn">关闭</button>
+      </div>
+      <div class="report-content">
+        <div class="arch-flow">
+          <div class="arch-node"><em>STEP 01 · 1号巡检员</em><strong>44.1kHz 单声道 WAV 采音</strong><small>严格校验格式/声道/1~60秒时长，切换文件自动清空旧任务 job_id</small></div>
+          <div class="arch-node"><em>STEP 02 · POST /api/preprocess</em><strong>4阶段降噪 + 双门限切片</strong><small>二阶带通(1–6kHz) → 四阶带阻(1.5–6kHz) → 维纳滤波 → 谱减法 → 1024/512能量与过零率检测</small></div>
+          <div class="arch-node"><em>STEP 03 · POST /api/classify</em><strong>rf_final 随机森林 (100棵树)</strong><small>提取 13 维 MFCC 均值并复用原训练集标准化参数，推理输出 cough / non_cough 及得分</small></div>
+          <div class="arch-node"><em>STEP 04 · 独立统计与复核闭环</em><strong>分级预警 + 1号原声复核</strong><small>每次录音独立统计不伪造趋势，1号回听复核并导出含13维MFCC的复核样本 CSV</small></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 左侧悬浮可抽拉「往期连续监测档案」侧边栏（不占主屏空间，一键滑出向评委展示长期数据说服力） -->
+  <button class="side-tab-trigger" id="sideTabTrigger" title="展开往期连续监测档案">
+    <span>📚</span>
+    <em>往期档案</em>
+  </button>
+
+  <div class="drawer-mask" id="drawerMask"></div>
+  <aside class="history-drawer" id="historyDrawer" aria-label="往期连续监测档案">
+    <div class="drawer-head">
+      <div>
+        <h3>📚 往期连续监测档案</h3>
+        <p>单次现场采样 × 多日长期追踪，直观呈现鸡群呼吸健康演变</p>
+      </div>
+      <button class="drawer-close" id="closeDrawerBtn" title="收起侧边栏">✕</button>
+    </div>
+
+    <div class="drawer-tabs drawer-tabs-6" id="archiveTabs">
+      <button class="d-tab active" data-arch="d3">1–3 天</button>
+      <button class="d-tab" data-arch="d5">1–5 天</button>
+      <button class="d-tab" data-arch="d7">1–7 天</button>
+      <button class="d-tab" data-arch="d10">1–10 天</button>
+      <button class="d-tab" data-arch="d14">1–14 天</button>
+      <button class="d-tab" data-arch="d17">1–17 天</button>
+    </div>
+
+    <div class="drawer-body drawer-body-hero">
+      <!-- 主体超大视觉冲击力图表卡片 -->
+      <div class="arch-img-card arch-hero-card">
+        <div class="arch-img-head">
+          <div>
+            <strong id="archChartTitle">第 1–5 天连续监测 · Day 5 ★ 系统率先预警</strong>
+            <div class="arch-kpis-inline" id="archKpis"></div>
+          </div>
+          <div class="btn-row">
+            <input type="file" id="archImgUpload" accept="image/*" hidden />
+            <button class="btn btn-sm btn-outline" id="replaceArchImgBtn" title="本地预览自定义图片">🖼️ 换实图</button>
+          </div>
+        </div>
+
+        <!-- 可点击开关的图例胶囊 -->
+        <div class="arch-legend-bar" id="archLegendBar">
+          <button class="leg-pill active" data-series="detected"><i style="background:#38bdf8"></i>AI 检出曲线</button>
+          <button class="leg-pill active" data-series="actual"><i style="background:#fb923c"></i>真实咳嗽曲线</button>
+          <button class="leg-pill active" data-series="human"><i style="background:#4ade80"></i>人工判断曲线</button>
+          <span class="leg-tip">👆 点击曲线任意一天高亮详情</span>
+        </div>
+
+        <div class="arch-visual-box" id="archVisualBox">
+          <div class="card-px-charm arch-charm" data-tech-only aria-hidden="true">
+            <span class="charm-string sm"></span>
+            <span class="charm-ring"></span>
+            <svg class="charm-svg sm" viewBox="0 0 18 18" shape-rendering="crispEdges">
+              <rect x="7" y="2" width="2" height="1" fill="#f97316"/><rect x="5" y="3" width="8" height="2" fill="#fef08a"/>
+              <rect x="4" y="5" width="10" height="7" fill="#fde047"/><rect x="5" y="12" width="8" height="1" fill="#d97706"/>
+              <rect x="6" y="7" width="1" height="2" fill="#0f172a"/><rect x="11" y="7" width="1" height="2" fill="#0f172a"/>
+              <rect x="8" y="8" width="2" height="1" fill="#fb923c"/><rect x="5" y="9" width="1" height="1" fill="#fb7185"/>
+              <rect x="12" y="9" width="1" height="1" fill="#fb7185"/><rect x="6" y="13" width="1" height="2" fill="#f97316"/>
+              <rect x="11" y="13" width="1" height="2" fill="#f97316"/>
+            </svg>
+          </div>
+          <canvas id="archDemoCanvas" class="arch-pro-canvas" width="1200" height="460"></canvas>
+          <img id="archCustomImg" class="hidden" alt="往期监测实测图表" />
+        </div>
+
+        <!-- 快捷点选日期条 -->
+        <div class="arch-day-chips" id="archDayChips"></div>
+
+        <!-- 点击某一天后高亮展示的精准数据卡 -->
+        <div class="arch-inspector" id="archInspector"></div>
+
+        <p class="arch-caption" id="archCaption"></p>
+      </div>
+
+      <!-- 每日记录简表（点击任意行可联动高亮图表） -->
+      <div class="arch-table-card">
+        <div class="arch-sub-title">📋 逐日对比明细（点击任意行可在上方图表高亮定位）</div>
+        <table class="data-table arch-click-table">
+          <thead><tr><th>天数</th><th>AI 检出</th><th>真实咳嗽</th><th>人工判断</th><th>误差</th></tr></thead>
+          <tbody id="archTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 一键演示悬浮解说条 -->
+  <div class="demo-stage-bar" id="demoStageBar" role="status" aria-live="polite">
+    <span class="ds-dot"></span>
+    <span id="demoStageText">准备演示...</span>
+  </div>
+
+  <!-- 摄像头隔空 AI 手势悬浮控制台与 HUD -->
+  <div class="gesture-hud" id="gestureHud" aria-live="polite"></div>
+  <div class="air-gesture-dock hidden" id="airGestureDock">
+    <div class="ag-head">
+      <span class="ag-title"><i class="ag-dot"></i>隔空 AI 手势识别</span>
+      <button class="ag-close" id="closeAirGestureBtn" title="关闭摄像头手势">✕</button>
+    </div>
+    <div class="ag-stage">
+      <video id="gestureVideo" playsinline muted hidden></video>
+      <canvas id="gestureCamCanvas" width="260" height="170"></canvas>
+      <div class="ag-pose-tag" id="agPoseTag">等待伸手入镜...</div>
+      <div class="ag-hold-bar"><i id="agHoldFill"></i></div>
+    </div>
+    <div class="ag-cheatsheet">
+      <span><b>👉/👈 挥手</b> 切换步骤</span>
+      <span><b>🖐 五指</b> 开关往期档案</span>
+      <span><b>✌️ 剪刀手</b> 切换档案天数</span>
+      <span><b>👍 竖拇指</b> 真实样本演示</span>
+      <span><b>✊ 握拳</b> 关闭抽屉/停止</span>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- 🐥 慧听禽医 · 3D 像素萌鸡立体智能体悬浮角色 -->
+  <button type="button" class="agent-fab pixel-chick-fab" id="agentFab" data-tech-only aria-label="打开慧听禽医智能体助手" title="点我打开慧听禽医 AI 诊断智能体">
+    <span class="px-bubble" id="pxChickBubble">叽~ 点我诊断!</span>
+    <span class="px-stage" aria-hidden="true">
+      <span class="px-holo-ring"></span>
+      <span class="px-shadow"></span>
+      <svg class="px-chick-svg" viewBox="0 0 18 18" shape-rendering="crispEdges">
+        <!-- 3D 像素发光头顶小冠 + 科技声波耳机梁 -->
+        <rect x="7" y="1" width="2" height="1" fill="#f97316" />
+        <rect x="9" y="2" width="2" height="1" fill="#fb923c" />
+        <rect x="6" y="2" width="1" height="1" fill="#fbbf24" />
+        <!-- 科技青色像素耳机弧 -->
+        <rect x="4" y="4" width="1" height="2" fill="#38bdf8" />
+        <rect x="5" y="3" width="8" height="1" fill="#38bdf8" />
+        <rect x="13" y="4" width="1" height="2" fill="#38bdf8" />
+        <!-- 像素小鸡 3D 立体头部与身体（高光浅黄 + 主体金黄 + 底部琥珀立体阴影） -->
+        <rect x="5" y="4" width="8" height="2" fill="#fef08a" />
+        <rect x="4" y="6" width="10" height="4" fill="#fde047" />
+        <rect x="5" y="5" width="3" height="1" fill="#fef9c3" />
+        <rect x="4" y="10" width="10" height="3" fill="#facc15" />
+        <rect x="5" y="13" width="8" height="1" fill="#d97706" />
+        <rect x="12" y="7" width="2" height="6" fill="#eab308" />
+        <!-- 耳机耳罩（青光像素块） -->
+        <rect x="3" y="6" width="1" height="3" fill="#2dd4bf" />
+        <rect x="14" y="6" width="1" height="3" fill="#2dd4bf" />
+        <!-- 会眨眼的像素大眼睛 + 腮红 -->
+        <g class="px-eyes">
+          <rect x="6" y="7" width="1" height="2" fill="#0f172a" />
+          <rect x="11" y="7" width="1" height="2" fill="#0f172a" />
+          <rect x="6" y="7" width="1" height="1" fill="#ffffff" opacity="0.65" />
+          <rect x="11" y="7" width="1" height="1" fill="#ffffff" opacity="0.65" />
+        </g>
+        <rect x="5" y="9" width="1" height="1" fill="#fb7185" opacity="0.85" />
+        <rect x="12" y="9" width="1" height="1" fill="#fb7185" opacity="0.85" />
+        <!-- 立体橘色像素小嘴 -->
+        <rect x="8" y="8" width="2" height="1" fill="#fb923c" />
+        <rect x="8" y="9" width="2" height="1" fill="#ea580c" />
+        <!-- 会扇动的像素小翅膀 -->
+        <g class="px-wing-l">
+          <rect x="2" y="9" width="2" height="3" fill="#facc15" />
+          <rect x="2" y="11" width="2" height="1" fill="#d97706" />
+        </g>
+        <g class="px-wing-r">
+          <rect x="14" y="9" width="2" height="3" fill="#eab308" />
+          <rect x="14" y="11" width="2" height="1" fill="#b45309" />
+        </g>
+        <!-- 像素小脚丫 -->
+        <rect x="6" y="14" width="1" height="2" fill="#f97316" />
+        <rect x="5" y="16" width="2" height="1" fill="#ea580c" />
+        <rect x="11" y="14" width="1" height="2" fill="#f97316" />
+        <rect x="11" y="16" width="2" height="1" fill="#ea580c" />
+      </svg>
+    </span>
+    <span class="px-name-tag">慧听禽医 AI</span>
+    <span class="agent-fab-badge hidden" id="agentAlertDot">1</span>
+  </button>
+
+  <section class="agent-panel hidden" id="agentPanel" data-tech-only aria-label="慧听禽医智能体诊断助手">
+    <header class="agp-head">
+      <div class="agp-title">
+        <span class="agp-dot"></span>
+        <div>
+          <strong>慧听禽医 · 声学诊断智能体</strong>
+          <small>实时感知大屏上下文 · 支持工具调用与处置建议</small>
+        </div>
+      </div>
+      <button type="button" class="agp-close" id="agentCloseBtn" aria-label="关闭智能体">✕</button>
+    </header>
+
+    <div class="agp-ctx" id="agentCtxBar">正在同步当前鸡舍实测上下文...</div>
+
+    <div class="agp-msgs" id="agentMsgs"></div>
+
+    <div class="agp-quick" id="agentQuick">
+      <button type="button" class="agq-btn" data-q="diag">🩺 诊断本次实测</button>
+      <button type="button" class="agq-btn" data-q="rag">📚 检索禽病 RAG 知识库</button>
+      <button type="button" class="agq-btn" data-q="workorder">📋 拟定隔离复核工单</button>
+      <button type="button" class="agq-btn" data-q="demo">⚡ 跑通实采演示</button>
+    </div>
+
+    <form class="agp-form" id="agentForm">
+      <button type="button" class="agp-mic" id="agentVoiceBtn" title="语音指令副驾驶（免触控说话控制平台）" aria-label="开启语音指令">🎙️</button>
+      <input type="text" id="agentInput" placeholder="说话或输入：查知识库 / 播咳嗽 / 出报告 / 跑演示..." autocomplete="off" />
+      <button type="submit" id="agentSendBtn">发送</button>
+    </form>
+  </section>
+
+  <!-- 主动追因悬浮预警提示卡（方案 3：Agent 主动发现异常并推送追因） -->
+  <div class="agent-proactive hidden" id="agentProactiveCard" data-tech-only role="status">
+    <div class="ap-head">
+      <span>🐥 慧听禽医 · 主动追因提醒</span>
+      <button type="button" id="apCloseBtn" aria-label="关闭提醒">✕</button>
+    </div>
+    <p id="apSummary">检测到当前分区疑似咳嗽触及红线，已自动检索禽病知识库并草拟处置方案。</p>
+    <div class="ap-actions">
+      <button type="button" class="ap-btn primary" id="apOpenDiagBtn">查看 RAG 追因与工单</button>
+      <button type="button" class="ap-btn" id="apPlayTopBtn">回听最可疑切片</button>
+    </div>
+  </div>
+
+  <script src="mediapipe/hands.js?v=7.2"></script>
+  <script src="browser_engine.js?v=7.2"></script>
+  <script src="app.js?v=7.7"></script>
+  <script src="interface-theme.js?v=16"></script>
+</body>
+</html>

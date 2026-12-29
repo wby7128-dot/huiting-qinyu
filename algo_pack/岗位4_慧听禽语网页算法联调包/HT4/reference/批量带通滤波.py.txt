@@ -1,0 +1,43 @@
+﻿import numpy as np
+import os
+from scipy.io import wavfile
+from scipy.signal import butter, sosfilt
+
+# 定义源音频文件目录和目标目录
+source_dir = 'D:/声音实验/'  # 源音频文件所在的目录
+target_dir = 'D:/声音实验/'  # 滤波后的音频文件要保存的目录
+
+# 确保目标目录存在
+os.makedirs(target_dir, exist_ok=True)
+
+# 设计带通滤波器的参数
+lowcut = 1000.0  # 带通滤波器的低频截止频率
+highcut = 6000.0  # 带通滤波器的高频截止频率
+order = 2  # 滤波器的阶数
+
+# 遍历源目录中的所有WAV文件
+for filename in os.listdir(source_dir):
+    if filename.endswith('.wav'):
+        # 构建完整的文件路径
+        filepath = os.path.join(source_dir, filename)
+
+        # 读取音频文件
+        audio_rate, audio_data = wavfile.read(filepath)
+
+        # 如果音频是多通道的，取第一个通道
+        if audio_data.ndim > 1:
+            audio_data = audio_data[:, 0]
+
+        # 使用Butterworth滤波器
+        sos = butter(order, [lowcut, highcut], btype='bandpass', fs=audio_rate, output='sos')
+
+        # 应用滤波器
+        filtered_audio = sosfilt(sos, audio_data)
+
+        # 计算保存路径
+        save_path = os.path.join(target_dir, f'filtered_{filename}')
+
+        # 保存滤波后的音频
+        wavfile.write(save_path, audio_rate, np.int16(filtered_audio / np.max(np.abs(filtered_audio)) * 32767))
+
+        print(f'Filtered audio saved to {save_path}')

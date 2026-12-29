@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <!-- 深邃黑丝绒底色 -->
+    <radialGradient id="bgVig" cx="50%" cy="42%" r="72%">
+      <stop offset="0%" stop-color="#141016"/>
+      <stop offset="55%" stop-color="#0a080c"/>
+      <stop offset="100%" stop-color="#050406"/>
+    </radialGradient>
+
+    <!-- 橄榄古铜阔叶渐变（致敬 19 世纪博物学版画） -->
+    <linearGradient id="leafOlive1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5d6b42" stop-opacity="0.92"/>
+      <stop offset="50%" stop-color="#354026" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#161b10" stop-opacity="0.98"/>
+    </linearGradient>
+    <linearGradient id="leafBronze" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#7c5d3b" stop-opacity="0.88"/>
+      <stop offset="52%" stop-color="#3f3422" stop-opacity="0.94"/>
+      <stop offset="100%" stop-color="#18130d" stop-opacity="0.98"/>
+    </linearGradient>
+    <linearGradient id="leafSage" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1b2416" stop-opacity="0.96"/>
+      <stop offset="55%" stop-color="#485a35" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#7d8a55" stop-opacity="0.84"/>
+    </linearGradient>
+
+    <!-- 绯红与象牙粉花瓣渐变 -->
+    <linearGradient id="petalRose" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#c2295b"/>
+      <stop offset="45%" stop-color="#df7b96"/>
+      <stop offset="82%" stop-color="#f3dde2"/>
+      <stop offset="100%" stop-color="#fff8f6"/>
+    </linearGradient>
+    <linearGradient id="petalCream" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5ece3"/>
+      <stop offset="60%" stop-color="#cfb8a3"/>
+      <stop offset="100%" stop-color="#6d5645"/>
+    </linearGradient>
+
+    <!-- 绯红飞禽羽翼渐变 -->
+    <linearGradient id="birdHead" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#b8294d"/>
+      <stop offset="65%" stop-color="#7c1c35"/>
+      <stop offset="100%" stop-color="#3a0d18"/>
+    </linearGradient>
+    <linearGradient id="birdWing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#657a3c"/>
+      <stop offset="60%" stop-color="#374821"/>
+      <stop offset="100%" stop-color="#19230f"/>
+    </linearGradient>
+
+    <!-- 古金微光 -->
+    <radialGradient id="goldGlowL" cx="12%" cy="46%" r="34%">
+      <stop offset="0%" stop-color="#b47e44" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#08060a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="goldGlowR" cx="90%" cy="62%" r="32%">
+      <stop offset="0%" stop-color="#8b4d5a" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#08060a" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- 柔和油画晕影滤镜 -->
+    <filter id="softPlate" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="0.6"/>
+    </filter>
+  </defs>
+
+  <!-- 1. 极黑丝绒基底 + 两侧博物馆聚光灯微晕 -->
+  <rect width="1920" height="1080" fill="url(#bgVig)"/>
+  <rect width="1920" height="1080" fill="url(#goldGlowL)"/>
+  <rect width="1920" height="1080" fill="url(#goldGlowR)"/>
+
+  <!-- 2. 左侧博物学阔叶与绯红花束（构图留空中央，确保主内容清晰可读） -->
+  <g filter="url(#softPlate)" opacity="0.92">
+    <!-- 左下古铜阔叶 -->
+    <path d="M-40 820 C40 660, 210 590, 310 660 C390 715, 340 890, 210 980 C90 1060, -30 980, -40 820 Z" fill="url(#leafBronze)"/>
+    <path d="M-20 960 C70 830, 175 745, 295 670" stroke="#9c7e54" stroke-width="2.2" fill="none" opacity="0.55"/>
+    <path d="M90 855 C140 845, 195 820, 240 785 M150 790 C195 780, 235 755, 270 720 M50 905 C105 900, 155 885, 200 860" stroke="#8b6f47" stroke-width="1.2" fill="none" opacity="0.4"/>
+
+    <!-- 左中上大型橄榄阔叶 -->
+    <path d="M-30 560 C15 390, 170 300, 290 360 C385 410, 355 565, 235 640 C125 710, -25 680, -30 560 Z" fill="url(#leafOlive1)"/>
+    <path d="M-10 615 C95 535, 185 460, 282 372" stroke="#919f67" stroke-width="2.2" fill="none" opacity="0.52"/>
+    <path d="M85 545 C145 520, 205 510, 260 515 M135 495 C195 470, 245 465, 295 475 M45 585 C105 570, 165 565, 215 575" stroke="#85925d" stroke-width="1.1" fill="none" opacity="0.38"/>
+
+    <!-- 左上深绿副叶 -->
+    <path d="M80 350 C95 210, 210 155, 295 205 C360 245, 330 355, 245 405 C165 450, 72 420, 80 350 Z" fill="url(#leafSage)" opacity="0.86"/>
+    <path d="M135 395 C190 330, 235 275, 285 215" stroke="#a2ae76" stroke-width="1.6" fill="none" opacity="0.45"/>
+
+    <!-- 标志性绯红渐变博物花朵（呼应 The Traveler 封面） -->
+    <g transform="translate(155, 515) rotate(-14)">
+      <path d="M0 0 C-75 -55, -110 -15, -95 45 C-80 95, -25 78, 0 0 Z" fill="url(#petalRose)"/>
+      <path d="M-2 2 C-65 -26, -92 8, -82 38" stroke="#8a143a" stroke-width="1.1" fill="none" opacity="0.55"/>
+      <path d="M-4 6 C-56 0, -82 28, -68 54" stroke="#a61d48" stroke-width="1" fill="none" opacity="0.45"/>
+      <path d="M0 0 C32 -52, 78 -36, 62 12 C48 48, 12 34, 0 0 Z" fill="url(#petalCream)" opacity="0.92"/>
+      <path d="M0 0 C18 28, 52 54, 18 68 C-14 78, -22 34, 0 0 Z" fill="url(#petalCream)" opacity="0.84"/>
+      <circle cx="2" cy="4" r="7" fill="#5e3a2d"/>
+    </g>
+
+    <!-- 左侧古金麦穗/植物细枝 -->
+    <g stroke="#c9a165" stroke-width="1.4" fill="none" opacity="0.55">
+      <path d="M40 1080 C95 920, 150 760, 240 600"/>
+      <ellipse cx="185" cy="705" rx="14" ry="5" transform="rotate(-38 185 705)" fill="#c9a165" fill-opacity="0.32"/>
+      <ellipse cx="208" cy="665" rx="13" ry="4.5" transform="rotate(-34 208 665)" fill="#c9a165" fill-opacity="0.3"/>
+      <ellipse cx="230" cy="625" rx="11" ry="4" transform="rotate(-30 230 625)" fill="#c9a165" fill-opacity="0.28"/>
+      <ellipse cx="165" cy="745" rx="14" ry="5" transform="rotate(-40 165 745)" fill="#c9a165" fill-opacity="0.28"/>
+    </g>
+
+    <!-- 左上角博物学红绿珍禽剪影（呼应封面左上角栖鸟） -->
+    <g transform="translate(26, 78) scale(0.95)">
+      <!-- 尾羽 -->
+      <path d="M22 145 L-18 228 L10 218 L42 155 Z" fill="#2c4a38" opacity="0.85"/>
+      <path d="M32 150 L-2 232 L22 216 L50 156 Z" fill="#9a2544" opacity="0.72"/>
+      <!-- 羽翼 -->
+      <path d="M35 88 C65 65, 118 78, 122 128 C126 168, 72 188, 34 156 C14 138, 15 104, 35 88 Z" fill="url(#birdWing)"/>
+      <!-- 胸颈与头部 -->
+      <path d="M88 32 C112 24, 140 38, 144 62 C148 82, 132 108, 114 122 C96 105, 86 80, 74 62 C70 46, 74 36, 88 32 Z" fill="url(#birdHead)"/>
+      <!-- 鸟喙 -->
+      <path d="M142 48 C158 50, 165 62, 154 72 C148 67, 144 62, 140 58 Z" fill="#d8b378"/>
+      <!-- 眼睛 -->
+      <circle cx="126" cy="52" r="3.4" fill="#0c090d"/>
+      <circle cx="127" cy="51" r="1.1" fill="#f7f3eb"/>
+    </g>
+  </g>
+
+  <!-- 3. 右侧博物学阔叶与暖金花枝平衡构图 -->
+  <g filter="url(#softPlate)" opacity="0.86">
+    <!-- 右下大型橄榄叶 -->
+    <path d="M1960 660 C1865 510, 1715 475, 1625 560 C1550 630, 1595 795, 1720 875 C1835 948, 1965 860, 1960 660 Z" fill="url(#leafOlive1)"/>
+    <path d="M1920 795 C1820 715, 1730 645, 1638 575" stroke="#919f67" stroke-width="2" fill="none" opacity="0.48"/>
+    <path d="M1825 715 C1770 705, 1715 695, 1665 705 M1770 665 C1720 650, 1675 645, 1630 655" stroke="#85925d" stroke-width="1.1" fill="none" opacity="0.35"/>
+
+    <!-- 右中上古铜叶 -->
+    <path d="M1950 360 C1880 250, 1750 225, 1685 295 C1630 355, 1665 465, 1765 515 C1855 560, 1960 495, 1950 360 Z" fill="url(#leafBronze)"/>
+    <path d="M1920 445 C1845 395, 1775 350, 1698 308" stroke="#a68557" stroke-width="1.8" fill="none" opacity="0.45"/>
+
+    <!-- 右侧绯红花苞点缀 -->
+    <g transform="translate(1748, 535) rotate(24) scale(0.82)">
+      <path d="M0 0 C65 -45, 98 -8, 82 42 C68 85, 22 68, 0 0 Z" fill="url(#petalRose)"/>
+      <path d="M0 0 C-28 -44, -66 -28, -50 12 C-38 44, -10 30, 0 0 Z" fill="url(#petalCream)" opacity="0.88"/>
+      <circle cx="-2" cy="4" r="6" fill="#5e3a2d"/>
+    </g>
+
+    <!-- 右侧古金细枝 -->
+    <g stroke="#d4af74" stroke-width="1.3" fill="none" opacity="0.48">
+      <path d="M1890 1080 C1825 930, 1765 785, 1690 645"/>
+      <ellipse cx="1745" cy="750" rx="13" ry="4.5" transform="rotate(35 1745 750)" fill="#d4af74" fill-opacity="0.28"/>
+      <ellipse cx="1720" cy="705" rx="12" ry="4" transform="rotate(32 1720 705)" fill="#d4af74" fill-opacity="0.26"/>
+    </g>
+  </g>
+
+  <!-- 4. 极细微星点古纸肌理（营造珍本博物图鉴氛围） -->
+  <g fill="#f5e6cc" opacity="0.14">
+    <circle cx="420" cy="180" r="1.2"/><circle cx="1490" cy="210" r="1.4"/><circle cx="1360" cy="860" r="1.1"/>
+    <circle cx="540" cy="790" r="1.3"/><circle cx="310" cy="430" r="1"/><circle cx="1610" cy="490" r="1.2"/>
+  </g>
+</svg>

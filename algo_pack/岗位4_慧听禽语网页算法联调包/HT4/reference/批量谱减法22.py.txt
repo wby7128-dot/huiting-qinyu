@@ -1,0 +1,51 @@
+﻿import os
+import numpy as np
+import scipy
+import librosa
+
+def spectral_subtraction(audio_data, sr, noise_duration=1.0, frame_length=512, hop_length=256, alpha=0.98):
+    # 进行短时傅里叶变换（STFT）
+    s = librosa.stft(audio_data, n_fft=frame_length, hop_length=hop_length)
+    ss = np.abs(s)  # 获取幅度谱
+    angle = np.angle(s)  # 获取相位谱
+    b = np.exp(1.0j * angle)  # 生成用于逆变换的相位信息
+
+    # 估计噪声功率谱（假设前noise_duration秒是噪声）
+    noise_samples = int(noise_duration * sr)
+    noise_signal = audio_data[:noise_samples]
+    ns = librosa.stft(noise_signal, n_fft=frame_length, hop_length=hop_length)  # 对噪声信号进行STFT
+    nss = np.abs(ns)  # 获取噪声幅度谱
+    mns = np.mean(nss, axis=1)  # 计算噪声幅度谱的均值
+
+    # 执行谱减法并进行逆变换
+    sa = ss - mns.reshape((mns.shape[0], 1))  # 从输入音频的幅度谱中减去噪声的均值谱
+    sa = np.maximum(sa, 0)  # 防止负值
+    sa0 = sa * b  # 重新应用相位信息
+    y = librosa.istft(sa0, hop_length=hop_length)  # 进行逆短时傅里叶变换，回到时域信号
+
+    return y
+
+def process_folder(input_folder, output_folder, noise_duration=1.0):
+    if not os.path.exists(output_folder):
+        os.makedirs(output_folder)
+
+    for filename in os.listdir(input_folder):
+        if filename.endswith('.wav'):
+            input_path = os.path.join(input_folder, filename)
+            output_path = os.path.join(output_folder, filename)
+
+            # 加载音频文件
+            print(f'Loading wav: {input_path}')
+            audio_data, sr = librosa.load(input_path, sr=None, mono=True)
+
+            # 进行谱减法
+            cleaned_audio = spectral_subtraction(audio_data, sr, noise_duration=noise_duration)
+
+            # 保存处理后的音频文件
+            print(f'Writing wav: {output_path}')
+            scipy.io.wavfile.write(output_path, sr, (cleaned_audio * 32768).astype(np.int16))
+
+# 示例用法
+input_folder = 'D:/声音实验/'
+output_folder = 'D:/声音实验/'
+process_folder(input_folder, output_folder, noise_duration=1.0)

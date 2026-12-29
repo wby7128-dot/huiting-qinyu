@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" fill="none">
+  <!-- 暖金麦穗与橄榄枝 -->
+  <path d="M14 124 C48 92, 92 56, 152 22" stroke="#b88942" stroke-width="2.2" stroke-linecap="round"/>
+  <ellipse cx="78" cy="76" rx="16" ry="6" transform="rotate(-38 78 76)" fill="#d8a855" opacity="0.88"/>
+  <ellipse cx="104" cy="56" rx="16" ry="6" transform="rotate(-35 104 56)" fill="#c99646" opacity="0.9"/>
+  <ellipse cx="128" cy="38" rx="14" ry="5" transform="rotate(-32 128 38)" fill="#e4bc6e" opacity="0.92"/>
+  <path d="M36 96 C26 68, 48 48, 72 60 C74 82, 56 96, 36 96 Z" fill="#466235"/>
+  <path d="M72 92 C96 86, 118 102, 110 122 C88 124, 72 110, 72 92 Z" fill="#587440"/>
+  <!-- 矢车菊蓝花（Diesel Farm 拼贴风点缀） -->
+  <g transform="translate(52, 86) scale(0.45)">
+    <path d="M0 0 C-16 -52, -6 -92, 10 -100 C22 -72, 22 -32, 0 0 Z" fill="#4b7db8"/>
+    <path d="M0 0 C22 -48, 56 -76, 76 -70 C64 -42, 38 -14, 0 0 Z" fill="#6b9bd1"/>
+    <path d="M0 0 C48 -28, 86 -28, 98 -12 C76 6, 40 12, 0 0 Z" fill="#4b7db8"/>
+    <path d="M0 0 C48 8, 78 36, 78 56 C50 50, 20 26, 0 0 Z" fill="#6b9bd1"/>
+    <path d="M0 0 C14 42, 12 80, -4 92 C-18 68, -18 32, 0 0 Z" fill="#4b7db8"/>
+    <path d="M0 0 C-36 28, -70 38, -86 24 C-68 2, -38 -10, 0 0 Z" fill="#6b9bd1"/>
+    <path d="M0 0 C-46 -12, -72 -44, -64 -64 C-38 -52, -14 -28, 0 0 Z" fill="#4b7db8"/>
+    <circle cx="0" cy="0" r="12" fill="#1e3659"/>
+  </g>
+  <!-- 奶油小花 -->
+  <circle cx="144" cy="48" r="7" fill="#f7e39c"/>
+  <circle cx="144" cy="48" r="2.8" fill="#8b5d24"/>
+</svg>

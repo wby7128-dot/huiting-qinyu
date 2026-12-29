@@ -1,0 +1,46 @@
+﻿import os
+import numpy as np
+import scipy.io.wavfile
+from scipy.signal import butter, lfilter
+import librosa
+
+def bandstop_filter(data, sr, lowcut, highcut, order=4):
+    nyquist = 0.5 * sr
+    low = lowcut / nyquist
+    high = highcut / nyquist
+    b, a = butter(order, [low, high], btype='bandstop')
+    y = lfilter(b, a, data)
+    return y
+
+def process_single_file(input_path, output_path, lowcut, highcut, order=4):
+    # 加载音频文件
+    print(f'Loading wav: {input_path}')
+    audio_data, sr = librosa.load(input_path, sr=None, mono=True)
+
+    # 应用带阻滤波器
+    filtered_audio = bandstop_filter(audio_data, sr, lowcut, highcut, order)
+
+    # 保存处理后的音频文件
+    print(f'Writing wav: {output_path}')
+    scipy.io.wavfile.write(output_path, sr, (filtered_audio * 32768).astype(np.int16))
+
+def process_directory(input_dir, output_dir, lowcut, highcut, order=4):
+    # 检查输出文件夹是否存在，如果不存在则创建
+    if not os.path.exists(output_dir):
+        os.makedirs(output_dir)
+
+    # 遍历输入文件夹中的所有音频文件
+    for filename in os.listdir(input_dir):
+        if filename.endswith('.wav'):
+            input_path = os.path.join(input_dir, filename)
+            output_path = os.path.join(output_dir, filename)
+            process_single_file(input_path, output_path, lowcut, highcut, order)
+
+# 示例用法
+input_dir = 'D:/声音实验/'
+output_dir = 'D:/声音实验/'
+lowcut = 1500.0  # 带阻滤波器的低频截止频率
+highcut = 6000.0  # 带阻滤波器的高频截止频率
+order = 4  # 滤波器阶数
+
+process_directory(input_dir, output_dir, lowcut, highcut, order)

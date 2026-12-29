@@ -1,0 +1,78 @@
+﻿import os
+import librosa
+import numpy as np
+import joblib
+from sklearn.model_selection import cross_val_score
+from sklearn.preprocessing import StandardScaler
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import roc_auc_score
+
+# 设置路径
+cough_folder = "D:/声音实验"
+non_cough_folder = "D:/声音实验"
+
+# 定义特征提取函数
+def extract_features(file_path):
+    try:
+        audio, sample_rate = librosa.load(file_path, sr=None)
+        mfccs = librosa.feature.mfcc(y=audio, sr=sample_rate, n_mfcc=13)
+        return np.mean(mfccs.T, axis=0)
+    except Exception as e:
+        print(f"Error encountered while parsing file: {file_path}")
+        return None
+
+# 构建特征和标签数据，并记录文件名
+def load_data_and_labels():
+    features = []
+    labels = []
+    filenames = []
+
+    for filename in os.listdir(cough_folder):
+        if filename.endswith(".wav"):
+            file_path = os.path.join(cough_folder, filename)
+            mfcc_features = extract_features(file_path)
+            if mfcc_features is not None:
+                features.append(mfcc_features)
+                labels.append("cough")
+                filenames.append(filename)
+
+    for filename in os.listdir(non_cough_folder):
+        if filename.endswith(".wav"):
+            file_path = os.path.join(non_cough_folder, filename)
+            mfcc_features = extract_features(file_path)
+            if mfcc_features is not None:
+                features.append(mfcc_features)
+                labels.append("non_cough")
+                filenames.append(filename)
+
+    return np.array(features), np.array(labels), filenames
+
+# 加载数据和标签
+X, y, filenames = load_data_and_labels()
+
+# 将标签转换为二进制表示
+y = np.where(y == "cough", 1, 0)
+
+# 标准化特征
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+# 定义随机森林分类器（不设random_state）
+clf = RandomForestClassifier(n_estimators=100, class_weight='balanced')
+
+# 进行5折交叉验证
+cv_scores = cross_val_score(clf, X_scaled, y, cv=5, scoring='accuracy')  # 计算准确率
+roc_auc_scores = cross_val_score(clf, X_scaled, y, cv=5, scoring='roc_auc')  # 计算AUC-ROC
+
+print(f"Cross-Validation Accuracy Scores: {cv_scores}")
+print(f"Mean Cross-Validation Accuracy: {np.mean(cv_scores)}")
+print(f"Cross-Validation AUC-ROC Scores: {roc_auc_scores}")
+print(f"Mean Cross-Validation AUC-ROC: {np.mean(roc_auc_scores)}")
+
+# 在所有数据上训练最终模型
+clf.fit(X_scaled, y)
+
+# 保存模型和标准化器
+joblib.dump(clf, 'random_forest_model_final.pkl')  # 保存随机森林模型
+joblib.dump(scaler, 'scaler_final.pkl')  # 保存标准化器
+print("最终模型和标准化器已保存！")

@@ -1,0 +1,48 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>慧听禽语 · 巡检分析</title>
+<style>
+body{background:#edf3f4;color:#153745;margin:auto;max-width:1120px;padding:3%;font:16px/1.65 'Microsoft YaHei',sans-serif}header,section{padding:24px;border-radius:16px;margin-bottom:18px;background:white}header{background:#103646;color:#e6f9f7}h1,h2{margin:4px 0 12px}small{letter-spacing:2px;color:#72e2cb}button,a{display:inline-block;padding:10px 15px;border:none;border-radius:8px;color:white;background:#00796d;cursor:pointer;text-decoration:none;margin:4px;font:inherit}button:disabled{opacity:.45}img{width:100%}table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:10px;border-bottom:1px solid #def}audio{vertical-align:middle;height:36px}section{overflow:auto}#msg{color:#006e68}strong{color:#ad4c15}details{margin-top:12px}</style>
+<header><small>慧听禽语　/　本地联调</small><h1>巡检录音分析</h1>四阶段降噪　→　声音事件切分　→　MFCC 特征与随机森林分类</header>
+<section><input id="file" type="file" accept=".wav"><button id="prep">1　降噪与端点检测</button><button id="clf" disabled>2　调用模型分类</button><p id="msg">请选择 samples 中的录音，或上传 44.1 kHz 单声道 WAV（大于1秒，最多60秒）。</p></section>
+<section hidden id="result"></section><section hidden id="plots"></section>
+<script>
+const $=id=>document.getElementById(id);
+let job;
+async function requestJSON(path,options){
+ const res=await fetch(path,options);
+ if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||'请求失败 '+res.status);
+ return res.json()
+}
+// 这两个函数可以直接移入同源运行的现有网页
+async function preprocess(file){
+ const body=new FormData();body.append('file',file);
+ return requestJSON('/api/preprocess',{method:'POST',body})
+}
+async function classify(jobId){
+ return requestJSON('/api/classify/'+jobId,{method:'POST'})
+}
+function reset(){job=null;$('clf').disabled=true;$('plots').hidden=$('result').hidden=true}
+$('file').onchange=()=>{reset();$('msg').textContent='请点击第一步。'};
+function busy(flag){$('file').disabled=$('prep').disabled=flag;$('clf').disabled=flag||!job}
+$('prep').onclick=async()=>{
+ reset();const file=$('file').files[0];if(!file){$('msg').textContent='请先选择录音';return}
+ busy(true);$('msg').textContent='正在处理录音并生成图表…';
+ try{
+ job=await preprocess(file);
+ $('msg').textContent=job.recording+' · '+job.count+' 个候选事件。可以继续分类。';
+ $('plots').hidden=false;
+ $('plots').innerHTML='<h2>降噪与端点检测</h2><a href="'+job.package+'">下载切片包</a><a href="'+job.segments+'">事件清单</a>'+
+ job.stages.map((url,i)=>'<p>'+['输入','带通','带阻','维纳','谱减'][i]+'　<audio controls preload="none" src="'+url+'"></audio></p>').join('')+
+ '<img alt="声谱对照" src="'+job.compare+'"><img alt="端点检测" src="'+job.endpoints+'">';
+ }catch(e){$('msg').textContent=e.message}finally{busy(false)}
+};
+$('clf').onclick=async()=>{
+ busy(true);$('msg').textContent='正在提取特征并分类…';
+ try{
+ const r=await classify(job.job_id);
+ $('msg').textContent='已完成分类 · '+r.recording+' · '+r.model;
+ $('result').hidden=false;
+ $('result').innerHTML='<h2>候选 '+r.total+'　<strong>疑似咳嗽 '+r.cough+'</strong>　非咳嗽 '+r.non_cough+'</h2><a href="'+r.csv+'">导出 CSV</a> 按切片统计，置信度不代表准确率，请回听复核。<table><tr><th>编号<th>时间（秒）<th>类别<th>置信度<th>回听</tr>'+
+ r.events.map(e=>'<tr><td>'+e.event_id+'<td>'+e.start_s.toFixed(2)+' – '+e.end_s.toFixed(2)+'<td>'+(e.prediction==='cough'?'<strong>疑似咳嗽</strong>':'非咳嗽')+'<td>'+(100*e.confidence).toFixed(1)+'%<td><audio controls preload="none" src="'+e.audio+'"></audio></tr>').join('')+'</table>';
+ }catch(e){$('msg').textContent=e.message}finally{busy(false)}
+};
+</script></html>

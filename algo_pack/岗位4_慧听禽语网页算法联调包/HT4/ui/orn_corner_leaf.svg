@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 90" fill="none">
+  <!-- 古金植物纹转角框饰 -->
+  <path d="M12 78 L12 24 C12 16, 16 12, 24 12 L78 12" stroke="#c99d5d" stroke-width="2" stroke-linecap="round"/>
+  <path d="M18 64 L18 26 C18 20, 20 18, 26 18 L64 18" stroke="#c99d5d" stroke-width="1" opacity="0.55"/>
+  <path d="M14 14 C24 22, 34 22, 42 14 C34 8, 22 8, 14 14 Z" fill="#4a6b39" opacity="0.9"/>
+  <path d="M14 14 C22 24, 22 34, 14 42 C8 34, 8 22, 14 14 Z" fill="#5e7f48" opacity="0.88"/>
+  <circle cx="14" cy="14" r="4.2" fill="#c9315e"/>
+  <circle cx="14" cy="14" r="1.8" fill="#fdf6ec"/>
+</svg>

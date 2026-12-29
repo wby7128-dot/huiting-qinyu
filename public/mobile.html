@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#07111f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>慧听禽语 · 移动端巡检助手</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=7.9" />
+  <style>
+    :root {
+      --bg: #050c17;
+      --card: rgba(13, 25, 43, 0.84);
+      --border: rgba(56, 189, 248, 0.24);
+      --ink: #f1f7ff;
+      --muted: #8fb0d1;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --r: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%;
+      background:
+        radial-gradient(circle at 82% 8%, rgba(16, 185, 129, 0.22), transparent 45%),
+        radial-gradient(circle at 12% 76%, rgba(56, 189, 248, 0.20), transparent 48%),
+        radial-gradient(circle at 85% 88%, rgba(245, 158, 11, 0.14), transparent 42%),
+        #050c17;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      overscroll-behavior-y: none;
+    }
+
+    /* 电脑端打开时自动套一层精致手机外框，手机端直接全屏铺满 */
+    .phone-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: rgba(6, 14, 26, 0.72);
+    }
+    @media (min-width: 520px) {
+      body { padding: 18px 0; display: flex; justify-content: center; align-items: flex-start; }
+      .phone-shell {
+        min-height: 820px;
+        max-height: calc(100vh - 36px);
+        border-radius: 34px;
+        border: 2px solid rgba(93, 169, 233, 0.35);
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), 0 0 0 8px rgba(8, 18, 34, 0.9);
+        overflow: hidden;
+      }
+    }
+
+    /* 顶部 App 导航栏 */
+    .m-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(7, 16, 30, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .m-brand { display: flex; align-items: center; gap: 10px; }
+    .m-brand img { width: 32px; height: 32px; border-radius: 9px; }
+    .m-brand strong { display: block; font-size: 16px; letter-spacing: 0.02em; }
+    .m-brand small { display: block; font-size: 11px; color: var(--emerald); }
+    .m-desk-link {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(14, 34, 58, 0.72);
+      color: #bae6fd;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    /* 主滚动区域 */
+    .m-main {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 14px calc(86px + env(safe-area-inset-bottom));
+    }
+    .tab-view { display: none; animation: fadeUp 220ms ease-out; }
+    .tab-view.active { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 通用卡片 */
+    .m-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 15px;
+      margin-bottom: 12px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 10px 28px rgba(2, 8, 18, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .m-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .m-card-head h2 { font-size: 15px; font-weight: 700; }
+    .m-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      color: var(--emerald);
+    }
+    .m-pill.warn { background: rgba(245, 158, 11, 0.16); border-color: rgba(251, 191, 36, 0.48); color: var(--amber); }
+    .m-pill.danger { background: rgba(244, 63, 94, 0.18); border-color: rgba(251, 113, 133, 0.55); color: var(--rose); }
+
+    /* Hero 萌鸡状态卡 */
+    .hero-card {
+      background:
+        radial-gradient(circle at 88% 20%, rgba(56, 189, 248, 0.24), transparent 55%),
+        linear-gradient(135deg, rgba(14, 34, 58, 0.92), rgba(8, 20, 38, 0.96));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .hero-card h1 { font-size: 18px; margin-bottom: 4px; }
+    .hero-card p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .px-hero-chick {
+      width: 64px;
+      height: 64px;
+      flex-shrink: 0;
+      image-rendering: pixelated;
+      filter: drop-shadow(2px 3px 0 #78350f) drop-shadow(0 6px 14px rgba(245, 158, 11, 0.35));
+      animation: mHop 2.4s ease-in-out infinite;
+    }
+    @keyframes mHop { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+    /* 指标三联格 */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .kpi-box {
+      padding: 12px 10px;
+      border-radius: 14px;
+      background: rgba(10, 22, 39, 0.86);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .kpi-box span { display: block; font-size: 11px; color: var(--muted); }
+    .kpi-box b { display: block; margin-top: 4px; font-size: 22px; font-family: Consolas, monospace; color: var(--cyan); }
+    .kpi-box.amber b { color: var(--amber); }
+    .kpi-box.green b { color: var(--emerald); }
+
+    /* 按钮 */
+    .btn-main {
+      width: 100%;
+      min-height: 46px;
+      border-radius: 13px;
+      border: 0;
+      background: linear-gradient(90deg, #0284c7, #10b981);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 22px rgba(14, 165, 233, 0.32);
+      touch-action: manipulation;
+    }
+    .btn-main:active { transform: scale(0.98); }
+    .btn-main:disabled { opacity: 0.5; }
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn-sub {
+      min-height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(14, 34, 58, 0.72);
+      color: #e0f2fe;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .btn-sub:active { transform: scale(0.97); }
+
+    /* 分区选择与温湿度 */
+    .seg-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .seg-btn {
+      min-height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(9, 20, 36, 0.72);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    /* 疑似咳嗽切片列表 */
+    .clip-list { display: flex; flex-direction: column; gap: 10px; }
+    .clip-item {
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(8, 19, 34, 0.88);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+    .clip-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12.5px; }
+    .clip-prob { padding: 2px 8px; border-radius: 999px; background: rgba(245, 158, 11, 0.2); color: var(--amber); font-weight: 700; font-size: 11px; }
+    .clip-actions { display: flex; gap: 8px; margin-top: 8px; }
+    .clip-btn {
+      flex: 1;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(15, 31, 52, 0.85);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .clip-btn.ok { border-color: rgba(52, 211, 153, 0.45); color: var(--emerald); }
+    .clip-btn.no { border-color: rgba(251, 113, 133, 0.45); color: var(--rose); }
+    .clip-item.done-no { opacity: 0.55; border-color: rgba(148, 163, 184, 0.25); }
+    .clip-item.done-yes { border-color: var(--rose); }
+
+    /* 往期趋势芯片与画布 */
+    .chip-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .chip-scroll::-webkit-scrollbar { display: none; }
+    .m-chip {
+      flex: 0 0 auto;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(10, 22, 39, 0.8);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .m-chip.active { background: var(--cyan); border-color: var(--cyan); color: #041220; }
+    .m-canvas { width: 100%; height: 220px; display: block; border-radius: 12px; background: #061120; border: 1px solid var(--border); }
+
+    /* 智能体聊天 */
+    .chat-box { display: flex; flex-direction: column; gap: 10px; min-height: 280px; margin-bottom: 12px; }
+    .c-msg { max-width: 90%; padding: 10px 12px; border-radius: 13px; font-size: 13px; line-height: 1.55; }
+    .c-msg.bot { align-self: flex-start; background: rgba(14, 31, 52, 0.9); border: 1px solid var(--border); }
+    .c-msg.user { align-self: flex-end; background: linear-gradient(135deg, #0284c7, #10b981); color: #fff; }
+    .chat-form { display: flex; gap: 8px; }
+    .chat-form input {
+      flex: 1;
+      height: 42px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(9, 20, 36, 0.9);
+      color: #fff;
+      font-size: 16px;
+    }
+    .chat-form button {
+      height: 42px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 0;
+      background: linear-gradient(90deg, #0284c7, #10b981);
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    /* 底部原生 Tab 导航栏 */
+    .m-tabbar {
+      position: sticky;
+      bottom: 0;
+      z-index: 30;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 6px calc(10px + env(safe-area-inset-bottom));
+      background: rgba(7, 16, 30, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+    .tab-btn span { font-size: 18px; line-height: 1; }
+    .tab-btn.active { color: var(--cyan); }
+    .m-status-log { font-size: 12px; color: var(--emerald); margin-top: 8px; text-align: center; min-height: 18px; }
+    .empty-note { font-size: 12.5px; color: var(--muted); text-align: center; padding: 20px 10px; }
+  </style>
+</head>
+<body>
+  <div class="phone-shell">
+    <header class="m-header">
+      <div class="m-brand">
+        <img src="favicon.svg?v=7.9" alt="" />
+        <div>
+          <strong>慧听禽语 · 移动端</strong>
+          <small>● rf_final 100树 · 手机端离线实算</small>
+        </div>
+      </div>
+      <a class="m-desk-link" href="index.html">🖥 大屏版</a>
+    </header>
+
+    <main class="m-main">
+      <!-- TAB 1: 首页监控 -->
+      <section class="tab-view active" id="tab-home">
+        <div class="m-card hero-card">
+          <div>
+            <h1>S03 肉鸡舍 · 32日龄</h1>
+            <p>四阶段声学降噪 × 13 维 MFCC × 随机森林实时监测，断网也能在手机本地真算。</p>
+          </div>
+          <svg class="px-hero-chick" viewBox="0 0 18 18" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="7" y="1" width="2" height="1" fill="#f97316"/><rect x="9" y="2" width="2" height="1" fill="#fb923c"/>
+            <rect x="4" y="4" width="1" height="2" fill="#38bdf8"/><rect x="5" y="3" width="8" height="1" fill="#38bdf8"/><rect x="13" y="4" width="1" height="2" fill="#38bdf8"/>
+            <rect x="5" y="4" width="8" height="2" fill="#fef08a"/><rect x="4" y="6" width="10" height="4" fill="#fde047"/>
+            <rect x="4" y="10" width="10" height="3" fill="#facc15"/><rect x="5" y="13" width="8" height="1" fill="#d97706"/>
+            <rect x="3" y="6" width="1" height="3" fill="#2dd4bf"/><rect x="14" y="6" width="1" height="3" fill="#2dd4bf"/>
+            <rect x="6" y="7" width="1" height="2" fill="#0f172a"/><rect x="11" y="7" width="1" height="2" fill="#0f172a"/>
+            <rect x="8" y="8" width="2" height="1" fill="#fb923c"/><rect x="8" y="9" width="2" height="1" fill="#ea580c"/>
+            <rect x="6" y="14" width="1" height="2" fill="#f97316"/><rect x="11" y="14" width="1" height="2" fill="#f97316"/>
+          </svg>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi-box"><span>候选切片</span><b id="mKpiTotal">--</b></div>
+          <div class="kpi-box amber"><span>疑似咳嗽</span><b id="mKpiCough">--</b></div>
+          <div class="kpi-box green"><span>舍内温湿</span><b>23.4℃</b></div>
+        </div>
+
+        <div class="m-card">
+          <div class="m-card-head">
+            <h2>快速声学巡检</h2>
+            <span class="m-pill" id="mZonePill">C区 · 末端静默</span>
+          </div>
+          <div class="seg-row" id="mZoneSeg">
+            <button type="button" class="seg-btn" data-z="A">A区 · 近风机</button>
+            <button type="button" class="seg-btn" data-z="B">B区 · 采食区</button>
+            <button type="button" class="seg-btn active" data-z="C">C区 · 末端区</button>
+          </div>
+          <button type="button" class="btn-main" id="mRunH2D7Btn">⚡ 一键实测高发样本 H2D7.wav</button>
+          <div class="btn-grid">
+            <button type="button" class="btn-sub" id="mRunH2D1Btn">🌿 实测平稳样本 H2D1</button>
+            <button type="button" class="btn-sub" id="mUploadBtn">🎙️ 上传手机本地录音</button>
+          </div>
+          <input type="file" id="mFileInput" accept="audio/*,.wav,.mp3,.m4a" hidden />
+          <div class="m-status-log" id="mStatusLog">点击上方按钮，手机本地直接运行真实算法</div>
+        </div>
+
+        <div class="m-card">
+          <div class="m-card-head">
+            <h2>平台三大核心亮点</h2>
+            <span class="m-pill">岗位 4</span>
+          </div>
+          <p style="font-size:12.5px;color:#cbd5e1;line-height:1.7;">
+            ① <b>零接触防疫交互</b>：大屏端支持隔空手势 + 喊“慧听”语音唤醒<br>
+            ② <b>双轨证据链闭环</b>：单次实测独立 + 往期提前 3 天预警档案<br>
+            ③ <b>断网离线实算</b>：手机/浏览器直接真算 100 棵树随机森林
+          </p>
+        </div>
+      </section>
+
+      <!-- TAB 2: 实测与原声复核 -->
+      <section class="tab-view" id="tab-inspect">
+        <div class="m-card">
+          <div class="m-card-head">
+            <h2>本次实测疑似咳嗽队列</h2>
+            <span class="m-pill warn" id="mQueueBadge">待实测</span>
+          </div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">低置信度切片自动置顶，点击播放原声并标注确认或误报（实时修正计数）。</p>
+          <div class="clip-list" id="mClipList">
+            <div class="empty-note">请先在「首页」点击一键实测 H2D7.wav 或上传录音</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: 往期提前3天趋势 -->
+      <section class="tab-view" id="tab-trend">
+        <div class="m-card">
+          <div class="m-card-head">
+            <h2>往期连续监测档案</h2>
+            <span class="m-pill danger">AI 提前 3 天</span>
+          </div>
+          <div class="chip-scroll" id="mArchChips">
+            <button class="m-chip" data-days="3">1–3 天</button>
+            <button class="m-chip" data-days="5">1–5 天</button>
+            <button class="m-chip" data-days="7">1–7 天</button>
+            <button class="m-chip active" data-days="10">1–10 天</button>
+            <button class="m-chip" data-days="14">1–14 天</button>
+            <button class="m-chip" data-days="17">1–17 天</button>
+          </div>
+          <canvas id="mTrendCanvas" class="m-canvas" width="760" height="440"></canvas>
+          <p style="font-size:12px;color:#cbd5e1;margin-top:10px;line-height:1.55;">
+            <b style="color:#fb7185">★ Day 5 AI 率先预警</b>（检出 472 vs 真实 476，误差 0.8%）；<b style="color:#fbbf24">▲ Day 8 人工才滞后察觉</b>，为鸡舍赢得整整 3 天黄金干预窗口。
+          </p>
+        </div>
+      </section>
+
+      <!-- TAB 4: 慧听禽医智能体 -->
+      <section class="tab-view" id="tab-agent">
+        <div class="m-card">
+          <div class="m-card-head">
+            <h2>🐥 慧听禽医 · AI 诊断智能体</h2>
+            <span class="m-pill">在线</span>
+          </div>
+          <div class="chat-box" id="mChatBox">
+            <div class="c-msg bot">你好！我是移动端 <b>慧听禽医智能体</b>。我可以读取你刚跑完的实测数据，一键生成鸡舍诊断处方、检索禽病 RAG 知识库并草拟隔离工单。</div>
+          </div>
+          <div class="chip-scroll" style="margin-bottom:8px;">
+            <button class="m-chip" data-ask="诊断本次实测">🩺 诊断本次实测</button>
+            <button class="m-chip" data-ask="检索禽病知识库">📚 查禽病知识库</button>
+            <button class="m-chip" data-ask="草拟隔离工单">📋 草拟隔离工单</button>
+            <button class="m-chip" data-ask="温湿度与通风建议">💨 通风建议</button>
+          </div>
+          <form class="chat-form" id="mChatForm">
+            <input type="text" id="mChatInput" placeholder="输入问题：C区咳嗽怎么办..." autocomplete="off" />
+            <button type="submit">发送</button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <nav class="m-tabbar" aria-label="移动端底部导航">
+      <button class="tab-btn active" data-tab="home"><span>🏠</span>首页</button>
+      <button class="tab-btn" data-tab="inspect"><span>🎧</span>复核</button>
+      <button class="tab-btn" data-tab="trend"><span>📈</span>往期</button>
+      <button class="tab-btn" data-tab="agent"><span>🐥</span>禽医</button>
+    </nav>
+  </div>
+
+  <script src="browser_engine.js?v=7.2"></script>
+  <script>
+    const mState = { zone: 'C', total: 0, anomalies: [], audioName: '', days: 10 };
+    const COHORT = [
+      {d:1,ai:198,ac:222,hu:196},{d:2,ai:382,ac:324,hu:260},{d:3,ai:298,ac:336,hu:260},{d:4,ai:430,ac:430,hu:390},
+      {d:5,ai:472,ac:476,hu:390},{d:6,ai:465,ac:432,hu:390},{d:7,ai:492,ac:526,hu:390},{d:8,ai:574,ac:606,hu:780},
+      {d:9,ai:692,ac:686,hu:780},{d:10,ai:652,ac:642,hu:780},{d:11,ai:578,ac:570,hu:580},{d:12,ai:520,ac:512,hu:580},
+      {d:13,ai:460,ac:454,hu:460},{d:14,ai:408,ac:410,hu:460},{d:15,ai:372,ac:368,hu:390},{d:16,ai:344,ac:340,hu:390},{d:17,ai:312,ac:318,hu:320}
+    ];
+
+    // Tab 切换
+    function switchTab(name) {
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.toggle('active', v.id === 'tab-' + name));
+      document.querySelectorAll('.m-tabbar .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      if (name === 'trend') drawMobileTrend(mState.days);
+    }
+    document.querySelectorAll('.m-tabbar .tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+    // 分区切换
+    const zNames = { A: 'A区 · 近风机', B: 'B区 · 采食区', C: 'C区 · 末端静默' };
+    document.querySelectorAll('#mZoneSeg .seg-btn').forEach(b => b.addEventListener('click', () => {
+      mState.zone = b.dataset.z;
+      document.querySelectorAll('#mZoneSeg .seg-btn').forEach(x => x.classList.toggle('active', x === b));
+      document.getElementById('mZonePill').textContent = zNames[mState.zone];
+    }));
+
+    function effectiveCough() { return mState.anomalies.filter(a => a.status !== 'no').length; }
+
+    function updateKpis() {
+      document.getElementById('mKpiTotal').textContent = mState.total ? `${mState.total} 段` : '--';
+      const c = effectiveCough();
+      document.getElementById('mKpiCough').textContent = mState.total ? `${c} 次` : '--';
+      const qb = document.getElementById('mQueueBadge');
+      qb.textContent = mState.total ? `${c} 条待核验` : '待实测';
+      qb.className = 'm-pill ' + (c >= 5 ? 'danger' : 'warn');
+    }
+
+    function renderClips() {
+      const box = document.getElementById('mClipList');
+      if (!mState.anomalies.length) {
+        box.innerHTML = '<div class="empty-note">本次未检出疑似咳嗽切片（rf_final 推理为 0）</div>';
+        return;
+      }
+      box.innerHTML = mState.anomalies.map((a, idx) => `
+        <div class="clip-item ${a.status === 'no' ? 'done-no' : a.status === 'yes' ? 'done-yes' : ''}">
+          <div class="clip-top">
+            <strong>${a.event_id} (${a.start_s.toFixed(2)}–${a.end_s.toFixed(2)}s)</strong>
+            <span class="clip-prob">${(a.prob * 100).toFixed(1)}%</span>
+          </div>
+          ${a.url ? `<audio controls src="${a.url}" style="width:100%;height:34px;"></audio>` : ''}
+          <div class="clip-actions">
+            <button class="clip-btn ok" onclick="markClip(${idx},'yes')">✓ 确认咳嗽</button>
+            <button class="clip-btn no" onclick="markClip(${idx},'no')">✕ 标为误报</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    window.markClip = function(idx, st) {
+      mState.anomalies[idx].status = st;
+      updateKpis();
+      renderClips();
+    };
+
+    async function runMobileFile(file) {
+      const log = document.getElementById('mStatusLog');
+      log.textContent = `⏳ 正在运行四阶段降噪与端点检测：${file.name}...`;
+      try {
+        // 优先检测是否连着本机 Flask 后端
+        let pre, cls;
+        let hasLocal = false;
+        try {
+          const h = await fetch('/api/health');
+          if (h.ok) hasLocal = true;
+        } catch {}
+
+        if (hasLocal && file.name.toLowerCase().endsWith('.wav')) {
+          const fd = new FormData();
+          fd.append('file', file);
+          const pr = await fetch('/api/preprocess', { method: 'POST', body: fd });
+          pre = await pr.json();
+          if (!pr.ok) throw new Error(pre.error || '预处理失败');
+          log.textContent = `⏳ 已切分 ${pre.count || pre.segments.length} 段，正在运行 rf_final 推理...`;
+          const cr = await fetch(`/api/classify/${pre.job_id}`, { method: 'POST' });
+          cls = await cr.json();
+          if (!cr.ok) throw new Error(cls.error || '分类失败');
+        } else {
+          // 公网纯浏览器引擎真实运算（支持任意手机 WAV/MP3/M4A 录音！）
+          const ab = await file.arrayBuffer();
+          const actx = new (window.AudioContext || window.webkitAudioContext)();
+          const buf = await actx.decodeAudioData(ab.slice(0));
+          pre = await window.BrowserEngine.runPreprocess(buf, file.name);
+          log.textContent = `⏳ 已切分 ${pre.count || pre.segments.length} 段，正在浏览器端运行 rf_final 100 棵树...`;
+          cls = await window.BrowserEngine.runClassify(pre);
+        }
+
+        mState.audioName = file.name;
+        mState.total = cls.total;
+        const urlMap = {};
+        (pre.segments || []).forEach(s => { urlMap[s.event_id] = s.audio || s.url || s.audio_url || ''; });
+        mState.anomalies = (cls.events || cls.rows || cls.results || [])
+          .filter(r => (r.prediction || r.label || r.pred_label) === 'cough')
+          .sort((a, b) => (a.confidence ?? a.prob ?? 0) - (b.confidence ?? b.prob ?? 0))
+          .map(r => ({
+            event_id: r.event_id,
+            start_s: Number(r.start_s ?? r.start ?? 0),
+            end_s: Number(r.end_s ?? r.end ?? 0),
+            prob: Number(r.confidence ?? r.prob ?? 0),
+            url: r.audio || r.url || urlMap[r.event_id] || '',
+            status: 'pending'
+          }));
+        updateKpis();
+        renderClips();
+        log.textContent = `✅ 实测完成：${mState.total} 段切片，检出 ${effectiveCough()} 次疑似咳嗽！`;
+        setTimeout(() => switchTab('inspect'), 450);
+      } catch (e) {
+        log.textContent = `❌ 运算出错：${e.message || e}`;
+      }
+    }
+
+    async function loadSample(name) {
+      const log = document.getElementById('mStatusLog');
+      log.textContent = `⏳ 正在加载真实样本 ${name}...`;
+      let res = await fetch(`/samples/${name}`).catch(() => null);
+      if (!res || !res.ok) res = await fetch('snapshot/H2D7.wav');
+      const blob = await res.blob();
+      await runMobileFile(new File([blob], res.url.includes('H2D7') ? 'H2D7.wav' : name, { type: 'audio/wav' }));
+    }
+
+    document.getElementById('mRunH2D7Btn').addEventListener('click', () => loadSample('H2D7.wav'));
+    document.getElementById('mRunH2D1Btn').addEventListener('click', () => loadSample('H2D1.wav'));
+    document.getElementById('mUploadBtn').addEventListener('click', () => document.getElementById('mFileInput').click());
+    document.getElementById('mFileInput').addEventListener('change', (e) => {
+      if (e.target.files?.[0]) runMobileFile(e.target.files[0]);
+    });
+
+    // 往期趋势绘图
+    function drawMobileTrend(days) {
+      mState.days = days;
+      const c = document.getElementById('mTrendCanvas');
+      const ctx = c.getContext('2d');
+      const W = c.width, H = c.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#061120'; ctx.fillRect(0, 0, W, H);
+
+      const rows = COHORT.slice(0, days);
+      const pad = { t: 46, r: 28, b: 40, l: 54 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+      const maxV = Math.ceil(Math.max(...rows.flatMap(r => [r.ai, r.ac, r.hu])) * 1.15 / 100) * 100;
+      const xOf = i => pad.l + (i / Math.max(1, rows.length - 1)) * pw;
+      const yOf = v => pad.t + ph - (v / maxV) * ph;
+
+      ctx.strokeStyle = 'rgba(56,189,248,0.14)'; ctx.lineWidth = 1;
+      for (let k = 0; k <= 4; k++) {
+        const y = pad.t + (ph * k) / 4;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+        ctx.fillStyle = '#8fb0d1'; ctx.font = 'bold 16px Consolas, monospace';
+        ctx.fillText(String(Math.round(maxV * (1 - k / 4))), 6, y + 5);
+      }
+
+      // 人工虚线
+      ctx.save(); ctx.strokeStyle = '#34d399'; ctx.setLineDash([8, 6]); ctx.lineWidth = 3;
+      ctx.beginPath();
+      rows.forEach((r, i) => {
+        const x = xOf(i), y = yOf(r.hu);
+        if (i === 0) ctx.moveTo(x, y); else { ctx.lineTo(x, yOf(rows[i-1].hu)); ctx.lineTo(x, y); }
+      });
+      ctx.stroke(); ctx.restore();
+
+      // 真实琥珀线
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3.2; ctx.beginPath();
+      rows.forEach((r, i) => { const x = xOf(i), y = yOf(r.ac); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+      ctx.stroke();
+
+      // AI 天青线
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4; ctx.beginPath();
+      rows.forEach((r, i) => { const x = xOf(i), y = yOf(r.ai); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+      ctx.stroke();
+
+      rows.forEach((r, i) => {
+        const x = xOf(i), y = yOf(r.ai);
+        ctx.fillStyle = r.d === 5 ? '#fb7185' : '#38bdf8';
+        ctx.beginPath(); ctx.arc(x, y, r.d === 5 ? 8 : 5, 0, Math.PI * 2); ctx.fill();
+        if (rows.length <= 10 || i % 2 === 0 || i === rows.length - 1) {
+          ctx.fillStyle = r.d === 5 ? '#fb7185' : '#8fb0d1';
+          ctx.font = 'bold 15px Consolas, monospace'; ctx.textAlign = 'center';
+          ctx.fillText(`D${r.d}`, x, H - 12);
+        }
+      });
+      ctx.textAlign = 'left';
+    }
+    document.querySelectorAll('#mArchChips .m-chip').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('#mArchChips .m-chip').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      drawMobileTrend(Number(b.dataset.days));
+    }));
+
+    // 移动端禽医智能体
+    function addChat(role, html) {
+      const box = document.getElementById('mChatBox');
+      const d = document.createElement('div');
+      d.className = 'c-msg ' + role;
+      d.innerHTML = html;
+      box.appendChild(d);
+      box.scrollTop = box.scrollHeight;
+    }
+    function replyAgent(q) {
+      addChat('user', q.replace(/</g, '&lt;'));
+      setTimeout(() => {
+        const c = effectiveCough();
+        if (/知识库/.test(q)) {
+          addChat('bot', '📖 <b>《白羽肉鸡饲养规范》</b>：32日龄肉鸡适宜舍温 21–24℃、湿度 55%–65%，末端静默区需防范氨气积聚与负压死角；临近出栏阶段请严守《兽药管理条例》休药期规范。');
+        } else if (/工单/.test(q)) {
+          addChat('bot', `📋 <b>隔离复核工单 WO-${mState.zone}-01</b><br>对象：S03 肉鸡舍 ${mState.zone}区<br>实测：疑似咳嗽 <b>${c} 次</b><br>动作：回听复核低置信切片 → 排查饮水线与垫料 → 连续 2 日超标通知兽医采样。`);
+        } else if (/风|温|湿/.test(q)) {
+          addChat('bot', '💨 当前 23.4℃ / 64% 整体适宜，建议检查 C 区末端导流板角度，保证新风在舍顶混合后下沉，避免冷风直吹鸡群。');
+        } else {
+          if (!mState.total) {
+            addChat('bot', '当前尚未运行实测，请先在「首页」点击 <b>一键实测 H2D7.wav</b>，我再结合真实数据为你生成诊断处方！');
+          } else {
+            addChat('bot', `🩺 <b>【${c >= 5 ? '⚠️ 高危预警' : '✅ 平稳'} · S03 肉鸡舍 ${mState.zone}区】</b><br>本次切分 <b>${mState.total}</b> 段，有效疑似咳嗽 <b>${c}</b> 次。<br>建议：① 在「复核」页回听剔除误报；② 重点巡查 ${mState.zone}区通风与垫料；③ 结合「往期」提前 3 天规律决定是否隔离采样。`);
+          }
+        }
+      }, 220);
+    }
+    document.querySelectorAll('#tab-agent .m-chip').forEach(b => b.addEventListener('click', () => replyAgent(b.dataset.ask)));
+    document.getElementById('mChatForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('mChatInput');
+      if (inp.value.trim()) { replyAgent(inp.value.trim()); inp.value = ''; }
+    });
+  </script>
+</body>
+</html>

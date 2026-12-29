@@ -1,0 +1,77 @@
+﻿import os
+import librosa
+import numpy as np
+import pandas as pd
+import joblib
+
+# 加载保存的模型和标准化器
+clf = joblib.load('random_forest_model.pkl')  # 加载保存的随机森林模型
+scaler = joblib.load('scaler.pkl')  # 加载保存的标准化器
+
+# 设置路径
+base_folder = "D:/声音实验/"  # 主文件夹路径
+
+
+# 定义特征提取函数
+def extract_features(file_path):
+    try:
+        audio, sample_rate = librosa.load(file_path, sr=None)
+        mfccs = librosa.feature.mfcc(y=audio, sr=sample_rate, n_mfcc=13)
+        return np.mean(mfccs.T, axis=0)
+    except Exception as e:
+        print(f"Error encountered while parsing file: {file_path}")
+        return None
+
+
+# 载入每个子文件夹的声音事件并提取特征
+for subfolder in os.listdir(base_folder):
+    subfolder_path = os.path.join(base_folder, subfolder)
+    if os.path.isdir(subfolder_path):  # 只处理文件夹
+        all_features = []
+        all_filenames = []
+
+        for filename in os.listdir(subfolder_path):
+            if filename.endswith(".wav"):
+                file_path = os.path.join(subfolder_path, filename)
+                features = extract_features(file_path)
+                if features is not None:
+                    all_features.append(features)
+                    all_filenames.append(filename)
+
+        # 如果当前文件夹有提取到的特征才进行处理
+        if len(all_features) > 0:
+            # 将特征转换为数组
+            all_features = np.array(all_features)
+
+            # 使用标准化器进行特征标准化
+            all_features_scaled = scaler.transform(all_features)
+
+            # 使用训练好的模型进行预测
+            predictions = clf.predict(all_features_scaled)
+
+            # 将预测结果与文件名一起存储
+            results = {
+                "filename": all_filenames,
+                "prediction": predictions
+            }
+            results_df = pd.DataFrame(results)
+
+            # 将预测标签转换为 'cough' 或 'non_cough'
+            results_df['prediction'] = results_df['prediction'].apply(lambda x: 'cough' if x == 1 else 'non_cough')
+
+            # 统计每个文件夹中咳嗽声和非咳嗽声的数量
+            cough_count = (results_df['prediction'] == 'cough').sum()
+            non_cough_count = (results_df['prediction'] == 'non_cough').sum()
+
+            # 将统计结果写入子文件夹下的文本文件
+            stats_file = os.path.join(subfolder_path, f"{subfolder}_count_results.txt")
+            with open(stats_file, 'w') as f:
+                f.write(f"文件夹: {subfolder}\n")
+                f.write(f"咳嗽声数量: {cough_count}\n")
+                f.write(f"非咳嗽声数量: {non_cough_count}\n")
+            print(f"计数结果已保存至 {stats_file}")
+
+            # 保存分类结果到每个子文件夹中的 CSV 文件
+            output_csv_file = os.path.join(subfolder_path, f"{subfolder}_classification_results.csv")
+            results_df.to_csv(output_csv_file, index=False)
+            print(f"分类结果已保存至 {output_csv_file}")
