@@ -73,21 +73,27 @@
     dataMB: 20184.2,                      // 24h 累计音频数据量（MB），按 44.1kHz*2B*4ch ≈ 0.344 MB/s 实时累加
     frames: 2652180,                      // 累计分析声学帧数，每秒 +44
     channels: [
-      { id: 'CH1', zone: 'A区 · 前段近风机', baseDb: -18.4, db: -18.4, peakDb: -11.2, pct: 68, segs: 342, coughs: 2, spike: 0, buf: [] },
-      { id: 'CH2', zone: 'B区 · 中段采食区', baseDb: -21.2, db: -21.2, peakDb: -12.6, pct: 60, segs: 389, coughs: 3, spike: 0, buf: [] },
-      { id: 'CH3', zone: 'C区 · 末端静默区', baseDb: -19.6, db: -19.6, peakDb: -8.4,  pct: 64, segs: 461, coughs: 17, spike: 0, buf: [] },
-      { id: 'CH4', zone: 'D区 · 备用监测区', baseDb: -23.1, db: -23.1, peakDb: -14.5, pct: 54, segs: 236, coughs: 1, spike: 0, buf: [] }
+      { id: 'CH1', zone: 'A区 · 前段近风机', baseDb: -27.5, db: -27.5, peakDb: -6.2, pct: 26, segs: 342, coughs: 2, burstLeft: 0, burstAmp: 0, burstKind: 'norm', buf: [], tagBuf: [] },
+      { id: 'CH2', zone: 'B区 · 中段采食区', baseDb: -29.0, db: -29.0, peakDb: -7.4, pct: 22, segs: 389, coughs: 3, burstLeft: 0, burstAmp: 0, burstKind: 'norm', buf: [], tagBuf: [] },
+      { id: 'CH3', zone: 'C区 · 末端静默区', baseDb: -28.2, db: -28.2, peakDb: -3.8, pct: 25, segs: 461, coughs: 17, burstLeft: 18, burstAmp: 0.96, burstKind: 'cough', buf: [], tagBuf: [] },
+      { id: 'CH4', zone: 'D区 · 备用监测区', baseDb: -30.4, db: -30.4, peakDb: -9.1, pct: 19, segs: 236, coughs: 1, burstLeft: 0, burstAmp: 0, burstKind: 'norm', buf: [], tagBuf: [] }
     ],
-    // 过去 24 个小时段（最后一格为“当前小时”，随实时监测持续往上长！）
-    hourlySegs:   [38, 31, 27, 25, 29, 44, 62, 74, 68, 59, 55, 52, 49, 54, 61, 66, 72, 69, 78, 84, 88, 91, 95, 57],
-    hourlyCoughs: [0,  0,  1,  0,  1,  0,  1,  1,  0,  1,  0,  1,  0,  1,  1,  2,  1,  2,  2,  3,  2,  1,  1,  1],
-    lastEventText: '刚刚捕获：CH3 (C区) 短脉冲声段 · 已入库'
+    // 过去 24 个小时段（最后一格为“当前小时”，随实时监测持续明显往上长！）
+    hourlySegs:   [32, 26, 22, 20, 24, 38, 54, 64, 58, 49, 45, 42, 40, 46, 52, 58, 63, 60, 70, 76, 82, 86, 90, 62],
+    hourlyCoughs: [0,  0,  1,  0,  1,  0,  1,  1,  0,  1,  0,  1,  0,  1,  1,  2,  1,  2,  2,  3,  2,  2,  3,  2],
+    lastEventText: '🚨 刚刚捕获：CH3 (C区) 强突起连咳脉冲 (-3.8 dB)'
   };
 
-  // 初始化每路滚动波形缓冲区（160 个采样点，随时间向左推进）
+  // 初始化每路滚动波形缓冲区（180 个采样点：平时极低底噪，衬托突发高耸突起！）
   mon.channels.forEach((ch, idx) => {
-    for (let i = 0; i < 160; i++) {
-      ch.buf.push(Math.sin(i * 0.25 + idx) * 0.22 + (Math.random() - 0.5) * 0.14);
+    for (let i = 0; i < 180; i++) {
+      // 预置一两个历史突起包，一打开页面就能看到明显的波峰对比
+      const preSpike = (idx === 2 && i > 110 && i < 134) ? Math.sin((i - 110) * 0.85) * 0.92 * Math.sin(((i - 110) / 24) * Math.PI)
+                     : (idx === 0 && i > 55 && i < 74) ? Math.sin((i - 55) * 0.9) * 0.78 * Math.sin(((i - 55) / 19) * Math.PI) : 0;
+      const idle = (Math.random() - 0.5) * 0.08 + Math.sin(i * 0.2 + idx) * 0.04;
+      const v = Math.max(-0.97, Math.min(0.97, idle + preSpike));
+      ch.buf.push(v);
+      ch.tagBuf.push(Math.abs(preSpike) > 0.22 ? (idx === 2 ? 2 : 1) : 0);
     }
   });
 
@@ -109,7 +115,7 @@
             <strong>${c.id} · ${c.zone}</strong>
             <span class="badge ok" id="chBadge${idx}">● 24h 监看中</span>
           </div>
-          <canvas class="ch-wave" id="chCanvas${idx}" width="460" height="78"></canvas>
+          <canvas class="ch-wave" id="chCanvas${idx}" width="480" height="96"></canvas>
           <div class="ch-foot">
             <span>实时电平</span>
             <div class="meter-bar"><div class="meter-fill" id="chFill${idx}" style="width:${c.pct}%"></div></div>
@@ -124,6 +130,8 @@
     }
     mon.channels.forEach((c, idx) => {
       const isFault = idx === 2 && state.ch3Fault;
+      const isBursting = !isFault && c.burstLeft > 0;
+      const isCoughBurst = isBursting && c.burstKind === 'cough';
       const card = $(`chCard${idx}`);
       const badge = $(`chBadge${idx}`);
       const fill = $(`chFill${idx}`);
@@ -133,15 +141,25 @@
       const anomEl = $(`chAnom${idx}`);
       if (card) {
         card.classList.toggle('fault', isFault);
-        card.classList.toggle('spike', !isFault && c.spike > 0.35);
+        card.classList.toggle('spike', isBursting && !isCoughBurst);
+        card.classList.toggle('cough-spike', isCoughBurst);
       }
       if (badge) {
-        badge.textContent = isFault ? '⚠️ 无响应 · 累计暂停' : (c.spike > 0.45 ? '⚡ 捕获声段 +1' : '● 24h 监看中');
-        badge.className = `badge ${isFault ? 'danger' : 'ok'}`;
+        badge.textContent = isFault
+          ? '⚠️ 无响应 · 累计暂停'
+          : isCoughBurst
+            ? '🚨 突发强脉冲 · 疑似咳嗽!'
+            : isBursting
+              ? '⚡ 突发声纹突起 +1'
+              : '● 平稳监听中';
+        badge.className = `badge ${isFault || isCoughBurst ? 'danger' : 'ok'}`;
       }
       const dispDb = isFault ? -60.0 : c.db;
       const dispPct = isFault ? 4 : c.pct;
-      if (fill) fill.style.width = `${dispPct.toFixed(0)}%`;
+      if (fill) {
+        fill.style.width = `${dispPct.toFixed(0)}%`;
+        fill.classList.toggle('hot', !isFault && dispPct >= 72);
+      }
       if (dbEl) dbEl.textContent = `${dispDb.toFixed(1)} dB`;
       if (segEl) segEl.textContent = `${c.segs.toLocaleString()} 段`;
       if (peakEl) peakEl.textContent = `${c.peakDb.toFixed(1)} dB`;
@@ -176,13 +194,12 @@
     const W = cv.width, H = cv.height;
     ctx.clearRect(0, 0, W, H);
 
-    const pad = { t: 18, r: 22, b: 26, l: 38 };
+    const pad = { t: 18, r: 26, b: 26, l: 38 };
     const plotW = W - pad.l - pad.r, plotH = H - pad.t - pad.b;
     const n = mon.hourlySegs.length;
     const maxSeg = Math.max(110, ...mon.hourlySegs);
     const nowHour = new Date().getHours();
 
-    // 网格线
     ctx.strokeStyle = 'rgba(148,163,184,0.12)';
     ctx.lineWidth = 1;
     [0, 0.5, 1].forEach((f) => {
@@ -192,13 +209,12 @@
       ctx.fillText(String(Math.round(maxSeg * f)), pad.l - 6, y + 3);
     });
 
-    // 面积渐变折线（24h 捕获声段趋势）
     const pts = mon.hourlySegs.map((v, i) => ({
       x: pad.l + (i / (n - 1)) * plotW,
       y: pad.t + plotH - (v / maxSeg) * plotH
     }));
     const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + plotH);
-    grad.addColorStop(0, 'rgba(56,189,248,0.34)');
+    grad.addColorStop(0, 'rgba(56,189,248,0.36)');
     grad.addColorStop(1, 'rgba(56,189,248,0.02)');
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pad.t + plotH);
@@ -211,90 +227,104 @@
     ctx.beginPath();
     pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
     ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2.4;
     ctx.stroke();
 
-    // 叠加各小时疑似咳嗽橙红脉冲柱 + X轴时间刻度
-    const bw = Math.max(8, (plotW / n) * 0.36);
+    const bw = Math.max(9, (plotW / n) * 0.38);
     mon.hourlyCoughs.forEach((cVal, i) => {
       const x = pts[i].x;
       if (cVal > 0) {
-        const ch = Math.min(plotH * 0.75, cVal * 16);
-        ctx.fillStyle = i === n - 1 ? '#f87171' : 'rgba(251,146,60,0.82)';
+        const ch = Math.min(plotH * 0.85, cVal * 18);
+        ctx.fillStyle = i === n - 1 ? '#ef4444' : 'rgba(251,146,60,0.85)';
         ctx.fillRect(x - bw / 2, pad.t + plotH - ch, bw, ch);
       }
       if (i % 3 === 0 || i === n - 1) {
         const hr = (nowHour - (n - 1 - i) + 24) % 24;
-        ctx.fillStyle = i === n - 1 ? '#6ee7b7' : '#94a3b8';
+        ctx.fillStyle = i === n - 1 ? '#fde047' : '#94a3b8';
         ctx.font = i === n - 1 ? 'bold 11px sans-serif' : '10.5px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(i === n - 1 ? '实时(NOW)' : `${String(hr).padStart(2, '0')}:00`, x, H - 7);
+        ctx.fillText(i === n - 1 ? '⚡实时' : `${String(hr).padStart(2, '0')}:00`, x, H - 7);
       }
     });
 
-    // 右侧当前实时点呼吸光圈
     const last = pts[pts.length - 1];
     ctx.beginPath();
-    ctx.arc(last.x, last.y, 4.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#34d399';
+    ctx.arc(last.x, last.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#fde047';
     ctx.fill();
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2;
     ctx.stroke();
   }
 
-  // 每秒推进 24h 监控时长、数据量、动态电平与随机真实声段累加
+  // 每秒推进 24h 监控计数，并确保每隔 1~2 秒就有一路通道爆发明显的“高耸突起”！
+  let tickCount = 0;
   setInterval(() => {
+    tickCount += 1;
     mon.uptimeSec += 1;
     const activeChCount = state.ch3Fault ? 3 : 4;
-    mon.dataMB += 0.086 * activeChCount; // 44.1kHz * 16bit 单路约 86KB/s
+    mon.dataMB += 0.086 * activeChCount;
     mon.frames += 11 * activeChCount;
 
+    // 轮流或高概率触发夸张突起，保证评委肉眼随时看到波形猛烈冲顶
+    let forcedIdx = -1;
+    if (tickCount % 2 === 0) {
+      const candidates = state.ch3Fault ? [0, 1, 3] : [2, 0, 2, 1, 2, 3];
+      forcedIdx = candidates[(tickCount / 2) % candidates.length];
+    }
+
     let bumpedSeg = false;
+    let bumpedCough = false;
     mon.channels.forEach((c, idx) => {
       if (idx === 2 && state.ch3Fault) {
-        c.spike = 0;
+        c.burstLeft = 0;
         return;
       }
-      // 自然微幅波动 + 偶发鸡鸣/啄食/咳嗽脉冲峰值
-      const triggerPulse = Math.random() < (idx === 2 ? 0.34 : 0.22);
-      if (triggerPulse) {
-        c.spike = 0.55 + Math.random() * 0.45;
+      const trigger = (idx === forcedIdx) || (c.burstLeft === 0 && Math.random() < 0.16);
+      if (trigger) {
+        const isCough = (idx === 2 && Math.random() < 0.65) || (idx !== 2 && Math.random() < 0.12);
+        c.burstLeft = isCough ? 28 : 22; // 持续约 0.45 秒的宽幅多峰突起包，视觉极其明显！
+        c.burstAmp = isCough ? (0.88 + Math.random() * 0.1) : (0.72 + Math.random() * 0.18);
+        c.burstKind = isCough ? 'cough' : 'norm';
         c.segs += 1;
-        mon.hourlySegs[mon.hourlySegs.length - 1] += 1;
+        mon.hourlySegs[mon.hourlySegs.length - 1] += 2;
         bumpedSeg = true;
-        const pulseDb = c.baseDb + 5.5 + Math.random() * 5.2;
-        c.db = pulseDb;
-        if (pulseDb > c.peakDb) c.peakDb = pulseDb;
-        // C区偶发疑似咳嗽累计 +1
-        if (idx === 2 && Math.random() < 0.24) {
+
+        const spikeDb = isCough ? (-5.5 + Math.random() * 2.4) : (-10.5 + Math.random() * 3.5);
+        c.db = spikeDb;
+        c.pct = isCough ? (88 + Math.random() * 9) : (74 + Math.random() * 12);
+        if (spikeDb > c.peakDb) c.peakDb = spikeDb;
+
+        if (isCough) {
           c.coughs += 1;
           mon.hourlyCoughs[mon.hourlyCoughs.length - 1] += 1;
-          mon.lastEventText = `🚨 ${new Date().toLocaleTimeString('zh-CN', { hour12: false })} 捕获：CH3 (C区) 疑似咳嗽脉冲 +1`;
+          bumpedCough = true;
+          mon.lastEventText = `🚨 ${new Date().toLocaleTimeString('zh-CN', { hour12: false })} 强突起：${c.id} (${c.zone.slice(0, 2)}) 疑似连咳 (${spikeDb.toFixed(1)} dB)`;
         } else {
-          mon.lastEventText = `${new Date().toLocaleTimeString('zh-CN', { hour12: false })} 新增：${c.id} (${c.zone.slice(0, 2)}) 声段 #${c.segs}`;
+          mon.lastEventText = `⚡ ${new Date().toLocaleTimeString('zh-CN', { hour12: false })} 突起：${c.id} (${c.zone.slice(0, 2)}) 捕获声段 #${c.segs} (${spikeDb.toFixed(1)} dB)`;
         }
-      } else {
-        c.spike = Math.max(0, c.spike - 0.3);
-        c.db = c.baseDb + (Math.random() - 0.5) * 2.6;
+      } else if (c.burstLeft <= 0) {
+        // 平时保持很低的底噪电平（20%~30%），和突起时的 90%+ 形成强烈反差！
+        c.db = c.baseDb + (Math.random() - 0.5) * 1.8;
+        c.pct = Math.max(16, Math.min(34, ((c.db + 45) / 36) * 100));
       }
-      c.pct = Math.max(18, Math.min(96, ((c.db + 52) / 46) * 100));
     });
 
     if (!$('secStage1')?.classList.contains('hidden')) {
       renderStep1Channels();
       if (bumpedSeg) {
         const segCard = $('mkTotalSegs')?.closest('.mk-card');
-        if (segCard) {
-          segCard.classList.add('bump');
-          setTimeout(() => segCard.classList.remove('bump'), 380);
-        }
+        if (segCard) { segCard.classList.add('bump'); setTimeout(() => segCard.classList.remove('bump'), 420); }
+      }
+      if (bumpedCough) {
+        const cCard = $('mkTotalCoughs')?.closest('.mk-card');
+        if (cCard) { cCard.classList.add('bump'); setTimeout(() => cCard.classList.remove('bump'), 520); }
       }
     }
   }, 1000);
 
   function animateChWaves() {
-    wavePhase += 0.16;
+    wavePhase += 0.28;
     if (!$('secStage1')?.classList.contains('hidden')) {
       for (let idx = 0; idx < 4; idx++) {
         const cv = $(`chCanvas${idx}`);
@@ -302,33 +332,93 @@
         const ch = mon.channels[idx];
         const isFlat = idx === 2 && state.ch3Fault;
 
-        // 向左推进一格真实监控示波器采样点
         ch.buf.shift();
+        ch.tagBuf.shift();
         if (isFlat) {
-          ch.buf.push((Math.random() - 0.5) * 0.02);
+          ch.buf.push((Math.random() - 0.5) * 0.015);
+          ch.tagBuf.push(0);
+        } else if (ch.burstLeft > 0) {
+          // 生成夸张、尖锐的三连峰声学脉冲包（几乎顶满上下边框，一眼可见！）
+          const prog = 1 - (ch.burstLeft / 28);
+          const env = Math.sin(Math.min(1, Math.max(0.08, prog)) * Math.PI);
+          const multiPeak = (Math.sin(wavePhase * 3.4) * 0.65 + Math.cos(wavePhase * 5.9) * 0.35);
+          const val = multiPeak * ch.burstAmp * (0.45 + 0.55 * env);
+          ch.buf.push(Math.max(-0.97, Math.min(0.97, val)));
+          ch.tagBuf.push(ch.burstKind === 'cough' ? 2 : 1);
+          ch.burstLeft -= 1;
         } else {
-          const burst = ch.spike > 0.1 ? (Math.sin(wavePhase * 3.8) * ch.spike * 0.85) : 0;
-          const base = Math.sin(wavePhase * (1.1 + idx * 0.18)) * 0.22 + (Math.random() - 0.5) * 0.18;
-          ch.buf.push(Math.max(-0.95, Math.min(0.95, base + burst)));
-          ch.spike *= 0.96;
+          // 平时极平缓微弱底噪（±0.06），与高耸突起形成 15 倍视觉反差！
+          const idle = Math.sin(wavePhase * (0.8 + idx * 0.15)) * 0.035 + (Math.random() - 0.5) * 0.065;
+          ch.buf.push(idle);
+          ch.tagBuf.push(0);
         }
 
         const ctx = cv.getContext('2d');
         const W = cv.width, H = cv.height, mid = H / 2;
         ctx.clearRect(0, 0, W, H);
-        ctx.strokeStyle = 'rgba(148,163,184,0.12)';
-        ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
 
-        ctx.strokeStyle = isFlat ? '#f87171' : (idx === 2 ? '#38bdf8' : '#34d399');
-        ctx.lineWidth = isFlat ? 1.8 : 2.0;
+        // 中心基准虚线 + 阈值警戒线
+        ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
+        ctx.save();
+        ctx.strokeStyle = 'rgba(248,113,113,0.22)';
+        ctx.setLineDash([4, 4]);
         ctx.beginPath();
+        ctx.moveTo(0, H * 0.16); ctx.lineTo(W, H * 0.16);
+        ctx.moveTo(0, H * 0.84); ctx.lineTo(W, H * 0.84);
+        ctx.stroke();
+        ctx.restore();
+
         const len = ch.buf.length;
+        const baseColor = isFlat ? '#f87171' : (idx === 2 ? '#38bdf8' : '#34d399');
+
+        // 先画突起区域的发光竖向能量柱，让“突起”在远处投屏也超级醒目！
+        let peakX = -1, peakY = mid, peakTag = 0;
+        for (let i = 0; i < len; i++) {
+          const tag = ch.tagBuf[i];
+          if (tag > 0) {
+            const x = (i / (len - 1)) * W;
+            const ampPx = Math.abs(ch.buf[i]) * (mid - 4);
+            ctx.fillStyle = tag === 2 ? 'rgba(249, 115, 22, 0.28)' : 'rgba(56, 189, 248, 0.22)';
+            ctx.fillRect(x - 1.5, mid - ampPx, 3, ampPx * 2);
+            if (mid - ampPx < peakY) { peakY = mid - ampPx; peakX = x; peakTag = tag; }
+          }
+        }
+
+        // 画主波形折线
+        ctx.lineWidth = isFlat ? 1.8 : 2.1;
+        ctx.strokeStyle = baseColor;
+        ctx.beginPath();
         for (let i = 0; i < len; i++) {
           const x = (i / (len - 1)) * W;
-          const y = mid - ch.buf[i] * (mid - 6);
+          const y = mid - ch.buf[i] * (mid - 4);
           if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.stroke();
+
+        // 单独用亮橙红/亮青色重描高耸突起段，并在最高峰画醒目标记点！
+        for (let i = 1; i < len; i++) {
+          const tag = ch.tagBuf[i];
+          if (tag > 0) {
+            const x0 = ((i - 1) / (len - 1)) * W, y0 = mid - ch.buf[i - 1] * (mid - 4);
+            const x1 = (i / (len - 1)) * W, y1 = mid - ch.buf[i] * (mid - 4);
+            ctx.beginPath();
+            ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+            ctx.strokeStyle = tag === 2 ? '#fb923c' : '#7dd3fc';
+            ctx.lineWidth = 2.6;
+            ctx.stroke();
+          }
+        }
+        if (peakX > 20 && peakX < W - 20) {
+          ctx.beginPath();
+          ctx.arc(peakX, Math.max(8, peakY), 3.8, 0, Math.PI * 2);
+          ctx.fillStyle = peakTag === 2 ? '#ef4444' : '#38bdf8';
+          ctx.fill();
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
       }
     }
     requestAnimationFrame(animateChWaves);

@@ -522,3 +522,18 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
 @media (max-width: 1024px) {
   .mon-kpi-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+
+/* ==================== v14 夸张突发声纹脉冲高光增强 ==================== */
+.ch-wave { height: 96px !important; }
+.ch-card { transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease; }
+.ch-card.spike {
+  border-color: rgba(56, 189, 248, 0.95) !important;
+  box-shadow: 0 0 26px rgba(56, 189, 248, 0.35), inset 0 0 18px rgba(56, 189, 248, 0.12);
+}
+.ch-card.cough-spike {
+  border-color: rgba(251, 146, 60, 0.98) !important;
+  box-shadow: 0 0 30px rgba(249, 115, 22, 0.45), inset 0 0 22px rgba(239, 68, 68, 0.18);
+}
+.meter-fill { transition: width 0.12s cubic-bezier(0.2, 0.9, 0.3, 1), background 0.15s ease !important; }
+.meter-fill.hot { background: linear-gradient(90deg, #f59e0b, #ef4444) !important; box-shadow: 0 0 12px rgba(239, 68, 68, 0.7); }
