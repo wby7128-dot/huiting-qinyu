@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#060e1a">
   <title>慧听禽语 · 协同监测驾驶舱</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="command-center.css?v=14">
+  <link rel="stylesheet" href="command-center.css?v=15">
 </head>
 <body>
   <div class="cc-bg" aria-hidden="true"></div>
@@ -170,31 +170,53 @@
         </article>
       </section>
 
-      <!-- ==================== 04 结果预警（极致减法 · 农户 1 秒看懂问题与行动） ==================== -->
+      <!-- ==================== 04 结果预警（高质感农户决策卡 · 一眼看懂 + 可听原声 + 可勾选执行） ==================== -->
       <section class="step-view hidden" id="secStage4">
         <article class="panel farmer-hero" id="ccAlertBox">
-          <!-- 视觉唯一中心：大字突出核心问题 -->
-          <div class="fh-top">
-            <span class="fv-pill" id="ccVerdictPill">🚨 需要马上查看</span>
-            <span class="fv-score-pill" id="ccHealthPill">健康分 52</span>
+          <!-- 顶部主视觉区：左 核心结论与环境标签 / 右 环形健康仪表 -->
+          <div class="fh-header">
+            <div class="fh-main">
+              <div class="fh-badge-row">
+                <span class="fv-pill" id="ccVerdictPill">🚨 需要马上查看</span>
+                <button type="button" class="play-proof-btn" id="ccPlayTopCoughBtn">🔊 听一下刚录到的咳嗽声</button>
+              </div>
+              <h2 class="fh-title" id="ccAlertTitle">C区发现疑似病鸡 · 听到 6 声咳嗽</h2>
+              <div class="fh-env-chips" id="ccFarmerSub"></div>
+            </div>
+
+            <div class="fh-gauge" id="ccGaugeWrap">
+              <div class="fh-ring" id="ccHealthRing">
+                <div class="fh-ring-inner">
+                  <strong id="ccHealthScoreNum">62</strong>
+                  <small>健康分</small>
+                </div>
+              </div>
+              <span class="fh-ring-lbl" id="ccHealthPill">高风险 · 需处理</span>
+            </div>
           </div>
-          <h2 class="fh-title" id="ccAlertTitle">C区发现疑似病鸡 · 听到 15 声咳嗽</h2>
-          <p class="fh-sub" id="ccFarmerSub">S03鸡舍 · 当前湿度 64%（偏潮湿）· 其余区域正常</p>
 
-          <!-- 四区极简一行对比条（替代原来的 4 大块卡片） -->
-          <div class="zone-strip" id="ccZone4Grid"></div>
+          <!-- 鸡舍 A-D 四区空间位置示意条（一眼定位哪一格出问题） -->
+          <div class="coop-bay-wrap">
+            <div class="coop-bay-label"><span>🏠 鸡舍四区位置状态</span><small>点击步骤卡片可打钩标记完成</small></div>
+            <div class="zone-strip" id="ccZone4Grid"></div>
+          </div>
 
-          <!-- 3 句极短大白话行动（不写长段落） -->
+          <!-- 3 步照做清单（无孤字换行、带关键指标角标、支持点击打钩） -->
           <div class="todo-short" id="ccAdvice3"></div>
 
-          <!-- 底部唯一行动栏 -->
+          <!-- 底部操作与闭环进度栏 -->
           <div class="fh-actions">
             <button type="button" class="button primary lg" id="ccAdvanceLoopBtn">✓ 我已去鸡舍查看</button>
-            <button type="button" class="button lg" id="ccAskCheapQuick">💰 有没有更省钱的办法？</button>
-            <button type="button" class="button lg" id="ccAskSleepQuick">🌙 半夜能撑到天亮吗？</button>
-            <span class="loop-pill" id="ccLoopBadge" style="margin-left:auto;">未查看</span>
+            <button type="button" class="button lg ask-btn" id="ccAskCheapQuick">💰 有没有更省钱的办法？</button>
+            <button type="button" class="button lg ask-btn" id="ccAskSleepQuick">🌙 半夜能撑到天亮吗？</button>
+            <div class="fh-loop-end">
+              <span class="loop-pill" id="ccLoopBadge">处理进度：待核查</span>
+            </div>
           </div>
-          <div class="fh-vet">⚕️ 具体用药请由执业兽医结合现场诊断决定</div>
+          <div class="fh-vet">
+            <span>⚕️ 用药合规说明：具体用药种类与剂量请由执业兽医结合现场诊断决定</span>
+            <span id="ccSavingHint">💡 分区精准管理预计可节省约 70% 盲目投药成本</span>
+          </div>
         </article>
       </section>
     </div>
@@ -284,6 +306,6 @@
   </button>
 
   <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
-  <script src="command-center.js?v=18"></script>
+  <script src="command-center.js?v=19"></script>
 </body>
 </html>

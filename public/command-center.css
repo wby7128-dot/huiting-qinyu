@@ -537,3 +537,173 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
 }
 .meter-fill { transition: width 0.12s cubic-bezier(0.2, 0.9, 0.3, 1), background 0.15s ease !important; }
 .meter-fill.hot { background: linear-gradient(90deg, #f59e0b, #ef4444) !important; box-shadow: 0 0 12px rgba(239, 68, 68, 0.7); }
+
+
+/* ==================== v15 04结果预警旗舰高质感视觉升级 ==================== */
+.farmer-hero {
+  position: relative;
+  overflow: hidden;
+  max-width: 1120px !important;
+  margin: 10px auto 0 !important;
+  padding: 28px 34px 24px !important;
+  border-radius: 24px !important;
+  border: 1px solid rgba(248, 113, 113, 0.52) !important;
+  background:
+    radial-gradient(ellipse 55% 50% at 15% 0%, rgba(239, 68, 68, 0.24), transparent 70%),
+    radial-gradient(ellipse 45% 45% at 92% 10%, rgba(56, 189, 248, 0.12), transparent 70%),
+    linear-gradient(160deg, rgba(24, 14, 24, 0.94), rgba(10, 19, 35, 0.96)) !important;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+.farmer-hero::before {
+  content: '';
+  position: absolute; top: 0; left: 32px; right: 32px; height: 2px;
+  background: linear-gradient(90deg, transparent, #f87171, #fb923c, transparent);
+  opacity: 0.85;
+}
+.farmer-hero.safe {
+  border-color: rgba(52, 211, 153, 0.5) !important;
+  background:
+    radial-gradient(ellipse 55% 50% at 15% 0%, rgba(16, 185, 129, 0.22), transparent 70%),
+    linear-gradient(160deg, rgba(8, 32, 30, 0.94), rgba(10, 19, 35, 0.96)) !important;
+}
+.farmer-hero.safe::before {
+  background: linear-gradient(90deg, transparent, #34d399, #38bdf8, transparent);
+}
+
+.fh-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  margin-bottom: 22px; padding-bottom: 20px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+.fh-main { flex: 1; min-width: 0; }
+.fh-badge-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.play-proof-btn {
+  cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+  color: #fef08a; background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.42);
+  transition: all 0.16s ease;
+}
+.play-proof-btn:hover { background: rgba(250, 204, 21, 0.26); transform: translateY(-1px); }
+.play-proof-btn.playing { background: rgba(16, 185, 129, 0.25); border-color: #34d399; color: #a7f3d0; }
+
+.fh-title {
+  margin: 0 0 12px !important;
+  font-size: clamp(26px, 3.1vw, 36px) !important;
+  font-weight: 800; letter-spacing: -0.4px; color: #fff;
+  text-shadow: 0 2px 18px rgba(239, 68, 68, 0.25);
+}
+.fh-env-chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.env-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 11px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+  background: rgba(15, 23, 42, 0.72); color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+.env-chip.warn { color: #fde68a; border-color: rgba(251, 191, 36, 0.4); background: rgba(120, 53, 15, 0.28); }
+
+/* 右侧环形健康分仪表 */
+.fh-gauge {
+  display: flex; flex-direction: column; align-items: center; gap: 7px; flex-shrink: 0;
+  padding: 10px 16px; border-radius: 18px;
+  background: rgba(15, 23, 42, 0.62); border: 1px solid rgba(148, 163, 184, 0.18);
+}
+.fh-ring {
+  width: 86px; height: 86px; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(#ef4444 0 62%, rgba(148, 163, 184, 0.16) 62% 100%);
+  box-shadow: 0 0 22px rgba(239, 68, 68, 0.22);
+}
+.fh-ring-inner {
+  width: 66px; height: 66px; border-radius: 50%; background: #0b1322;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.fh-ring-inner strong { font-size: 24px; font-weight: 800; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
+.fh-ring-inner small { font-size: 10.5px; color: #94a3b8; margin-top: 3px; }
+.fh-ring-lbl { font-size: 11.5px; font-weight: 700; color: #fca5a5; }
+.farmer-hero.safe .fh-ring-lbl { color: #6ee7b7; }
+
+/* 四区空间示意条 */
+.coop-bay-wrap { margin-bottom: 20px; }
+.coop-bay-label {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 12px; color: #94a3b8; margin-bottom: 8px; font-weight: 600;
+}
+.coop-bay-label small { color: #64748b; font-weight: 500; }
+.coop-bay-wrap .zone-strip { margin-bottom: 0 !important; gap: 10px; }
+.bay-card {
+  position: relative; padding: 12px 15px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: rgba(15, 23, 42, 0.68); border: 1px solid rgba(148, 163, 184, 0.2);
+  transition: transform 0.16s ease;
+}
+.bay-left { display: flex; flex-direction: column; gap: 2px; }
+.bay-name { font-size: 14px; font-weight: 800; color: #e2e8f0; }
+.bay-sub { font-size: 11.5px; color: #94a3b8; }
+.bay-val { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.bay-card.g { border-color: rgba(52, 211, 153, 0.38); }
+.bay-card.g .bay-val { color: #6ee7b7; }
+.bay-card.y { border-color: rgba(251, 191, 36, 0.5); background: rgba(120, 53, 15, 0.24); }
+.bay-card.y .bay-val { color: #fde047; }
+.bay-card.r {
+  border-color: rgba(248, 113, 113, 0.92);
+  background: linear-gradient(135deg, rgba(153, 27, 27, 0.62), rgba(88, 18, 28, 0.72));
+  box-shadow: 0 8px 24px rgba(220, 38, 38, 0.28), 0 0 0 1px rgba(248, 113, 113, 0.3);
+}
+.bay-card.r .bay-name, .bay-card.r .bay-val { color: #fff; }
+.bay-card.r .bay-sub { color: #fecaca; }
+.bay-ping {
+  display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+  background: #ef4444; box-shadow: 0 0 10px #ef4444; margin-left: 6px;
+  animation: recBlink 1s ease-in-out infinite;
+}
+.bay-card.k { opacity: 0.58; border-style: dashed; }
+.bay-card.k .bay-val { color: #94a3b8; font-weight: 600; font-size: 13.5px; }
+
+/* 3 步行动卡（高质感 + 可点击勾选完成） */
+.todo-short { gap: 14px !important; margin-bottom: 22px !important; }
+.ts-item {
+  cursor: pointer; position: relative;
+  padding: 16px 18px !important; border-radius: 16px !important;
+  background: linear-gradient(180deg, rgba(20, 31, 52, 0.82), rgba(13, 22, 38, 0.88)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.ts-item:hover { transform: translateY(-2px); border-color: rgba(56, 189, 248, 0.55) !important; }
+.ts-item.checked {
+  border-color: rgba(52, 211, 153, 0.7) !important;
+  background: linear-gradient(180deg, rgba(6, 78, 59, 0.42), rgba(11, 24, 38, 0.88)) !important;
+}
+.ts-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.ts-head strong { margin: 0 !important; font-size: 15px !important; color: #fde68a !important; display: flex; align-items: center; gap: 6px; }
+.ts-item.checked .ts-head strong { color: #6ee7b7 !important; }
+.ts-tag {
+  padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.3);
+}
+.ts-tag.save { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.45); }
+.ts-item span { font-size: 13.5px !important; color: #e2e8f0 !important; line-height: 1.58 !important; }
+
+/* 底部操作栏 */
+.fh-actions {
+  padding-top: 4px; margin-bottom: 14px !important; gap: 10px !important;
+}
+.ask-btn {
+  background: rgba(15, 23, 42, 0.78) !important;
+  border-color: rgba(56, 189, 248, 0.32) !important;
+}
+.ask-btn:hover { border-color: #38bdf8 !important; background: rgba(14, 116, 144, 0.32) !important; }
+.fh-loop-end { margin-left: auto; }
+.fh-vet {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  padding-top: 12px; border-top: 1px dashed rgba(148, 163, 184, 0.16);
+  font-size: 12px; color: #94a3b8;
+}
+#ccSavingHint { color: #6ee7b7; font-weight: 600; }
+
+@media (max-width: 820px) {
+  .fh-header { flex-direction: column; align-items: stretch; }
+  .fh-gauge { flex-direction: row; justify-content: space-between; }
+  .fh-loop-end { margin-left: 0; }
+}

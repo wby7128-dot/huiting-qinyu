@@ -7,8 +7,9 @@
     tasks: [], events: [], pipeline: { stage: 0, data: {} },
     prevStage: 0, activeTab: 1, forceShow01: true,
     ch3Fault: false, loopStatus: '待核查', exportFmt: 'html', greeted: false,
-    lastAlarmKey: ''
+    lastAlarmKey: '', todoChecked: {}
   };
+  let proofAudio = null;
 
   function playAlarmBeep() {
     try {
@@ -631,41 +632,81 @@
           <audio controls preload="none" src="${esc(ev.audio)}"></audio>
         </div>`).join('') : '<span class="muted">本次未检出疑似咳嗽切片。</span>';
 
-      // TAB 04：极致减法 · 单焦点结果卡
+      // TAB 04：高质感单焦点结果卡
       const sel = d.zone_code || 'C';
-      const zoneShort = sel === 'A' ? 'A区' : sel === 'B' ? 'B区' : 'C区';
+      const zoneShort = `${sel}区`;
       const isHigh = realCough >= 5;
       const isWarn = realCough > 0 && !isHigh;
-      const hScore = Math.max(52, Math.min(98, 96 - realCough * 5 - (Number(d.humi || 64) >= 62 ? 4 : 0)));
+      const humiNum = Number(d.humi || 64);
+      const hScore = Math.max(52, Math.min(98, 96 - realCough * 5 - (humiNum >= 62 ? 4 : 0)));
 
       $('ccAlertBox')?.classList.toggle('safe', !isHigh && !isWarn);
-      if ($('ccVerdictPill')) $('ccVerdictPill').textContent = isHigh ? '🚨 需要马上查看' : isWarn ? '🟡 建议留意' : '✅ 鸡群健康平稳';
-      $('ccHealthPill').textContent = `健康分 ${hScore}`;
+      if ($('ccVerdictPill')) $('ccVerdictPill').textContent = isHigh ? '🚨 需要马上查看' : isWarn ? '🟡 建议留意观察' : '✅ 鸡群健康平稳';
+      if ($('ccHealthScoreNum')) $('ccHealthScoreNum').textContent = String(hScore);
+      const ringColor = hScore >= 85 ? '#34d399' : hScore >= 70 ? '#fbbf24' : '#ef4444';
+      if ($('ccHealthRing')) {
+        $('ccHealthRing').style.background = `conic-gradient(${ringColor} 0 ${hScore}%, rgba(148,163,184,0.16) ${hScore}% 100%)`;
+        $('ccHealthRing').style.boxShadow = `0 0 22px ${hScore >= 85 ? 'rgba(52,211,153,0.25)' : 'rgba(239,68,68,0.25)'}`;
+      }
+      $('ccHealthPill').textContent = isHigh ? '高风险 · 尽快处理' : isWarn ? '轻度波动 · 留意' : '状态优良 · 放心';
+
       $('ccAlertTitle').textContent = isHigh
         ? `${zoneShort}发现疑似病鸡 · 听到 ${realCough} 声咳嗽`
         : isWarn
-          ? `${zoneShort}听到 ${realCough} 声咳嗽 · 建议多留意`
-          : `今天鸡群很健康 · 没有发现病鸡`;
+          ? `${zoneShort}听到 ${realCough} 声零星咳嗽 · 建议留意`
+          : `今天鸡群很健康 · 未发现异常咳嗽`;
+
+      const hasProof = Array.isArray(d.cough_events) && d.cough_events.length > 0;
+      $('ccPlayTopCoughBtn')?.classList.toggle('hidden', !hasProof);
+
       if ($('ccFarmerSub')) {
-        $('ccFarmerSub').textContent = `${d.shed || 'S03'}鸡舍 · 温度 ${d.temp || '23.4'}℃ · 湿度 ${d.humi || '64'}%${Number(d.humi || 64) >= 62 ? '（偏潮湿）' : '（适宜）'}`;
+        $('ccFarmerSub').innerHTML = `
+          <span class="env-chip">🏠 ${esc(d.shed || 'S03')}鸡舍</span>
+          <span class="env-chip">🌡️ 温度 ${esc(d.temp || '23.4')}℃</span>
+          <span class="env-chip ${humiNum >= 62 ? 'warn' : ''}">💧 湿度 ${esc(d.humi || '64')}% ${humiNum >= 62 ? '· 偏潮湿' : '· 适宜'}</span>
+          <span class="env-chip">🎯 异常定位：${isHigh || isWarn ? zoneShort : '无异常区'}</span>
+        `;
+      }
+      if ($('ccSavingHint')) {
+        $('ccSavingHint').textContent = isHigh
+          ? `💡 仅针对 ${zoneShort} 定点处理，比整舍盲目投药省约 70% 成本`
+          : '💡 24 小时声纹自动值守运行中';
       }
 
-      $('ccAdvice3').innerHTML = isHigh ? `
-        <div class="ts-item"><strong>① 马上隔离</strong><span>去 ${zoneShort} 水线旁挑出缩脖子、张嘴喘气的病鸡关进隔离栏。</span></div>
-        <div class="ts-item"><strong>② 降湿通风</strong><span>清理潮湿垫料，把湿度从 ${esc(d.humi || '64')}% 降到 55% 左右。</span></div>
-        <div class="ts-item"><strong>③ 省钱处理</strong><span>只管 ${zoneShort}，不要整栋鸡舍喂药（可省 70% 药钱）。</span></div>
-      ` : `
-        <div class="ts-item"><strong>① 正常巡棚</strong><span>未见成片咳嗽，照常喂料饮水即可。</span></div>
-        <div class="ts-item"><strong>② 保持干燥</strong><span>维持舍温 21–24℃、湿度 55% 左右。</span></div>
-        <div class="ts-item"><strong>③ 放心休息</strong><span>系统 24h 自动监听，有异常第一时间叫您。</span></div>`;
+      const stepsData = isHigh ? [
+        { k: 's1', title: '① 马上隔离病鸡', tag: '现在去办', tagCls: '', desc: `去 ${zoneShort} 水线旁挑出缩脖、张嘴喘气的病鸡，单独关进隔离栏防传染。` },
+        { k: 's2', title: '② 清理潮湿降湿', tag: '目标 55%', tagCls: '', desc: `铲除水线下方潮湿垫料并微开通风，把湿度从 ${esc(d.humi || '64')}% 降到 55% 左右。` },
+        { k: 's3', title: '③ 只管异常区更省钱', tag: '省 70% 药费', tagCls: 'save', desc: `其余区域均正常，切勿整栋盲目全群喂药；如需用药仅针对 ${zoneShort} 处理。` }
+      ] : [
+        { k: 's1', title: '① 照常巡棚喂料', tag: '日常维护', tagCls: '', desc: '目前未见成片连续咳嗽，保持日常喂料与饮水巡查节奏即可。' },
+        { k: 's2', title: '② 保持垫料干爽', tag: '适宜 55%', tagCls: '', desc: '留意水线有无滴漏，维持舍温 21–24℃、湿度 55% 左右最舒适。' },
+        { k: 's3', title: '③ 夜间放心休息', tag: '24h 值守', tagCls: 'save', desc: '系统夜间持续自动监听，一旦咳嗽超标会第一时间向手机发警报。' }
+      ];
+      $('ccAdvice3').innerHTML = stepsData.map((st) => {
+        const done = Boolean(state.todoChecked[st.k]);
+        return `<div class="ts-item ${done ? 'checked' : ''}" data-todo="${st.k}">
+          <div class="ts-head">
+            <strong>${done ? '✅ ' : ''}${st.title}</strong>
+            <span class="ts-tag ${st.tagCls}">${done ? '已完成' : st.tag}</span>
+          </div>
+          <span>${st.desc}</span>
+        </div>`;
+      }).join('');
 
       const z4List = [
-        { name: 'A区', cls: sel === 'A' ? (realCough >= 5 ? 'r' : realCough >= 1 ? 'y' : 'g') : 'g', val: sel === 'A' ? `${realCough} 声` : '正常' },
-        { name: 'B区', cls: sel === 'B' ? (realCough >= 5 ? 'r' : realCough >= 1 ? 'y' : 'g') : 'g', val: sel === 'B' ? `${realCough} 声` : '正常' },
-        { name: 'C区', cls: sel === 'C' ? (realCough >= 5 ? 'r' : realCough >= 1 ? 'y' : 'g') : 'y', val: sel === 'C' ? `${realCough} 声 🔴` : '留意' },
-        { name: 'D区', cls: 'k', val: '未测' }
+        { id: 'A', name: 'A区', cls: sel === 'A' ? (realCough >= 5 ? 'r' : realCough >= 1 ? 'y' : 'g') : 'g', sub: sel === 'A' && isHigh ? '疑似病鸡聚集' : '声纹平稳', val: sel === 'A' ? `${realCough} 声` : '正常' },
+        { id: 'B', name: 'B区', cls: sel === 'B' ? (realCough >= 5 ? 'r' : realCough >= 1 ? 'y' : 'g') : 'g', sub: sel === 'B' && isHigh ? '疑似病鸡聚集' : '声纹平稳', val: sel === 'B' ? `${realCough} 声` : '正常' },
+        { id: 'C', name: 'C区', cls: sel === 'C' ? (realCough >= 5 ? 'r' : realCough >= 1 ? 'y' : 'g') : 'y', sub: sel === 'C' && isHigh ? '需立刻去查看' : '轻度波动', val: sel === 'C' ? `${realCough} 声` : '留意' },
+        { id: 'D', name: 'D区', cls: 'k', sub: '未布设麦克风', val: '未测' }
       ];
-      $('ccZone4Grid').innerHTML = z4List.map((z) => `<div class="zs-pill ${z.cls}"><span>${z.name}</span><strong>${z.val}</strong></div>`).join('');
+      $('ccZone4Grid').innerHTML = z4List.map((z) => `
+        <div class="bay-card ${z.cls}">
+          <div class="bay-left">
+            <span class="bay-name">${z.name}${z.cls === 'r' ? '<i class="bay-ping"></i>' : ''}</span>
+            <span class="bay-sub">${z.sub}</span>
+          </div>
+          <span class="bay-val">${z.val}</span>
+        </div>`).join('');
 
       updateLoopUI();
       if (!state.greeted) {
@@ -748,6 +789,29 @@
     });
   });
   $('ccGoStep4Btn')?.addEventListener('click', () => { state.activeTab = 4; render(); });
+  $('ccAdvice3')?.addEventListener('click', (ev) => {
+    const item = ev.target.closest('[data-todo]');
+    if (!item) return;
+    const k = item.dataset.todo;
+    state.todoChecked[k] = !state.todoChecked[k];
+    render();
+  });
+  $('ccPlayTopCoughBtn')?.addEventListener('click', () => {
+    const list = state.pipeline.data?.cough_events || [];
+    if (!list.length) return;
+    const btn = $('ccPlayTopCoughBtn');
+    if (proofAudio && !proofAudio.paused) {
+      proofAudio.pause();
+      btn.classList.remove('playing');
+      btn.textContent = '🔊 听一下刚录到的咳嗽声';
+      return;
+    }
+    proofAudio = new Audio(list[0].audio);
+    btn.classList.add('playing');
+    btn.textContent = `⏹ 正在播放 ${list[0].event_id} 咳嗽原声...`;
+    proofAudio.onended = () => { btn.classList.remove('playing'); btn.textContent = '🔊 再听一遍咳嗽原声'; };
+    proofAudio.play().catch(() => { btn.classList.remove('playing'); btn.textContent = '🔊 听一下刚录到的咳嗽声'; });
+  });
   $('ccAdvanceLoopBtn')?.addEventListener('click', advanceLoop);
   $('reset-cc')?.addEventListener('click', async () => {
     try { localStorage.removeItem('ht_cc_pipeline'); } catch {}
