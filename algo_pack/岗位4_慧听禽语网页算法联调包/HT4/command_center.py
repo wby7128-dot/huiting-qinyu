@@ -250,7 +250,7 @@ def create_command_center(db_path: Path, socketio):
         fname = str(body.get("file") or "录音文件")[:80]
         dur = float(body.get("duration") or 0)
         shed = str(body.get("shed") or "S03")[:30]
-        zone = str(body.get("zone") or "C区 · 末端静默区")[:40]
+        zone = str(body.get("zone") or "C区")[:40]
         zone_code = str(body.get("zone_code") or ("A" if "A" in zone else "B" if "B" in zone else "C"))[:4]
         temp = str(body.get("temp") or "23.4")[:16]
         humi = str(body.get("humi") or "64")[:16]

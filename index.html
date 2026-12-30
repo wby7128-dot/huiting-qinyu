@@ -254,9 +254,10 @@
                     <button type="button" class="seg-pill active" data-val="C">C区 · 末端</button>
                   </div>
                   <select id="s1Zone" hidden>
-                    <option value="C" selected>C区 · 末端静默区</option>
-                    <option value="B">B区 · 中段采食区</option>
-                    <option value="A">A区 · 前段近风机</option>
+                    <option value="C" selected>C区</option>
+                    <option value="B">B区</option>
+                    <option value="A">A区</option>
+                    <option value="D">D区</option>
                   </select>
                 </div>
 
@@ -629,26 +630,26 @@
                   <span class="tech-map-label">鸡舍空间示意</span>
                   <div class="tech-map-scene" id="techMap">
                     <canvas id="techFloorplan" aria-hidden="true"></canvas>
-                    <button type="button" data-map-zone="A" aria-label="查看 A 区 · 前段近风机">A</button>
-                    <button type="button" data-map-zone="B" aria-label="查看 B 区 · 中段采食区">B</button>
-                    <button type="button" data-map-zone="C" aria-label="查看 C 区 · 末端静默区">C</button>
+                    <button type="button" data-map-zone="A" aria-label="查看 A 区">A</button>
+                    <button type="button" data-map-zone="B" aria-label="查看 B 区">B</button>
+                    <button type="button" data-map-zone="C" aria-label="查看 C 区">C</button>
                   </div>
                   <div class="tech-map-legend"><span>采音区</span><span>预警区</span></div>
                 </div>
                 <div class="fan-wall">💨 排风扇强噪墙（低频噪声源）</div>
                 <div class="zone-list">
                   <div class="zone-card ok" id="hmZoneA">
-                    <div class="z-top"><strong>A区 · 前段近风机</strong><span class="z-tag" id="hmTagA">未采音</span></div>
+                    <div class="z-top"><strong>A区</strong><span class="z-tag" id="hmTagA">未采音</span></div>
                     <div class="z-num" id="hmNumA">0 次</div>
                     <div class="z-sub">本次实测独立计数</div>
                   </div>
                   <div class="zone-card ok" id="hmZoneB">
-                    <div class="z-top"><strong>B区 · 中段采食区</strong><span class="z-tag" id="hmTagB">未采音</span></div>
+                    <div class="z-top"><strong>B区</strong><span class="z-tag" id="hmTagB">未采音</span></div>
                     <div class="z-num" id="hmNumB">0 次</div>
                     <div class="z-sub">本次实测独立计数</div>
                   </div>
                   <div class="zone-card ok" id="hmZoneC">
-                    <div class="z-top"><strong>C区 · 末端静默区</strong><span class="z-tag" id="hmTagC">待检测</span></div>
+                    <div class="z-top"><strong>C区</strong><span class="z-tag" id="hmTagC">待检测</span></div>
                     <div class="z-num" id="hmNumC">0 次</div>
                     <div class="z-sub">本次实测独立计数</div>
                   </div>
@@ -981,7 +982,7 @@
 
   <script src="mediapipe/hands.js?v=7.2"></script>
   <script src="browser_engine.js?v=7.2"></script>
-  <script src="app.js?v=8.1"></script>
+  <script src="app.js?v=8.2"></script>
   <script src="interface-theme.js?v=17"></script>
 </body>
 </html>

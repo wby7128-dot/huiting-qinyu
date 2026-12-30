@@ -518,7 +518,7 @@
     const farmSel = document.getElementById('farmSelect');
     const farmText = farmSel ? farmSel.options[farmSel.selectedIndex]?.text : 'S03 肉鸡舍 · 32日龄';
     const zone = document.getElementById('s1Zone')?.value || 'C';
-    const zoneMap = { A: 'A区·前段近风机', B: 'B区·中段采食区', C: 'C区·末端静默区' };
+    const zoneMap = { A: 'A区', B: 'B区', C: 'C区', D: 'D区' };
     const temp = Number(document.getElementById('s1Temp')?.value || 23.4);
     const humi = Number(document.getElementById('s1Humi')?.value || 64);
     const fan = document.querySelector('#fanPills .seg-pill.active')?.dataset.fan || '2档运转';

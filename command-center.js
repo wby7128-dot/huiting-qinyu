@@ -73,10 +73,10 @@
     dataMB: 20184.2,                      // 24h 累计音频数据量（MB），按 44.1kHz*2B*4ch ≈ 0.344 MB/s 实时累加
     frames: 2652180,                      // 累计分析声学帧数，每秒 +44
     channels: [
-      { id: 'CH1', zone: 'A区 · 前段近风机', baseDb: -27.5, db: -27.5, peakDb: -6.2, pct: 26, segs: 342, coughs: 2, burstLeft: 0, burstAmp: 0, burstKind: 'norm', buf: [], tagBuf: [] },
-      { id: 'CH2', zone: 'B区 · 中段采食区', baseDb: -29.0, db: -29.0, peakDb: -7.4, pct: 22, segs: 389, coughs: 3, burstLeft: 0, burstAmp: 0, burstKind: 'norm', buf: [], tagBuf: [] },
-      { id: 'CH3', zone: 'C区 · 末端静默区', baseDb: -28.2, db: -28.2, peakDb: -3.8, pct: 25, segs: 461, coughs: 17, burstLeft: 18, burstAmp: 0.96, burstKind: 'cough', buf: [], tagBuf: [] },
-      { id: 'CH4', zone: 'D区 · 备用监测区', baseDb: -30.4, db: -30.4, peakDb: -9.1, pct: 19, segs: 236, coughs: 1, burstLeft: 0, burstAmp: 0, burstKind: 'norm', buf: [], tagBuf: [] }
+      { id: 'CH1', zone: 'A区', baseDb: -27.5, db: -27.5, peakDb: -6.2, pct: 26, segs: 342, coughs: 2, burstLeft: 0, burstAmp: 0, burstKind: 'norm', buf: [], tagBuf: [] },
+      { id: 'CH2', zone: 'B区', baseDb: -29.0, db: -29.0, peakDb: -7.4, pct: 22, segs: 389, coughs: 3, burstLeft: 0, burstAmp: 0, burstKind: 'norm', buf: [], tagBuf: [] },
+      { id: 'CH3', zone: 'C区', baseDb: -28.2, db: -28.2, peakDb: -3.8, pct: 25, segs: 461, coughs: 17, burstLeft: 18, burstAmp: 0.96, burstKind: 'cough', buf: [], tagBuf: [] },
+      { id: 'CH4', zone: 'D区', baseDb: -30.4, db: -30.4, peakDb: -9.1, pct: 19, segs: 236, coughs: 1, burstLeft: 0, burstAmp: 0, burstKind: 'norm', buf: [], tagBuf: [] }
     ],
     // 过去 24 个小时段（最后一格为“当前小时”，随实时监测持续明显往上长！）
     hourlySegs:   [32, 26, 22, 20, 24, 38, 54, 64, 58, 49, 45, 42, 40, 46, 52, 58, 63, 60, 70, 76, 82, 86, 90, 62],
@@ -511,7 +511,7 @@
 
   function answerAI(q) {
     const d = state.pipeline.data || {};
-    const zone = d.zone || 'C区 · 末端静默区', humi = d.humi || '64', cough = Number(d.cough || 0);
+    const zone = (d.zone_code ? `${d.zone_code}区` : (d.zone || 'C区').split('·')[0].trim()), humi = d.humi || '64', cough = Number(d.cough || 0);
     appendChat('user', esc(q));
     setTimeout(() => {
       if (/先检查|先查|增多|什么情况/.test(q)) {
@@ -576,7 +576,7 @@
     if (tab === 1) {
       renderStep1Channels();
       $('ccStep1Slim').innerHTML = stage >= 1
-        ? `<span>✅ <strong>1号正式采音已归档：</strong>${esc(d.file || d.recording)}（${d.duration || '--'}s · 44.1kHz 单声道 · ${esc(d.shed || 'S03')} ${esc(d.zone || 'C区')} · ${esc(d.temp || '23.4')}℃ / ${esc(d.humi || '64')}%）</span><span>已实时送至 2 号降噪</span>`
+        ? `<span>✅ <strong>1号正式采音已归档：</strong>${esc(d.file || d.recording)}（${d.duration || '--'}s · 44.1kHz 单声道 · ${esc(d.shed || 'S03')} ${esc((d.zone_code ? `${d.zone_code}区` : (d.zone || 'C区').split('·')[0].trim()))} · ${esc(d.temp || '23.4')}℃ / ${esc(d.humi || '64')}%）</span><span>已实时送至 2 号降噪</span>`
         : `<span>🎙️ 四路通道实时监听中（A–D区）· 确认四路信号正常后，请在左侧操作台导入正式录音。</span><span>等待 1 号启动正式采集</span>`;
     }
 

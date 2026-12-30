@@ -427,7 +427,7 @@ async function loadWavFile(file) {
     try {
       const shed = document.getElementById('farmSelect')?.value || 'S03';
       const zCode = document.getElementById('s1Zone')?.value || 'C';
-      const zTxt = document.getElementById('s1Zone')?.selectedOptions[0]?.textContent || 'C区 · 末端静默区';
+      const zTxt = document.getElementById('s1Zone')?.selectedOptions[0]?.textContent || `${zCode}区`;
       const tVal = document.getElementById('s1Temp')?.value || '23.4';
       const hVal = document.getElementById('s1Humi')?.value || '64';
       const s1Payload = { file: file.name, duration: Number(buf.duration.toFixed(2)), shed, zone: zTxt, zone_code: zCode, temp: tVal, humi: hVal, sampleRate: flow.sampleRate, channels: flow.channels };
