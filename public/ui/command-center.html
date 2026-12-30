@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#060e1a">
   <title>慧听禽语 · 协同监测驾驶舱</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="command-center.css?v=12">
+  <link rel="stylesheet" href="command-center.css?v=13">
 </head>
 <body>
   <div class="cc-bg" aria-hidden="true"></div>
@@ -53,22 +53,60 @@
         <p id="lockedDesc">请先完成前序步骤，数据将自动同步。</p>
       </section>
 
-      <!-- ==================== 01 采集 ==================== -->
+      <!-- ==================== 01 采集（24小时全天候连续声纹监控 · 随时间实时累计） ==================== -->
       <section class="step-view hidden" id="secStage1">
         <div class="slim-bar">
-          <strong>A–D 四路实时采集监测</strong>
+          <div class="mon-title-row">
+            <span class="rec-pill"><i></i>24H LIVE 连续值守中</span>
+            <strong>A–D 四路全天候实时声纹监控</strong>
+            <span class="mon-clock" id="monWallClock">--:--:--</span>
+          </div>
           <div class="btn-row">
             <button type="button" class="button warn sm" id="ch3FaultBtn">⚠️ 模拟 CH3 故障</button>
             <button type="button" class="button primary sm hidden" id="ch3RecoverBtn">✓ 调回增益恢复 CH3</button>
           </div>
         </div>
 
+        <!-- 24小时随时间实时累加的 4 项监控总指标 -->
+        <div class="mon-kpi-bar" id="cc24hStrip">
+          <div class="mk-card">
+            <small>🕒 本轮连续监控时长</small>
+            <strong id="mkUptime">16h 42m 10s</strong>
+            <span id="mkRate">44.1kHz × 4路 不间断采集中</span>
+          </div>
+          <div class="mk-card">
+            <small>💾 24h 累计采集音频量</small>
+            <strong id="mkDataVol">20.184 GB</strong>
+            <span id="mkFrames">累计 2,652,180 帧 (+4帧/秒)</span>
+          </div>
+          <div class="mk-card">
+            <small>✂️ 24h 累计捕获有效声段</small>
+            <strong id="mkTotalSegs">1,428 段</strong>
+            <span id="mkLastSeg">刚刚新增：CH3 短脉冲声段</span>
+          </div>
+          <div class="mk-card warn">
+            <small>🚨 24h 累计疑似咳嗽事件</small>
+            <strong id="mkTotalCoughs">23 次</strong>
+            <span id="mkCoughBreakdown">A区 2 · B区 3 · C区 17 · D区 1</span>
+          </div>
+        </div>
+
         <div class="fault-banner hidden" id="ch3FaultBanner">
-          <strong>🚨 CH3（C区）无信号响应</strong>
-          <span>请 1 号核对接线并调回增益后复测。</span>
+          <strong>🚨 CH3（C区）无信号响应 · 实时累计已暂停</strong>
+          <span>请 1 号核对接线并调回增益后复测恢复。</span>
         </div>
 
         <div class="ch-grid" id="ccChGrid"></div>
+
+        <!-- 24 小时滚动累计声纹与异常趋势图（右侧实时增长） -->
+        <article class="panel trend24-panel">
+          <div class="card-head-sm">
+            <strong>📈 24 小时全天候声学片段累计与异常监测趋势（随时间实时递增）</strong>
+            <span class="muted" id="trend24Meta">蓝色：各时段捕获声段数 · 橙红柱：疑似咳嗽脉冲 · 右侧实时累加中</span>
+          </div>
+          <canvas id="cc24hCanvas" width="1120" height="145" class="trend24-canvas"></canvas>
+        </article>
+
         <div class="slim-summary" id="ccStep1Slim"></div>
       </section>
 
@@ -246,6 +284,6 @@
   </button>
 
   <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
-  <script src="command-center.js?v=15"></script>
+  <script src="command-center.js?v=16"></script>
 </body>
 </html>

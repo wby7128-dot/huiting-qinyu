@@ -472,3 +472,53 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
   .zone-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .todo-short { grid-template-columns: 1fr; }
 }
+
+
+/* ==================== v13 24小时全天候实时累计监控样式 ==================== */
+.mon-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rec-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 800; letter-spacing: 0.4px;
+  background: rgba(239, 68, 68, 0.2); color: #fecaca; border: 1px solid rgba(248, 113, 113, 0.55);
+}
+.rec-pill i {
+  width: 7px; height: 7px; border-radius: 50%; background: #ef4444;
+  box-shadow: 0 0 8px #ef4444; animation: recBlink 1.1s ease-in-out infinite;
+}
+@keyframes recBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+.mon-clock {
+  font-family: Consolas, "SF Mono", monospace; font-size: 13px; font-weight: 700;
+  color: #7dd3fc; padding: 2px 8px; border-radius: 6px; background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+.mon-kpi-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.mk-card {
+  padding: 11px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 3px; transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.mk-card.warn { border-color: rgba(251, 191, 36, 0.45); background: linear-gradient(135deg, rgba(69, 26, 3, 0.35), rgba(11, 22, 39, 0.85)); }
+.mk-card.bump { border-color: rgba(52, 211, 153, 0.85); box-shadow: 0 0 16px rgba(52, 211, 153, 0.22); }
+.mk-card small { font-size: 11.5px; color: var(--muted); }
+.mk-card strong {
+  font-size: 20px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums;
+  font-family: "Microsoft YaHei", Consolas, sans-serif;
+}
+.mk-card.warn strong { color: #fde68a; }
+.mk-card span { font-size: 11.5px; color: #7dd3fc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.ch-stats-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  padding-top: 6px; border-top: 1px dashed rgba(148, 163, 184, 0.16);
+  font-size: 11.5px; color: #94a3b8; font-variant-numeric: tabular-nums;
+}
+.ch-stats-row b { color: #e2e8f0; }
+.ch-stats-row .ch-anom { color: #fca5a5; font-weight: 700; }
+.ch-card.spike { border-color: rgba(56, 189, 248, 0.75); box-shadow: 0 0 18px rgba(56, 189, 248, 0.18); }
+
+.trend24-panel { padding: 12px 16px !important; }
+.trend24-canvas { width: 100%; height: 140px; display: block; border-radius: 8px; background: rgba(6, 13, 25, 0.72); }
+
+@media (max-width: 1024px) {
+  .mon-kpi-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

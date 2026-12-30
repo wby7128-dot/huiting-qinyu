@@ -5,7 +5,7 @@
 
   const state = {
     tasks: [], events: [], pipeline: { stage: 0, data: {} },
-    prevStage: 0, activeTab: 1, forceShow01: false,
+    prevStage: 0, activeTab: 1, forceShow01: true,
     ch3Fault: false, loopStatus: '待核查', exportFmt: 'html', greeted: false,
     lastAlarmKey: ''
   };
@@ -66,71 +66,267 @@
     return body.data;
   }
 
-  // ==================== STEP 01：四路实时波形动画（支持 CH3 故障演练） ====================
+  // ==================== STEP 01：24小时全天候连续采集监控（随时间实时累计增长） ====================
   let wavePhase = 0;
+  const mon = {
+    uptimeSec: 16 * 3600 + 42 * 60 + 10, // 已连续值守时长（秒），每秒 +1
+    dataMB: 20184.2,                      // 24h 累计音频数据量（MB），按 44.1kHz*2B*4ch ≈ 0.344 MB/s 实时累加
+    frames: 2652180,                      // 累计分析声学帧数，每秒 +44
+    channels: [
+      { id: 'CH1', zone: 'A区 · 前段近风机', baseDb: -18.4, db: -18.4, peakDb: -11.2, pct: 68, segs: 342, coughs: 2, spike: 0, buf: [] },
+      { id: 'CH2', zone: 'B区 · 中段采食区', baseDb: -21.2, db: -21.2, peakDb: -12.6, pct: 60, segs: 389, coughs: 3, spike: 0, buf: [] },
+      { id: 'CH3', zone: 'C区 · 末端静默区', baseDb: -19.6, db: -19.6, peakDb: -8.4,  pct: 64, segs: 461, coughs: 17, spike: 0, buf: [] },
+      { id: 'CH4', zone: 'D区 · 备用监测区', baseDb: -23.1, db: -23.1, peakDb: -14.5, pct: 54, segs: 236, coughs: 1, spike: 0, buf: [] }
+    ],
+    // 过去 24 个小时段（最后一格为“当前小时”，随实时监测持续往上长！）
+    hourlySegs:   [38, 31, 27, 25, 29, 44, 62, 74, 68, 59, 55, 52, 49, 54, 61, 66, 72, 69, 78, 84, 88, 91, 95, 57],
+    hourlyCoughs: [0,  0,  1,  0,  1,  0,  1,  1,  0,  1,  0,  1,  0,  1,  1,  2,  1,  2,  2,  3,  2,  1,  1,  1],
+    lastEventText: '刚刚捕获：CH3 (C区) 短脉冲声段 · 已入库'
+  };
+
+  // 初始化每路滚动波形缓冲区（160 个采样点，随时间向左推进）
+  mon.channels.forEach((ch, idx) => {
+    for (let i = 0; i < 160; i++) {
+      ch.buf.push(Math.sin(i * 0.25 + idx) * 0.22 + (Math.random() - 0.5) * 0.14);
+    }
+  });
+
+  function fmtUptime(sec) {
+    const h = Math.floor(sec / 3600);
+    const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${h}h ${m}m ${s}s`;
+  }
+
   function renderStep1Channels() {
     const grid = $('ccChGrid');
     if (!grid) return;
-    const chs = [
-      { id: 'CH1', zone: 'A区 · 前段近风机', db: -18.4, pct: 68, fault: false },
-      { id: 'CH2', zone: 'B区 · 中段采食区', db: -21.2, pct: 60, fault: false },
-      { id: 'CH3', zone: 'C区 · 末端静默区', db: state.ch3Fault ? -60.0 : -19.6, pct: state.ch3Fault ? 4 : 64, fault: state.ch3Fault },
-      { id: 'CH4', zone: 'D区 · 备用监测区', db: -23.1, pct: 54, fault: false }
-    ];
     if (!grid.dataset.built) {
       grid.dataset.built = '1';
-      grid.innerHTML = chs.map((c, idx) => `
+      grid.innerHTML = mon.channels.map((c, idx) => `
         <article class="ch-card" id="chCard${idx}">
           <div class="ch-top">
             <strong>${c.id} · ${c.zone}</strong>
-            <span class="badge ok" id="chBadge${idx}">● 信号正常</span>
+            <span class="badge ok" id="chBadge${idx}">● 24h 监看中</span>
           </div>
           <canvas class="ch-wave" id="chCanvas${idx}" width="460" height="78"></canvas>
           <div class="ch-foot">
-            <span>电平</span>
+            <span>实时电平</span>
             <div class="meter-bar"><div class="meter-fill" id="chFill${idx}" style="width:${c.pct}%"></div></div>
             <strong id="chDb${idx}">${c.db.toFixed(1)} dB</strong>
           </div>
+          <div class="ch-stats-row">
+            <span>24h累计声段：<b id="chSegs${idx}">${c.segs} 段</b></span>
+            <span>今日峰值：<b id="chPeak${idx}">${c.peakDb.toFixed(1)} dB</b></span>
+            <span>疑似异常：<span class="ch-anom" id="chAnom${idx}">${c.coughs} 次</span></span>
+          </div>
         </article>`).join('');
     }
-    chs.forEach((c, idx) => {
+    mon.channels.forEach((c, idx) => {
+      const isFault = idx === 2 && state.ch3Fault;
       const card = $(`chCard${idx}`);
       const badge = $(`chBadge${idx}`);
       const fill = $(`chFill${idx}`);
       const dbEl = $(`chDb${idx}`);
-      if (card) card.classList.toggle('fault', c.fault);
-      if (badge) {
-        badge.textContent = c.fault ? '⚠️ 无响应 · 增益过低' : '● 信号正常';
-        badge.className = `badge ${c.fault ? 'danger' : 'ok'}`;
+      const segEl = $(`chSegs${idx}`);
+      const peakEl = $(`chPeak${idx}`);
+      const anomEl = $(`chAnom${idx}`);
+      if (card) {
+        card.classList.toggle('fault', isFault);
+        card.classList.toggle('spike', !isFault && c.spike > 0.35);
       }
-      if (fill) fill.style.width = `${c.pct}%`;
-      if (dbEl) dbEl.textContent = `${c.db.toFixed(1)} dB`;
+      if (badge) {
+        badge.textContent = isFault ? '⚠️ 无响应 · 累计暂停' : (c.spike > 0.45 ? '⚡ 捕获声段 +1' : '● 24h 监看中');
+        badge.className = `badge ${isFault ? 'danger' : 'ok'}`;
+      }
+      const dispDb = isFault ? -60.0 : c.db;
+      const dispPct = isFault ? 4 : c.pct;
+      if (fill) fill.style.width = `${dispPct.toFixed(0)}%`;
+      if (dbEl) dbEl.textContent = `${dispDb.toFixed(1)} dB`;
+      if (segEl) segEl.textContent = `${c.segs.toLocaleString()} 段`;
+      if (peakEl) peakEl.textContent = `${c.peakDb.toFixed(1)} dB`;
+      if (anomEl) anomEl.textContent = `${c.coughs} 次`;
     });
     $('ch3FaultBanner')?.classList.toggle('hidden', !state.ch3Fault);
     $('ch3FaultBtn')?.classList.toggle('hidden', state.ch3Fault);
     $('ch3RecoverBtn')?.classList.toggle('hidden', !state.ch3Fault);
+    update24hKpiDom();
+    draw24hTrend();
   }
 
+  function update24hKpiDom() {
+    if ($('monWallClock')) $('monWallClock').textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+    if ($('mkUptime')) $('mkUptime').textContent = fmtUptime(mon.uptimeSec);
+    if ($('mkDataVol')) $('mkDataVol').textContent = `${(mon.dataMB / 1024).toFixed(3)} GB`;
+    if ($('mkFrames')) $('mkFrames').textContent = `累计 ${mon.frames.toLocaleString()} 帧 (+44帧/秒)`;
+    const totalSegs = mon.channels.reduce((s, c) => s + c.segs, 0);
+    const totalCoughs = mon.channels.reduce((s, c) => s + c.coughs, 0);
+    if ($('mkTotalSegs')) $('mkTotalSegs').textContent = `${totalSegs.toLocaleString()} 段`;
+    if ($('mkLastSeg')) $('mkLastSeg').textContent = mon.lastEventText;
+    if ($('mkTotalCoughs')) $('mkTotalCoughs').textContent = `${totalCoughs} 次`;
+    if ($('mkCoughBreakdown')) {
+      $('mkCoughBreakdown').textContent = `A区 ${mon.channels[0].coughs} · B区 ${mon.channels[1].coughs} · C区 ${mon.channels[2].coughs} · D区 ${mon.channels[3].coughs}`;
+    }
+  }
+
+  function draw24hTrend() {
+    const cv = $('cc24hCanvas');
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const pad = { t: 18, r: 22, b: 26, l: 38 };
+    const plotW = W - pad.l - pad.r, plotH = H - pad.t - pad.b;
+    const n = mon.hourlySegs.length;
+    const maxSeg = Math.max(110, ...mon.hourlySegs);
+    const nowHour = new Date().getHours();
+
+    // 网格线
+    ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+    ctx.lineWidth = 1;
+    [0, 0.5, 1].forEach((f) => {
+      const y = pad.t + plotH * (1 - f);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+      ctx.fillStyle = '#64748b'; ctx.font = '10.5px sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText(String(Math.round(maxSeg * f)), pad.l - 6, y + 3);
+    });
+
+    // 面积渐变折线（24h 捕获声段趋势）
+    const pts = mon.hourlySegs.map((v, i) => ({
+      x: pad.l + (i / (n - 1)) * plotW,
+      y: pad.t + plotH - (v / maxSeg) * plotH
+    }));
+    const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + plotH);
+    grad.addColorStop(0, 'rgba(56,189,248,0.34)');
+    grad.addColorStop(1, 'rgba(56,189,248,0.02)');
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pad.t + plotH);
+    pts.forEach((p) => ctx.lineTo(p.x, p.y));
+    ctx.lineTo(pts[pts.length - 1].x, pad.t + plotH);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.beginPath();
+    pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    // 叠加各小时疑似咳嗽橙红脉冲柱 + X轴时间刻度
+    const bw = Math.max(8, (plotW / n) * 0.36);
+    mon.hourlyCoughs.forEach((cVal, i) => {
+      const x = pts[i].x;
+      if (cVal > 0) {
+        const ch = Math.min(plotH * 0.75, cVal * 16);
+        ctx.fillStyle = i === n - 1 ? '#f87171' : 'rgba(251,146,60,0.82)';
+        ctx.fillRect(x - bw / 2, pad.t + plotH - ch, bw, ch);
+      }
+      if (i % 3 === 0 || i === n - 1) {
+        const hr = (nowHour - (n - 1 - i) + 24) % 24;
+        ctx.fillStyle = i === n - 1 ? '#6ee7b7' : '#94a3b8';
+        ctx.font = i === n - 1 ? 'bold 11px sans-serif' : '10.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(i === n - 1 ? '实时(NOW)' : `${String(hr).padStart(2, '0')}:00`, x, H - 7);
+      }
+    });
+
+    // 右侧当前实时点呼吸光圈
+    const last = pts[pts.length - 1];
+    ctx.beginPath();
+    ctx.arc(last.x, last.y, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#34d399';
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  // 每秒推进 24h 监控时长、数据量、动态电平与随机真实声段累加
+  setInterval(() => {
+    mon.uptimeSec += 1;
+    const activeChCount = state.ch3Fault ? 3 : 4;
+    mon.dataMB += 0.086 * activeChCount; // 44.1kHz * 16bit 单路约 86KB/s
+    mon.frames += 11 * activeChCount;
+
+    let bumpedSeg = false;
+    mon.channels.forEach((c, idx) => {
+      if (idx === 2 && state.ch3Fault) {
+        c.spike = 0;
+        return;
+      }
+      // 自然微幅波动 + 偶发鸡鸣/啄食/咳嗽脉冲峰值
+      const triggerPulse = Math.random() < (idx === 2 ? 0.34 : 0.22);
+      if (triggerPulse) {
+        c.spike = 0.55 + Math.random() * 0.45;
+        c.segs += 1;
+        mon.hourlySegs[mon.hourlySegs.length - 1] += 1;
+        bumpedSeg = true;
+        const pulseDb = c.baseDb + 5.5 + Math.random() * 5.2;
+        c.db = pulseDb;
+        if (pulseDb > c.peakDb) c.peakDb = pulseDb;
+        // C区偶发疑似咳嗽累计 +1
+        if (idx === 2 && Math.random() < 0.24) {
+          c.coughs += 1;
+          mon.hourlyCoughs[mon.hourlyCoughs.length - 1] += 1;
+          mon.lastEventText = `🚨 ${new Date().toLocaleTimeString('zh-CN', { hour12: false })} 捕获：CH3 (C区) 疑似咳嗽脉冲 +1`;
+        } else {
+          mon.lastEventText = `${new Date().toLocaleTimeString('zh-CN', { hour12: false })} 新增：${c.id} (${c.zone.slice(0, 2)}) 声段 #${c.segs}`;
+        }
+      } else {
+        c.spike = Math.max(0, c.spike - 0.3);
+        c.db = c.baseDb + (Math.random() - 0.5) * 2.6;
+      }
+      c.pct = Math.max(18, Math.min(96, ((c.db + 52) / 46) * 100));
+    });
+
+    if (!$('secStage1')?.classList.contains('hidden')) {
+      renderStep1Channels();
+      if (bumpedSeg) {
+        const segCard = $('mkTotalSegs')?.closest('.mk-card');
+        if (segCard) {
+          segCard.classList.add('bump');
+          setTimeout(() => segCard.classList.remove('bump'), 380);
+        }
+      }
+    }
+  }, 1000);
+
   function animateChWaves() {
-    wavePhase += 0.14;
+    wavePhase += 0.16;
     if (!$('secStage1')?.classList.contains('hidden')) {
       for (let idx = 0; idx < 4; idx++) {
         const cv = $(`chCanvas${idx}`);
         if (!cv) continue;
+        const ch = mon.channels[idx];
+        const isFlat = idx === 2 && state.ch3Fault;
+
+        // 向左推进一格真实监控示波器采样点
+        ch.buf.shift();
+        if (isFlat) {
+          ch.buf.push((Math.random() - 0.5) * 0.02);
+        } else {
+          const burst = ch.spike > 0.1 ? (Math.sin(wavePhase * 3.8) * ch.spike * 0.85) : 0;
+          const base = Math.sin(wavePhase * (1.1 + idx * 0.18)) * 0.22 + (Math.random() - 0.5) * 0.18;
+          ch.buf.push(Math.max(-0.95, Math.min(0.95, base + burst)));
+          ch.spike *= 0.96;
+        }
+
         const ctx = cv.getContext('2d');
         const W = cv.width, H = cv.height, mid = H / 2;
         ctx.clearRect(0, 0, W, H);
         ctx.strokeStyle = 'rgba(148,163,184,0.12)';
         ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
 
-        const isFlat = idx === 2 && state.ch3Fault;
         ctx.strokeStyle = isFlat ? '#f87171' : (idx === 2 ? '#38bdf8' : '#34d399');
-        ctx.lineWidth = isFlat ? 1.8 : 2.1;
+        ctx.lineWidth = isFlat ? 1.8 : 2.0;
         ctx.beginPath();
-        for (let x = 0; x < W; x += 3) {
-          const amp = isFlat ? 0.9 : (14 + 10 * Math.sin(x * 0.03 + wavePhase + idx) + 8 * Math.sin(x * 0.11 - wavePhase * 1.4));
-          const y = mid + Math.sin(x * 0.08 + wavePhase * (1.2 + idx * 0.15)) * amp;
-          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        const len = ch.buf.length;
+        for (let i = 0; i < len; i++) {
+          const x = (i / (len - 1)) * W;
+          const y = mid - ch.buf[i] * (mid - 6);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.stroke();
       }
@@ -446,7 +642,7 @@
     socket.on('disconnect', () => connection(false));
     socket.on('command:state', ({ data }) => { if (data) { lastSig = ''; state.pipeline = data; render(); refresh().catch(() => {}); } });
     socket.on('command:event', () => { lastSig = ''; refresh().catch(() => {}); });
-    socket.on('command:reset', () => { lastSig = ''; state.tasks = []; state.events = []; state.pipeline = { stage: 0, data: {} }; state.forceShow01 = false; state.prevStage = 0; state.greeted = false; state.lastAlarmKey = ''; $('ccChatLog').innerHTML = ''; render(); });
+    socket.on('command:reset', () => { lastSig = ''; state.tasks = []; state.events = []; state.pipeline = { stage: 0, data: {} }; state.forceShow01 = true; state.activeTab = 1; state.prevStage = 0; state.greeted = false; state.lastAlarmKey = ''; $('ccChatLog').innerHTML = ''; render(); });
   } else connection(false);
   setInterval(() => refresh().catch(() => {}), 1500);
 
@@ -466,7 +662,7 @@
   $('reset-cc')?.addEventListener('click', async () => {
     try { localStorage.removeItem('ht_cc_pipeline'); } catch {}
     await api('/api/v1/reset', { method: 'POST' }).catch(() => {});
-    lastSig = ''; state.tasks = []; state.events = []; state.pipeline = { stage: 0, data: {} }; state.forceShow01 = false; state.ch3Fault = false; state.prevStage = 0; state.greeted = false; state.lastAlarmKey = ''; $('ccChatLog').innerHTML = ''; render();
+    lastSig = ''; state.tasks = []; state.events = []; state.pipeline = { stage: 0, data: {} }; state.forceShow01 = true; state.activeTab = 1; state.ch3Fault = false; state.prevStage = 0; state.greeted = false; state.lastAlarmKey = ''; $('ccChatLog').innerHTML = ''; render();
   });
   function openChickDrawer(askText) {
     $('ccChickAlarm')?.classList.add('hidden');
