@@ -438,6 +438,14 @@ body::after,
   letter-spacing: 0.08em;
 }
 
+/* 隐藏不需要的顶栏按钮（隔空手势 / 喊慧听唤醒 / 真实样本演示 / 架构） */
+#airGestureBtn,
+#wakeVoiceBtn,
+#autoDemoBtn,
+#archBtn {
+  display: none !important;
+}
+
 /* 彻底隐藏旧版科技头图、接力卡与手动分步表单（高优先级覆盖 interface-theme.css） */
 html[data-interface] .hero-masthead,
 html[data-interface="tech"] .hero-masthead,
