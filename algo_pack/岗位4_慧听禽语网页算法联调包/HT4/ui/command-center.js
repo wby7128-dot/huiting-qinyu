@@ -262,16 +262,26 @@
       if (isOff) continue;
 
       const len = ch.buf.length;
-      const baseStroke = idx === 0 ? '#34d399' : idx === 1 ? '#38bdf8' : idx === 2 ? '#60a5fa' : '#f87171';
+      // 四个区各自固定一种独立主色，单条波形内部颜色保持纯一不变
+      const zonePalette = [
+        { stroke: '#34d399', fill: 'rgba(52, 211, 153, 0.16)' }, // A区：翠绿
+        { stroke: '#38bdf8', fill: 'rgba(56, 189, 248, 0.16)' }, // B区：天青
+        { stroke: '#fbbf24', fill: 'rgba(251, 191, 36, 0.18)' }, // C区：琥珀金
+        { stroke: '#f87171', fill: 'rgba(248, 113, 113, 0.18)' } // D区：珊瑚红
+      ];
+      const pal = zonePalette[idx] || zonePalette[0];
+
+      ctx.beginPath();
+      ctx.moveTo(0, mid);
       for (let i = 0; i < len; i++) {
-        const tag = ch.tagBuf[i];
-        if (tag > 0) {
-          const x = (i / (len - 1)) * W;
-          const amp = Math.abs(ch.buf[i]) * (mid - 1.5);
-          ctx.fillStyle = tag === 2 ? 'rgba(239, 68, 68, 0.36)' : 'rgba(56, 189, 248, 0.22)';
-          ctx.fillRect(x - 1.2, mid - amp, 2.6, amp * 2);
-        }
+        const x = (i / (len - 1)) * W;
+        const y = mid - ch.buf[i] * (mid - 1.5);
+        ctx.lineTo(x, y);
       }
+      ctx.lineTo(W, mid);
+      ctx.closePath();
+      ctx.fillStyle = pal.fill;
+      ctx.fill();
 
       ctx.beginPath();
       for (let i = 0; i < len; i++) {
@@ -279,21 +289,9 @@
         const y = mid - ch.buf[i] * (mid - 1.5);
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
-      ctx.strokeStyle = baseStroke;
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = pal.stroke;
+      ctx.lineWidth = 1.8;
       ctx.stroke();
-
-      for (let i = 1; i < len; i++) {
-        const tag = ch.tagBuf[i];
-        if (tag > 0) {
-          const x0 = ((i - 1) / (len - 1)) * W, y0 = mid - ch.buf[i - 1] * (mid - 1.5);
-          const x1 = (i / (len - 1)) * W, y1 = mid - ch.buf[i] * (mid - 1.5);
-          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
-          ctx.strokeStyle = tag === 2 ? '#fb923c' : '#7dd3fc';
-          ctx.lineWidth = 2.1;
-          ctx.stroke();
-        }
-      }
     }
     requestAnimationFrame(animateMiniWaves);
   }
