@@ -1733,13 +1733,13 @@ body {
   .zone-focus button small { display: none; }
 }
 
-/* 巡检报告 · 把结论、样本和历史放在同一张版面。 */
+/* 巡检报告 · 以「饲养观察提示」为主体置顶通栏，下方依次排布结论、结果分布、留意片段与趋势。 */
 .field-review {
   display: grid;
-  grid-template-columns: minmax(0,1.52fr) minmax(260px,1fr);
-  grid-template-areas: "verdict result" "review result" "trend tips";
-  gap: 13px 17px;
-  margin-top: 3px;
+  grid-template-columns: minmax(0,1.45fr) minmax(280px,1fr);
+  grid-template-areas: "tips tips" "verdict result" "review result" "trend trend";
+  gap: 15px 18px;
+  margin-top: 6px;
   align-items: stretch;
 }
 .field-review .mid-grid,
@@ -1883,32 +1883,74 @@ body {
 .field-review .tips-card {
   grid-area: tips;
   min-width: 0;
-  padding: 13px 14px 13px 17px;
+  padding: 20px 24px 18px 26px;
   border-radius: 0;
-  border: 1px solid #96a57a58;
-  border-left: 3px double #b8c490;
-  background: repeating-linear-gradient(0deg,transparent 0 24px,#c2cd9020 24px 25px),#1f2e20;
-  box-shadow: none;
+  border: 1px solid rgba(215, 244, 90, 0.34);
+  border-left: 5px solid #d7f45a;
+  background:
+    radial-gradient(ellipse 520px 180px at 8% 0%, rgba(215, 244, 90, 0.11), transparent 72%),
+    repeating-linear-gradient(0deg,transparent 0 28px,#c2cd9018 28px 29px),
+    #1c2c1d;
+  box-shadow: 0 12px 32px rgba(6, 12, 6, 0.45);
 }
 .field-review .tips-card .chd-ico { display: none; }
-.field-review .tips-card .status-tag { background: #36442b; color: #dfedb9; border-color: #8c9c6b70; }
-.field-review .tips-list { list-style: decimal-leading-zero outside; padding-left: 25px; gap: 0; }
+.field-review .tips-card .chd-left h3 {
+  font-size: clamp(20px, 2.3vw, 28px);
+  color: #f4f7dc;
+  letter-spacing: -0.02em;
+}
+.field-review .tips-card .chd-left p {
+  font-size: 13px;
+  color: #b7c6a1;
+}
+.field-review .tips-card .status-tag {
+  background: #36442b;
+  color: #e6f6a3;
+  border-color: rgba(215, 244, 90, 0.42);
+  font-size: 12.5px;
+  padding: 5px 12px;
+}
+.field-review .tips-list {
+  list-style: decimal-leading-zero outside;
+  padding-left: 32px;
+  gap: 0;
+  margin-top: 6px;
+}
 .field-review .tips-list li {
   min-width: 0;
-  font-size: 12px;
-  padding: 6px 0 7px 3px;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: #eef3dc;
+  padding: 11px 0 12px 6px;
   background: transparent;
   border: 0;
   border-radius: 0;
-  border-bottom: 1px dashed #9aad7c57;
+  border-bottom: 1px dashed #9aad7c60;
 }
-.field-review .tips-list li::marker { color: #cbe497; font: 750 11px Consolas,monospace; }
-.field-review .tips-foot { padding-right: 0; border: 0; margin-top: 3px; gap: 5px; }
-.field-review .vet-mini { flex-basis: 100%; color: #b0bc9b; margin: 1px 0 0; }
+.field-review .tips-list li::marker {
+  color: #d7f45a;
+  font: 800 14px Consolas,monospace;
+}
+.field-review .tips-foot {
+  padding-right: 0;
+  border: 0;
+  margin-top: 12px;
+  gap: 9px;
+}
+.field-review .tips-foot .cp-pill-btn {
+  font-size: 13px;
+  padding: 7px 14px;
+}
+.field-review .vet-mini {
+  flex-basis: auto;
+  margin-left: auto;
+  font-size: 12px;
+  color: #b0bc9b;
+}
 @media (max-width: 660px) {
   .field-review {
     grid-template-columns: minmax(0,1fr);
-    grid-template-areas: "verdict" "review" "result" "trend" "tips";
+    grid-template-areas: "tips" "verdict" "review" "result" "trend";
   }
   .field-review .verdict-banner { padding-inline: 13px; min-height: 108px; }
   .field-review .dist-card { margin: 0 6px 5px 0; }
