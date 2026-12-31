@@ -285,7 +285,105 @@ body::after,
   color: #fecaca;
 }
 
-/* 隐藏旧版手动上传/分步表单（1号录音采集往下全部去掉，改为声卡自动触发显示） */
+/* 听见农场 · 控制台实景声纹雷达头图（与驾驶舱完全一致） */
+.wild-hero {
+  position: relative;
+  min-height: 170px;
+  padding: 20px 28px;
+  margin-bottom: 14px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(215, 244, 90, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background:
+    linear-gradient(90deg, rgba(16, 31, 19, 0.90) 0%, rgba(26, 43, 21, 0.44) 55%, rgba(20, 30, 19, 0.60) 100%),
+    linear-gradient(0deg, rgba(20, 30, 19, 0.92) 0%, transparent 45%),
+    url("03_village.jpg") 56% 68% / cover,
+    #223119;
+}
+.wild-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(0deg, rgba(211, 238, 148, 0.07) 0 1px, transparent 1px 4px);
+  mask-image: linear-gradient(90deg, transparent 15%, #000 85%);
+}
+.wh-left { position: relative; z-index: 2; }
+.wh-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #e5efca;
+  margin-bottom: 6px;
+}
+.wh-kicker span { width: 24px; height: 1.5px; background: #d7f45a; display: inline-block; }
+.wh-title {
+  font-size: clamp(38px, 5.2vw, 64px);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  color: #f3efcf;
+  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+.wh-dot { color: #d7f45a; }
+.wh-radar {
+  position: relative;
+  z-index: 2;
+  width: 152px;
+  height: 152px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-right: 12px;
+}
+.wh-radar::after {
+  content: "";
+  position: absolute;
+  width: 96%;
+  height: 96%;
+  border-radius: 50%;
+  background: conic-gradient(from 30deg, transparent 78%, rgba(215, 244, 90, 0.24) 98%, #e6ff8b 100%);
+  animation: radarSpin 6.5s linear infinite;
+}
+@keyframes radarSpin { to { transform: rotate(360deg); } }
+.wh-radar i {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(220, 247, 164, 0.42);
+}
+.wh-radar i:nth-child(1) { width: 98%; height: 98%; }
+.wh-radar i:nth-child(2) { width: 72%; height: 72%; }
+.wh-radar i:nth-child(3) { width: 46%; height: 46%; }
+.wh-radar i:nth-child(4) { width: 22%; height: 22%; }
+.wh-radar b {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #d7f45a; box-shadow: 0 0 12px #d7f45a;
+}
+.wh-bars {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 44px;
+}
+.wh-bars span {
+  width: 2.5px;
+  height: var(--h);
+  border-radius: 2px;
+  background: rgba(215, 244, 90, 0.85);
+}
+
+/* 隐藏旧版科技头图、接力卡与手动分步表单 */
+.hero-masthead,
+#teamRelayBar,
+.team-relay-bar,
 #step-1,
 #step-2,
 #step-3,
