@@ -2022,3 +2022,157 @@ body {
   .field-review .dist-card .donut-box { max-width: 125px; }
   .field-review .dist-card .donut-center strong { font-size: clamp(22px,6vw,32px); }
 }
+
+/* ==================== 嵌入驾驶舱的原版往期连续监测档案样式 ==================== */
+.cc-archive-card .drawer-tabs-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cc-archive-card .d-tab {
+  appearance: none;
+  border: 1px solid rgba(187, 197, 160, 0.28);
+  background: rgba(15, 25, 15, 0.85);
+  color: #cdd8bc;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.cc-archive-card .d-tab.active {
+  background: #d7f45a;
+  color: #162212;
+  border-color: #d7f45a;
+}
+.cc-archive-card .arch-kpis-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 10px;
+}
+.cc-archive-card .arch-kpi-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(12, 20, 12, 0.72);
+  border: 1px solid rgba(187, 197, 160, 0.2);
+  font-size: 12px;
+  color: #b7c6a1;
+}
+.cc-archive-card .arch-kpi-chip b { color: #d7f45a; font-family: Consolas, monospace; }
+.cc-archive-card .arch-legend-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.cc-archive-card .leg-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid rgba(187, 197, 160, 0.25);
+  background: rgba(14, 24, 14, 0.75);
+  color: #a9b99a;
+  cursor: pointer;
+  opacity: 0.55;
+}
+.cc-archive-card .leg-pill.active {
+  opacity: 1;
+  color: #f3efcf;
+  border-color: rgba(215, 244, 90, 0.45);
+}
+.cc-archive-card .leg-pill i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.cc-archive-card .leg-tip {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: #9db08d;
+}
+.cc-archive-card .arch-visual-box {
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(187, 197, 160, 0.2);
+}
+.cc-archive-card .arch-pro-canvas {
+  width: 100%;
+  height: 360px;
+  display: block;
+  cursor: pointer;
+}
+.cc-archive-card .arch-day-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.cc-archive-card .day-chip {
+  appearance: none;
+  border: 1px solid rgba(187, 197, 160, 0.25);
+  background: rgba(15, 25, 15, 0.8);
+  color: #cdd8bc;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.cc-archive-card .day-chip.active {
+  background: #d7f45a;
+  color: #162212;
+  border-color: #d7f45a;
+}
+.cc-archive-card .day-chip.mark-star { border-color: rgba(248, 113, 113, 0.65); }
+.cc-archive-card .arch-inspector {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: rgba(12, 20, 12, 0.72);
+  border: 1px solid rgba(215, 244, 90, 0.24);
+  font-size: 12.5px;
+  color: #e5edd8;
+}
+.cc-archive-card .arch-caption {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #a9b99a;
+}
+.cc-archive-card .arch-table-fold {
+  margin-top: 10px;
+  border-top: 1px dashed rgba(187, 197, 160, 0.2);
+  padding-top: 8px;
+}
+.cc-archive-card .arch-table-fold summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #d7f45a;
+}
+.cc-archive-card .arch-click-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 12.5px;
+}
+.cc-archive-card .arch-click-table th,
+.cc-archive-card .arch-click-table td {
+  padding: 7px 10px;
+  border-bottom: 1px dashed rgba(187, 197, 160, 0.16);
+  text-align: left;
+}
+.cc-archive-card .arch-click-table tr.active-row {
+  background: rgba(215, 244, 90, 0.12);
+}
