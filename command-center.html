@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#141e13">
   <title>听见农场 · 慧听禽语声纹监测驾驶舱</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="command-center.css?v=26">
+  <link rel="stylesheet" href="command-center.css?v=30">
 </head>
 <body>
   <!-- 深空星点与科技网格背景 -->
@@ -84,18 +84,27 @@
           </div>
         </div>
 
+        <div class="zone-focus" role="group" aria-label="放大收音分区">
+          <span>收音选区<small>选择分区放大波形</small></span>
+          <button type="button" data-zone-index="0" aria-controls="ccChRows" aria-pressed="true">A区<small aria-hidden="true">CH1</small></button>
+          <button type="button" data-zone-index="1" aria-controls="ccChRows" aria-pressed="false">B区<small aria-hidden="true">CH2</small></button>
+          <button type="button" data-zone-index="2" aria-controls="ccChRows" aria-pressed="false">C区<small aria-hidden="true">CH3</small></button>
+          <button type="button" data-zone-index="3" aria-controls="ccChRows" aria-pressed="false">D区<small aria-hidden="true">CH4</small></button>
+        </div>
         <div class="ch-rows ch-rows-2x2" id="ccChRows"></div>
       </article>
     </section>
 
     <!-- ==================== 第二行：左（总体结论 + 留意片段） / 右（环境声参 + 结果分布） ==================== -->
-    <section class="mid-grid">
+    <section class="field-review" aria-label="监测报告">
+    <div class="mid-grid">
       <!-- 左栏 -->
       <div class="mid-left">
         <!-- 总体监测结论横幅 -->
         <article class="cp-card verdict-banner" id="verdictBanner">
           <div class="vb-orb" id="verdictOrb" aria-hidden="true"></div>
           <div class="vb-main">
+            <div class="vb-eyebrow">本次监测结论</div>
             <h2 id="verdictTitle">本次监测未发现明显咳嗽异常</h2>
             <p id="verdictDesc">本次采音片段呼吸声音整体平稳，可按日常节奏继续巡舍观察。</p>
           </div>
@@ -137,6 +146,7 @@
       <div class="mid-right">
         <!-- 本次结果分布 -->
         <article class="cp-card dist-card">
+          <span class="field-sprig" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           <div class="card-hd">
             <div class="chd-left">
               <span class="chd-ico">🥧</span>
@@ -197,10 +207,8 @@
           </div>
         </article>
       </div>
-    </section>
-
-    <!-- ==================== 第三行：往期健康趋势（全宽走势图） ==================== -->
-    <section class="bot-full">
+    </div>
+    <div class="bot-full">
       <article class="cp-card trend-card">
         <div class="card-hd">
           <div class="chd-left">
@@ -216,6 +224,7 @@
           <canvas id="trend17Canvas" width="1120" height="145"></canvas>
         </div>
       </article>
+    </div>
     </section>
   </main>
 
@@ -316,6 +325,36 @@
   </button>
 
   <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
-  <script src="command-center.js?v=27"></script>
+  <script src="command-center.js?v=28"></script>
+<script>
+    (() => {
+      const controls = [...document.querySelectorAll('.zone-focus button')];
+      function focusZone(index) {
+        for (const [position, button] of controls.entries()) {
+          const selected = position === index;
+          button.setAttribute('aria-pressed', String(selected));
+          document.getElementById('chRow' + position)?.classList.toggle('is-focus', selected);
+        }
+      }
+      for (const button of controls) {
+        button.addEventListener('click', () => focusZone(Number(button.dataset.zoneIndex)));
+      }
+      focusZone(0);
+      if (typeof ResizeObserver !== 'undefined') {
+        const resizeWave = new ResizeObserver((entries) => {
+          const scale = Math.min(window.devicePixelRatio || 1, 2);
+          for (const { target, contentRect } of entries) {
+            const width = Math.round(contentRect.width * scale);
+            const height = Math.round(contentRect.height * scale);
+            if (width > 0 && height > 0 && (target.width !== width || target.height !== height)) {
+              target.width = width;
+              target.height = height;
+            }
+          }
+        });
+        document.querySelectorAll('#ccChRows canvas').forEach((canvas) => resizeWave.observe(canvas));
+      }
+    })();
+  </script>
 </body>
 </html>

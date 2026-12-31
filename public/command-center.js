@@ -316,8 +316,18 @@
   function drawTrend17() {
     const cv = $('trend17Canvas');
     if (!cv) return;
+    const W = cv.clientWidth;
+    const H = cv.clientHeight;
+    if (!W || !H) return;
+    const scale = Math.min(window.devicePixelRatio || 1, 2);
+    const width = Math.round(W * scale);
+    const height = Math.round(H * scale);
+    if (cv.width !== width || cv.height !== height) {
+      cv.width = width;
+      cv.height = height;
+    }
     const ctx = cv.getContext('2d');
-    const W = cv.width, H = cv.height;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
     const d = state.pipeline.data || {};
@@ -331,10 +341,10 @@
 
     [0, 0.5, 1].forEach((f) => {
       const y = pad.t + plotH * (1 - f);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
+      ctx.strokeStyle = 'rgba(197, 220, 149, 0.21)';
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
-      ctx.fillStyle = '#64748b';
+      ctx.fillStyle = '#b5c8a4';
       ctx.font = '10.5px sans-serif';
       ctx.textAlign = 'right';
       ctx.fillText(String(Math.round(maxV * f)), pad.l - 7, y + 3);
@@ -346,9 +356,9 @@
     }));
 
     const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + plotH);
-    grad.addColorStop(0, 'rgba(250, 204, 21, 0.28)');
-    grad.addColorStop(0.65, 'rgba(45, 212, 191, 0.08)');
-    grad.addColorStop(1, 'rgba(45, 212, 191, 0.0)');
+    grad.addColorStop(0, 'rgba(211, 237, 131, 0.36)');
+    grad.addColorStop(0.65, 'rgba(139, 177, 101, 0.19)');
+    grad.addColorStop(1, 'rgba(139, 177, 101, 0.02)');
 
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pad.t + plotH);
@@ -360,7 +370,7 @@
 
     ctx.beginPath();
     pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-    ctx.strokeStyle = '#facc15';
+    ctx.strokeStyle = '#d5ef8c';
     ctx.lineWidth = 2.3;
     ctx.stroke();
 
@@ -370,7 +380,7 @@
       if (isLast || vals[i] >= 550) {
         ctx.beginPath();
         ctx.arc(p.x, p.y, isLast ? 4.4 : 3.4, 0, Math.PI * 2);
-        ctx.fillStyle = isLast ? (stageCough >= 5 ? '#ef4444' : '#2dd4bf') : '#fbbf24';
+        ctx.fillStyle = isLast ? (stageCough >= 5 ? '#ef4444' : '#d5ef8c') : '#ffcf7f';
         ctx.fill();
         ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 1.5;
@@ -379,7 +389,7 @@
       if (i % 4 === 0 || isLast) {
         const dt = new Date(now.getTime() - (vals.length - 1 - i) * 86400000);
         const lbl = isLast ? '今日' : `${dt.getMonth() + 1}/${dt.getDate()}`;
-        ctx.fillStyle = isLast ? '#e2e8f0' : '#64748b';
+        ctx.fillStyle = isLast ? '#e2e8f0' : '#b5c8a4';
         ctx.font = isLast ? 'bold 10.5px sans-serif' : '10px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(lbl, p.x, H - 7);
