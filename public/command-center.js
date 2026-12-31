@@ -1,15 +1,41 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const time = (v) => { const d = new Date(v); return Number.isNaN(+d) ? '' : d.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); };
+  const fmtTime = (v) => {
+    const d = new Date(v);
+    return Number.isNaN(+d) ? '' : d.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  };
+
+  const SHED_LABELS = {
+    S03: 'S03 肉鸡舍 · 32日龄',
+    S01: 'S01 肉鸡舍 · 28日龄',
+    S02: 'S02 蛋鸡舍 · 140日龄'
+  };
 
   const state = {
-    tasks: [], events: [], pipeline: { stage: 0, data: {} },
-    prevStage: 0, activeTab: 1, forceShow01: true,
-    ch3Fault: false, loopStatus: '待核查', exportFmt: 'html', greeted: false,
-    lastAlarmKey: '', todoChecked: {}
+    tasks: [],
+    events: [],
+    pipeline: { stage: 0, data: {} },
+    ch3Fault: false,
+    loopStatus: '待核查',
+    exportFmt: 'html',
+    greeted: false,
+    lastAlarmKey: ''
   };
-  let proofAudio = null;
+
+  let activeAudio = null;
+  let activePlayBtn = null;
+
+  // ==================== 顶栏实时时钟 ====================
+  function updateWallClock() {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    if ($('cpDate')) $('cpDate').textContent = `${yyyy}/${mm}/${dd}`;
+    if ($('cpTime')) $('cpTime').textContent = now.toLocaleTimeString('zh-CN', { hour12: false });
+  }
+  updateWallClock();
 
   function playAlarmBeep() {
     try {
@@ -20,44 +46,12 @@
         const osc = ctx.createOscillator(), g = ctx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(i === 0 ? 740 : 920, ctx.currentTime + offset);
-        g.gain.setValueAtTime(0.06, ctx.currentTime + offset);
+        g.gain.setValueAtTime(0.05, ctx.currentTime + offset);
         g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.16);
         osc.connect(g); g.connect(ctx.destination);
         osc.start(ctx.currentTime + offset); osc.stop(ctx.currentTime + offset + 0.17);
       });
     } catch {}
-  }
-
-  function syncChickAssistant(stage, d) {
-    const fab = $('ccChickFab'), bub = $('ccChickBubble'), card = $('ccChickAlarm');
-    if (!fab || !bub) return;
-    const cough = Number(d.cough || 0);
-    const zoneShort = (d.zone_code || 'C') + '区';
-    const isAlarm = stage >= 3 && cough >= 5;
-    fab.classList.toggle('alarming', isAlarm);
-    if (isAlarm) {
-      bub.textContent = `🚨 警报！${zoneShort}听到 ${cough} 声病鸡咳嗽！`;
-      const key = `${d.recording || d.file || ''}_${cough}`;
-      // 已经在 04 结果页时不再弹多余遮挡卡片，仅在其他步骤时弹出提醒
-      if (state.lastAlarmKey !== key) {
-        state.lastAlarmKey = key;
-        if ($('ccAlarmText')) {
-          $('ccAlarmText').innerHTML = `<b>${esc(d.shed || 'S03')}鸡舍 ${zoneShort}</b> 听到 <b>${cough} 声疑似病鸡咳嗽</b>，点此查看结果与省钱办法！`;
-        }
-        if (state.activeTab !== 4) card?.classList.remove('hidden');
-        playAlarmBeep();
-      }
-      if (state.activeTab === 4) card?.classList.add('hidden');
-    } else if (stage === 2) {
-      bub.textContent = `🎚️ 已切出 ${d.count || 0} 段，待分类~`;
-      card?.classList.add('hidden');
-    } else if (stage === 1) {
-      bub.textContent = `📡 已收到 ${zoneShort} 录音~`;
-      card?.classList.add('hidden');
-    } else {
-      bub.textContent = '叽~ 24h 替您听鸡舍!';
-      card?.classList.add('hidden');
-    }
   }
 
   async function api(path, options) {
@@ -67,156 +61,235 @@
     return body.data;
   }
 
-  // ==================== STEP 01：24小时全天候连续采集监控（随时间实时累计增长） ====================
+  // ==================== 四路实时收音（A区 / B区 / C区 / D区 · 带突发突起波形） ====================
   let wavePhase = 0;
   const mon = {
-    uptimeSec: 16 * 3600 + 42 * 60 + 10, // 已连续值守时长（秒），每秒 +1
-    dataMB: 20184.2,                      // 24h 累计音频数据量（MB），按 44.1kHz*2B*4ch ≈ 0.344 MB/s 实时累加
-    frames: 2652180,                      // 累计分析声学帧数，每秒 +44
     channels: [
-      { id: 'CH1', zone: 'A区', baseDb: -27.5, db: -27.5, peakDb: -6.2, pct: 26, segs: 342, coughs: 2, burstLeft: 0, burstAmp: 0, burstKind: 'norm', buf: [], tagBuf: [] },
-      { id: 'CH2', zone: 'B区', baseDb: -29.0, db: -29.0, peakDb: -7.4, pct: 22, segs: 389, coughs: 3, burstLeft: 0, burstAmp: 0, burstKind: 'norm', buf: [], tagBuf: [] },
-      { id: 'CH3', zone: 'C区', baseDb: -28.2, db: -28.2, peakDb: -3.8, pct: 25, segs: 461, coughs: 17, burstLeft: 18, burstAmp: 0.96, burstKind: 'cough', buf: [], tagBuf: [] },
-      { id: 'CH4', zone: 'D区', baseDb: -30.4, db: -30.4, peakDb: -9.1, pct: 19, segs: 236, coughs: 1, burstLeft: 0, burstAmp: 0, burstKind: 'norm', buf: [], tagBuf: [] }
+      { id: 'CH1', zone: 'A区', baseDb: -26.4, db: -26.4, burstLeft: 0, burstAmp: 0, burstKind: 'norm', buf: [], tagBuf: [] },
+      { id: 'CH2', zone: 'B区', baseDb: -28.1, db: -28.1, burstLeft: 0, burstAmp: 0, burstKind: 'norm', buf: [], tagBuf: [] },
+      { id: 'CH3', zone: 'C区', baseDb: -27.0, db: -27.0, burstLeft: 18, burstAmp: 0.94, burstKind: 'cough', buf: [], tagBuf: [] },
+      { id: 'CH4', zone: 'D区', baseDb: -29.6, db: -29.6, burstLeft: 0, burstAmp: 0, burstKind: 'norm', buf: [], tagBuf: [] }
     ],
-    // 过去 24 个小时段（最后一格为“当前小时”，随实时监测持续明显往上长！）
-    hourlySegs:   [32, 26, 22, 20, 24, 38, 54, 64, 58, 49, 45, 42, 40, 46, 52, 58, 63, 60, 70, 76, 82, 86, 90, 62],
-    hourlyCoughs: [0,  0,  1,  0,  1,  0,  1,  1,  0,  1,  0,  1,  0,  1,  1,  2,  1,  2,  2,  3,  2,  2,  3,  2],
-    lastEventText: '🚨 刚刚捕获：CH3 (C区) 强突起连咳脉冲 (-3.8 dB)'
+    // 近 17 天鸡群咳嗽频次走势（最后一点代表“今日实时”）
+    trend17Base: [210, 235, 290, 640, 495, 340, 265, 230, 198, 224, 260, 245, 215, 190, 228, 252, 240],
+    liveTodayExtra: 0,
+    liveEnvDb: 62
   };
 
-  // 初始化每路滚动波形缓冲区（180 个采样点：平时极低底噪，衬托突发高耸突起！）
+  // 初始化四路波形缓冲（120 采样点，平时平稳底噪 + 预置突起波峰）
   mon.channels.forEach((ch, idx) => {
-    for (let i = 0; i < 180; i++) {
-      // 预置一两个历史突起包，一打开页面就能看到明显的波峰对比
-      const preSpike = (idx === 2 && i > 110 && i < 134) ? Math.sin((i - 110) * 0.85) * 0.92 * Math.sin(((i - 110) / 24) * Math.PI)
-                     : (idx === 0 && i > 55 && i < 74) ? Math.sin((i - 55) * 0.9) * 0.78 * Math.sin(((i - 55) / 19) * Math.PI) : 0;
-      const idle = (Math.random() - 0.5) * 0.08 + Math.sin(i * 0.2 + idx) * 0.04;
-      const v = Math.max(-0.97, Math.min(0.97, idle + preSpike));
-      ch.buf.push(v);
-      ch.tagBuf.push(Math.abs(preSpike) > 0.22 ? (idx === 2 ? 2 : 1) : 0);
+    for (let i = 0; i < 120; i++) {
+      const pre = (idx === 2 && i > 72 && i < 92)
+        ? Math.sin((i - 72) * 0.95) * 0.92 * Math.sin(((i - 72) / 20) * Math.PI)
+        : (idx === 0 && i > 30 && i < 45)
+          ? Math.sin((i - 30) * 1.0) * 0.76 * Math.sin(((i - 30) / 15) * Math.PI)
+          : 0;
+      const idle = (Math.random() - 0.5) * 0.08 + Math.sin(i * 0.22 + idx) * 0.04;
+      ch.buf.push(Math.max(-0.96, Math.min(0.96, idle + pre)));
+      ch.tagBuf.push(Math.abs(pre) > 0.2 ? (idx === 2 ? 2 : 1) : 0);
     }
   });
 
-  function fmtUptime(sec) {
-    const h = Math.floor(sec / 3600);
-    const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
-    const s = String(sec % 60).padStart(2, '0');
-    return `${h}h ${m}m ${s}s`;
+  function buildChannelRows() {
+    const wrap = $('ccChRows');
+    if (!wrap || wrap.dataset.built) return;
+    wrap.dataset.built = '1';
+    wrap.innerHTML = mon.channels.map((c, idx) => `
+      <div class="ch-row" id="chRow${idx}">
+        <span class="ch-code">${c.id}</span>
+        <span class="ch-zone">${c.zone}</span>
+        <div class="ch-track">
+          <canvas class="ch-mini-cv" id="chMiniCv${idx}" width="320" height="26"></canvas>
+        </div>
+        <span class="ch-pill" id="chPill${idx}">在线 ${c.db.toFixed(0)}dB</span>
+      </div>
+    `).join('');
   }
+  buildChannelRows();
 
-  function renderStep1Channels() {
-    const grid = $('ccChGrid');
-    if (!grid) return;
-    if (!grid.dataset.built) {
-      grid.dataset.built = '1';
-      grid.innerHTML = mon.channels.map((c, idx) => `
-        <article class="ch-card" id="chCard${idx}">
-          <div class="ch-top">
-            <strong>${c.id} · ${c.zone}</strong>
-            <span class="badge ok" id="chBadge${idx}">● 24h 监看中</span>
-          </div>
-          <canvas class="ch-wave" id="chCanvas${idx}" width="480" height="96"></canvas>
-          <div class="ch-foot">
-            <span>实时电平</span>
-            <div class="meter-bar"><div class="meter-fill" id="chFill${idx}" style="width:${c.pct}%"></div></div>
-            <strong id="chDb${idx}">${c.db.toFixed(1)} dB</strong>
-          </div>
-          <div class="ch-stats-row">
-            <span>24h累计声段：<b id="chSegs${idx}">${c.segs} 段</b></span>
-            <span>今日峰值：<b id="chPeak${idx}">${c.peakDb.toFixed(1)} dB</b></span>
-            <span>疑似异常：<span class="ch-anom" id="chAnom${idx}">${c.coughs} 次</span></span>
-          </div>
-        </article>`).join('');
+  function syncChannelBadges() {
+    const onlineCount = state.ch3Fault ? 3 : 4;
+    if ($('kpiChOnline')) $('kpiChOnline').textContent = `${onlineCount}/4`;
+    if ($('kpiChSub')) $('kpiChSub').textContent = state.ch3Fault ? '⚠️ CH3 (C区) 信号中断待排查' : '四路麦克风实时在线情况';
+    if ($('chGlobalTag')) {
+      $('chGlobalTag').textContent = state.ch3Fault ? 'CH3 离线告警' : '实时收音中';
+      $('chGlobalTag').className = `status-tag ${state.ch3Fault ? 'danger' : 'online'}`;
     }
+    if ($('ch3FaultToggleBtn')) {
+      $('ch3FaultToggleBtn').textContent = state.ch3Fault ? '✓ 恢复CH3信号' : '⚠️ 模拟CH3故障';
+    }
+
     mon.channels.forEach((c, idx) => {
-      const isFault = idx === 2 && state.ch3Fault;
-      const isBursting = !isFault && c.burstLeft > 0;
-      const isCoughBurst = isBursting && c.burstKind === 'cough';
-      const card = $(`chCard${idx}`);
-      const badge = $(`chBadge${idx}`);
-      const fill = $(`chFill${idx}`);
-      const dbEl = $(`chDb${idx}`);
-      const segEl = $(`chSegs${idx}`);
-      const peakEl = $(`chPeak${idx}`);
-      const anomEl = $(`chAnom${idx}`);
-      if (card) {
-        card.classList.toggle('fault', isFault);
-        card.classList.toggle('spike', isBursting && !isCoughBurst);
-        card.classList.toggle('cough-spike', isCoughBurst);
+      const isOff = idx === 2 && state.ch3Fault;
+      const isSpike = !isOff && c.burstLeft > 0;
+      const row = $(`chRow${idx}`);
+      const pill = $(`chPill${idx}`);
+      if (row) {
+        row.classList.toggle('offline', isOff);
+        row.classList.toggle('spiking', isSpike);
       }
-      if (badge) {
-        badge.textContent = isFault
-          ? '⚠️ 无响应 · 累计暂停'
-          : isCoughBurst
-            ? '🚨 突发强脉冲 · 疑似咳嗽!'
-            : isBursting
-              ? '⚡ 突发声纹突起 +1'
-              : '● 平稳监听中';
-        badge.className = `badge ${isFault || isCoughBurst ? 'danger' : 'ok'}`;
+      if (pill) {
+        if (isOff) {
+          pill.textContent = '离线';
+          pill.className = 'ch-pill off';
+        } else if (isSpike) {
+          pill.textContent = c.burstKind === 'cough' ? `⚡ ${c.db.toFixed(0)}dB` : `脉冲 ${c.db.toFixed(0)}dB`;
+          pill.className = 'ch-pill hot';
+        } else {
+          pill.textContent = `在线 ${c.db.toFixed(0)}dB`;
+          pill.className = 'ch-pill';
+        }
       }
-      const dispDb = isFault ? -60.0 : c.db;
-      const dispPct = isFault ? 4 : c.pct;
-      if (fill) {
-        fill.style.width = `${dispPct.toFixed(0)}%`;
-        fill.classList.toggle('hot', !isFault && dispPct >= 72);
-      }
-      if (dbEl) dbEl.textContent = `${dispDb.toFixed(1)} dB`;
-      if (segEl) segEl.textContent = `${c.segs.toLocaleString()} 段`;
-      if (peakEl) peakEl.textContent = `${c.peakDb.toFixed(1)} dB`;
-      if (anomEl) anomEl.textContent = `${c.coughs} 次`;
     });
-    $('ch3FaultBanner')?.classList.toggle('hidden', !state.ch3Fault);
-    $('ch3FaultBtn')?.classList.toggle('hidden', state.ch3Fault);
-    $('ch3RecoverBtn')?.classList.toggle('hidden', !state.ch3Fault);
-    update24hKpiDom();
-    draw24hTrend();
   }
 
-  function update24hKpiDom() {
-    if ($('monWallClock')) $('monWallClock').textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false });
-    if ($('mkUptime')) $('mkUptime').textContent = fmtUptime(mon.uptimeSec);
-    if ($('mkDataVol')) $('mkDataVol').textContent = `${(mon.dataMB / 1024).toFixed(3)} GB`;
-    if ($('mkFrames')) $('mkFrames').textContent = `累计 ${mon.frames.toLocaleString()} 帧 (+44帧/秒)`;
-    const totalSegs = mon.channels.reduce((s, c) => s + c.segs, 0);
-    const totalCoughs = mon.channels.reduce((s, c) => s + c.coughs, 0);
-    if ($('mkTotalSegs')) $('mkTotalSegs').textContent = `${totalSegs.toLocaleString()} 段`;
-    if ($('mkLastSeg')) $('mkLastSeg').textContent = mon.lastEventText;
-    if ($('mkTotalCoughs')) $('mkTotalCoughs').textContent = `${totalCoughs} 次`;
-    if ($('mkCoughBreakdown')) {
-      $('mkCoughBreakdown').textContent = `A区 ${mon.channels[0].coughs} · B区 ${mon.channels[1].coughs} · C区 ${mon.channels[2].coughs} · D区 ${mon.channels[3].coughs}`;
+  // 每秒推进时钟、随机突起脉冲与环境声级微幅波动
+  let tickSec = 0;
+  setInterval(() => {
+    tickSec += 1;
+    updateWallClock();
+
+    let forcedIdx = -1;
+    if (tickSec % 2 === 0) {
+      const pool = state.ch3Fault ? [0, 1, 3] : [2, 0, 2, 1, 3];
+      forcedIdx = pool[(tickSec / 2) % pool.length];
     }
-  }
 
-  function draw24hTrend() {
-    const cv = $('cc24hCanvas');
+    mon.channels.forEach((c, idx) => {
+      if (idx === 2 && state.ch3Fault) {
+        c.burstLeft = 0;
+        return;
+      }
+      if (idx === forcedIdx || (c.burstLeft === 0 && Math.random() < 0.14)) {
+        const isCough = (idx === 2 && Math.random() < 0.62) || (idx !== 2 && Math.random() < 0.12);
+        c.burstLeft = isCough ? 24 : 18;
+        c.burstAmp = isCough ? (0.88 + Math.random() * 0.1) : (0.70 + Math.random() * 0.18);
+        c.burstKind = isCough ? 'cough' : 'norm';
+        c.db = isCough ? (-5.8 + Math.random() * 2.2) : (-11.0 + Math.random() * 3.0);
+        if (isCough) mon.liveTodayExtra += 1;
+      } else if (c.burstLeft <= 0) {
+        c.db = c.baseDb + (Math.random() - 0.5) * 1.8;
+      }
+    });
+
+    mon.liveEnvDb = 61 + Math.round(Math.random() * 3) + (mon.channels.some((c) => c.burstLeft > 0) ? 3 : 0);
+    if ($('envNoiseDb')) $('envNoiseDb').textContent = String(mon.liveEnvDb);
+
+    syncChannelBadges();
+    drawTrend17();
+  }, 1000);
+
+  // 四路迷你高反差波形动画
+  function animateMiniWaves() {
+    wavePhase += 0.30;
+    for (let idx = 0; idx < 4; idx++) {
+      const cv = $(`chMiniCv${idx}`);
+      if (!cv) continue;
+      const ch = mon.channels[idx];
+      const isOff = idx === 2 && state.ch3Fault;
+
+      ch.buf.shift();
+      ch.tagBuf.shift();
+      if (isOff) {
+        ch.buf.push(0);
+        ch.tagBuf.push(0);
+      } else if (ch.burstLeft > 0) {
+        const prog = 1 - (ch.burstLeft / 24);
+        const env = Math.sin(Math.min(1, Math.max(0.1, prog)) * Math.PI);
+        const wave = Math.sin(wavePhase * 3.6) * 0.65 + Math.cos(wavePhase * 6.1) * 0.35;
+        ch.buf.push(Math.max(-0.96, Math.min(0.96, wave * ch.burstAmp * (0.45 + 0.55 * env))));
+        ch.tagBuf.push(ch.burstKind === 'cough' ? 2 : 1);
+        ch.burstLeft -= 1;
+      } else {
+        ch.buf.push(Math.sin(wavePhase * (0.8 + idx * 0.16)) * 0.04 + (Math.random() - 0.5) * 0.07);
+        ch.tagBuf.push(0);
+      }
+
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height, mid = H / 2;
+      ctx.clearRect(0, 0, W, H);
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
+
+      if (isOff) continue;
+
+      const len = ch.buf.length;
+      for (let i = 0; i < len; i++) {
+        const tag = ch.tagBuf[i];
+        if (tag > 0) {
+          const x = (i / (len - 1)) * W;
+          const amp = Math.abs(ch.buf[i]) * (mid - 2);
+          ctx.fillStyle = tag === 2 ? 'rgba(249, 115, 22, 0.32)' : 'rgba(56, 189, 248, 0.25)';
+          ctx.fillRect(x - 1, mid - amp, 2.4, amp * 2);
+        }
+      }
+
+      ctx.beginPath();
+      for (let i = 0; i < len; i++) {
+        const x = (i / (len - 1)) * W;
+        const y = mid - ch.buf[i] * (mid - 2);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = idx === 2 ? '#38bdf8' : '#2dd4bf';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      for (let i = 1; i < len; i++) {
+        const tag = ch.tagBuf[i];
+        if (tag > 0) {
+          const x0 = ((i - 1) / (len - 1)) * W, y0 = mid - ch.buf[i - 1] * (mid - 2);
+          const x1 = (i / (len - 1)) * W, y1 = mid - ch.buf[i] * (mid - 2);
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+          ctx.strokeStyle = tag === 2 ? '#fb923c' : '#7dd3fc';
+          ctx.lineWidth = 2.1;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animateMiniWaves);
+  }
+  requestAnimationFrame(animateMiniWaves);
+
+  // ==================== 底部左：近 17 天往期健康趋势图 ====================
+  function drawTrend17() {
+    const cv = $('trend17Canvas');
     if (!cv) return;
     const ctx = cv.getContext('2d');
     const W = cv.width, H = cv.height;
     ctx.clearRect(0, 0, W, H);
 
-    const pad = { t: 18, r: 26, b: 26, l: 38 };
-    const plotW = W - pad.l - pad.r, plotH = H - pad.t - pad.b;
-    const n = mon.hourlySegs.length;
-    const maxSeg = Math.max(110, ...mon.hourlySegs);
-    const nowHour = new Date().getHours();
+    const d = state.pipeline.data || {};
+    const stageCough = Number(d.cough || 0);
+    const vals = mon.trend17Base.slice();
+    vals[vals.length - 1] = vals[vals.length - 1] + stageCough * 14 + mon.liveTodayExtra * 2;
 
-    ctx.strokeStyle = 'rgba(148,163,184,0.12)';
-    ctx.lineWidth = 1;
+    const maxV = Math.max(700, ...vals);
+    const pad = { t: 18, r: 20, b: 26, l: 38 };
+    const plotW = W - pad.l - pad.r, plotH = H - pad.t - pad.b;
+
     [0, 0.5, 1].forEach((f) => {
       const y = pad.t + plotH * (1 - f);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
+      ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
-      ctx.fillStyle = '#64748b'; ctx.font = '10.5px sans-serif'; ctx.textAlign = 'right';
-      ctx.fillText(String(Math.round(maxSeg * f)), pad.l - 6, y + 3);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '10.5px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(String(Math.round(maxV * f)), pad.l - 7, y + 3);
     });
 
-    const pts = mon.hourlySegs.map((v, i) => ({
-      x: pad.l + (i / (n - 1)) * plotW,
-      y: pad.t + plotH - (v / maxSeg) * plotH
+    const pts = vals.map((v, i) => ({
+      x: pad.l + (i / (vals.length - 1)) * plotW,
+      y: pad.t + plotH - (v / maxV) * plotH
     }));
+
     const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + plotH);
-    grad.addColorStop(0, 'rgba(56,189,248,0.36)');
-    grad.addColorStop(1, 'rgba(56,189,248,0.02)');
+    grad.addColorStop(0, 'rgba(250, 204, 21, 0.28)');
+    grad.addColorStop(0.65, 'rgba(45, 212, 191, 0.08)');
+    grad.addColorStop(1, 'rgba(45, 212, 191, 0.0)');
+
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pad.t + plotH);
     pts.forEach((p) => ctx.lineTo(p.x, p.y));
@@ -227,276 +300,80 @@
 
     ctx.beginPath();
     pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2.3;
     ctx.stroke();
 
-    const bw = Math.max(9, (plotW / n) * 0.38);
-    mon.hourlyCoughs.forEach((cVal, i) => {
-      const x = pts[i].x;
-      if (cVal > 0) {
-        const ch = Math.min(plotH * 0.85, cVal * 18);
-        ctx.fillStyle = i === n - 1 ? '#ef4444' : 'rgba(251,146,60,0.85)';
-        ctx.fillRect(x - bw / 2, pad.t + plotH - ch, bw, ch);
+    const now = new Date();
+    pts.forEach((p, i) => {
+      const isLast = i === pts.length - 1;
+      if (isLast || vals[i] >= 550) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, isLast ? 4.4 : 3.4, 0, Math.PI * 2);
+        ctx.fillStyle = isLast ? (stageCough >= 5 ? '#ef4444' : '#2dd4bf') : '#fbbf24';
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
       }
-      if (i % 3 === 0 || i === n - 1) {
-        const hr = (nowHour - (n - 1 - i) + 24) % 24;
-        ctx.fillStyle = i === n - 1 ? '#fde047' : '#94a3b8';
-        ctx.font = i === n - 1 ? 'bold 11px sans-serif' : '10.5px sans-serif';
+      if (i % 4 === 0 || isLast) {
+        const dt = new Date(now.getTime() - (vals.length - 1 - i) * 86400000);
+        const lbl = isLast ? '今日' : `${dt.getMonth() + 1}/${dt.getDate()}`;
+        ctx.fillStyle = isLast ? '#e2e8f0' : '#64748b';
+        ctx.font = isLast ? 'bold 10.5px sans-serif' : '10px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(i === n - 1 ? '⚡实时' : `${String(hr).padStart(2, '0')}:00`, x, H - 7);
+        ctx.fillText(lbl, p.x, H - 7);
       }
     });
+  }
 
-    const last = pts[pts.length - 1];
+  // ==================== 底部中：本次结果分布环形图 ====================
+  function drawDonut(normalCount, coughCount) {
+    const cv = $('distDonutCanvas');
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const cx = W / 2, cy = H / 2, r = 52, lw = 15;
+    const total = Math.max(1, normalCount + coughCount);
+    const coughFrac = coughCount / total;
+    const normFrac = 1 - coughFrac;
+    const start = -Math.PI / 2;
+
+    ctx.lineCap = 'round';
+    // 底环
     ctx.beginPath();
-    ctx.arc(last.x, last.y, 5, 0, Math.PI * 2);
-    ctx.fillStyle = '#fde047';
-    ctx.fill();
-    ctx.strokeStyle = '#ef4444';
-    ctx.lineWidth = 2;
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+    ctx.lineWidth = lw;
     ctx.stroke();
-  }
 
-  // 每秒推进 24h 监控计数，并确保每隔 1~2 秒就有一路通道爆发明显的“高耸突起”！
-  let tickCount = 0;
-  setInterval(() => {
-    tickCount += 1;
-    mon.uptimeSec += 1;
-    const activeChCount = state.ch3Fault ? 3 : 4;
-    mon.dataMB += 0.086 * activeChCount;
-    mon.frames += 11 * activeChCount;
-
-    // 轮流或高概率触发夸张突起，保证评委肉眼随时看到波形猛烈冲顶
-    let forcedIdx = -1;
-    if (tickCount % 2 === 0) {
-      const candidates = state.ch3Fault ? [0, 1, 3] : [2, 0, 2, 1, 2, 3];
-      forcedIdx = candidates[(tickCount / 2) % candidates.length];
+    // 呼吸正常弧（翠绿）
+    if (normFrac > 0) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, start, start + Math.PI * 2 * normFrac);
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = lw;
+      ctx.stroke();
     }
 
-    let bumpedSeg = false;
-    let bumpedCough = false;
-    mon.channels.forEach((c, idx) => {
-      if (idx === 2 && state.ch3Fault) {
-        c.burstLeft = 0;
-        return;
-      }
-      const trigger = (idx === forcedIdx) || (c.burstLeft === 0 && Math.random() < 0.16);
-      if (trigger) {
-        const isCough = (idx === 2 && Math.random() < 0.65) || (idx !== 2 && Math.random() < 0.12);
-        c.burstLeft = isCough ? 28 : 22; // 持续约 0.45 秒的宽幅多峰突起包，视觉极其明显！
-        c.burstAmp = isCough ? (0.88 + Math.random() * 0.1) : (0.72 + Math.random() * 0.18);
-        c.burstKind = isCough ? 'cough' : 'norm';
-        c.segs += 1;
-        mon.hourlySegs[mon.hourlySegs.length - 1] += 2;
-        bumpedSeg = true;
-
-        const spikeDb = isCough ? (-5.5 + Math.random() * 2.4) : (-10.5 + Math.random() * 3.5);
-        c.db = spikeDb;
-        c.pct = isCough ? (88 + Math.random() * 9) : (74 + Math.random() * 12);
-        if (spikeDb > c.peakDb) c.peakDb = spikeDb;
-
-        if (isCough) {
-          c.coughs += 1;
-          mon.hourlyCoughs[mon.hourlyCoughs.length - 1] += 1;
-          bumpedCough = true;
-          mon.lastEventText = `🚨 ${new Date().toLocaleTimeString('zh-CN', { hour12: false })} 强突起：${c.id} (${c.zone.slice(0, 2)}) 疑似连咳 (${spikeDb.toFixed(1)} dB)`;
-        } else {
-          mon.lastEventText = `⚡ ${new Date().toLocaleTimeString('zh-CN', { hour12: false })} 突起：${c.id} (${c.zone.slice(0, 2)}) 捕获声段 #${c.segs} (${spikeDb.toFixed(1)} dB)`;
-        }
-      } else if (c.burstLeft <= 0) {
-        // 平时保持很低的底噪电平（20%~30%），和突起时的 90%+ 形成强烈反差！
-        c.db = c.baseDb + (Math.random() - 0.5) * 1.8;
-        c.pct = Math.max(16, Math.min(34, ((c.db + 45) / 36) * 100));
-      }
-    });
-
-    if (!$('secStage1')?.classList.contains('hidden')) {
-      renderStep1Channels();
-      if (bumpedSeg) {
-        const segCard = $('mkTotalSegs')?.closest('.mk-card');
-        if (segCard) { segCard.classList.add('bump'); setTimeout(() => segCard.classList.remove('bump'), 420); }
-      }
-      if (bumpedCough) {
-        const cCard = $('mkTotalCoughs')?.closest('.mk-card');
-        if (cCard) { cCard.classList.add('bump'); setTimeout(() => cCard.classList.remove('bump'), 520); }
-      }
+    // 疑似咳嗽弧（珊瑚红）
+    if (coughFrac > 0) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, start + Math.PI * 2 * normFrac, start + Math.PI * 2);
+      ctx.strokeStyle = '#f87171';
+      ctx.lineWidth = lw;
+      ctx.stroke();
     }
-  }, 1000);
 
-  function animateChWaves() {
-    wavePhase += 0.28;
-    if (!$('secStage1')?.classList.contains('hidden')) {
-      for (let idx = 0; idx < 4; idx++) {
-        const cv = $(`chCanvas${idx}`);
-        if (!cv) continue;
-        const ch = mon.channels[idx];
-        const isFlat = idx === 2 && state.ch3Fault;
-
-        ch.buf.shift();
-        ch.tagBuf.shift();
-        if (isFlat) {
-          ch.buf.push((Math.random() - 0.5) * 0.015);
-          ch.tagBuf.push(0);
-        } else if (ch.burstLeft > 0) {
-          // 生成夸张、尖锐的三连峰声学脉冲包（几乎顶满上下边框，一眼可见！）
-          const prog = 1 - (ch.burstLeft / 28);
-          const env = Math.sin(Math.min(1, Math.max(0.08, prog)) * Math.PI);
-          const multiPeak = (Math.sin(wavePhase * 3.4) * 0.65 + Math.cos(wavePhase * 5.9) * 0.35);
-          const val = multiPeak * ch.burstAmp * (0.45 + 0.55 * env);
-          ch.buf.push(Math.max(-0.97, Math.min(0.97, val)));
-          ch.tagBuf.push(ch.burstKind === 'cough' ? 2 : 1);
-          ch.burstLeft -= 1;
-        } else {
-          // 平时极平缓微弱底噪（±0.06），与高耸突起形成 15 倍视觉反差！
-          const idle = Math.sin(wavePhase * (0.8 + idx * 0.15)) * 0.035 + (Math.random() - 0.5) * 0.065;
-          ch.buf.push(idle);
-          ch.tagBuf.push(0);
-        }
-
-        const ctx = cv.getContext('2d');
-        const W = cv.width, H = cv.height, mid = H / 2;
-        ctx.clearRect(0, 0, W, H);
-
-        // 中心基准虚线 + 阈值警戒线
-        ctx.strokeStyle = 'rgba(148,163,184,0.14)';
-        ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
-        ctx.save();
-        ctx.strokeStyle = 'rgba(248,113,113,0.22)';
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.moveTo(0, H * 0.16); ctx.lineTo(W, H * 0.16);
-        ctx.moveTo(0, H * 0.84); ctx.lineTo(W, H * 0.84);
-        ctx.stroke();
-        ctx.restore();
-
-        const len = ch.buf.length;
-        const baseColor = isFlat ? '#f87171' : (idx === 2 ? '#38bdf8' : '#34d399');
-
-        // 先画突起区域的发光竖向能量柱，让“突起”在远处投屏也超级醒目！
-        let peakX = -1, peakY = mid, peakTag = 0;
-        for (let i = 0; i < len; i++) {
-          const tag = ch.tagBuf[i];
-          if (tag > 0) {
-            const x = (i / (len - 1)) * W;
-            const ampPx = Math.abs(ch.buf[i]) * (mid - 4);
-            ctx.fillStyle = tag === 2 ? 'rgba(249, 115, 22, 0.28)' : 'rgba(56, 189, 248, 0.22)';
-            ctx.fillRect(x - 1.5, mid - ampPx, 3, ampPx * 2);
-            if (mid - ampPx < peakY) { peakY = mid - ampPx; peakX = x; peakTag = tag; }
-          }
-        }
-
-        // 画主波形折线
-        ctx.lineWidth = isFlat ? 1.8 : 2.1;
-        ctx.strokeStyle = baseColor;
-        ctx.beginPath();
-        for (let i = 0; i < len; i++) {
-          const x = (i / (len - 1)) * W;
-          const y = mid - ch.buf[i] * (mid - 4);
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-
-        // 单独用亮橙红/亮青色重描高耸突起段，并在最高峰画醒目标记点！
-        for (let i = 1; i < len; i++) {
-          const tag = ch.tagBuf[i];
-          if (tag > 0) {
-            const x0 = ((i - 1) / (len - 1)) * W, y0 = mid - ch.buf[i - 1] * (mid - 4);
-            const x1 = (i / (len - 1)) * W, y1 = mid - ch.buf[i] * (mid - 4);
-            ctx.beginPath();
-            ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
-            ctx.strokeStyle = tag === 2 ? '#fb923c' : '#7dd3fc';
-            ctx.lineWidth = 2.6;
-            ctx.stroke();
-          }
-        }
-        if (peakX > 20 && peakX < W - 20) {
-          ctx.beginPath();
-          ctx.arc(peakX, Math.max(8, peakY), 3.8, 0, Math.PI * 2);
-          ctx.fillStyle = peakTag === 2 ? '#ef4444' : '#38bdf8';
-          ctx.fill();
-          ctx.strokeStyle = '#fff';
-          ctx.lineWidth = 1.2;
-          ctx.stroke();
-        }
-      }
+    const normalPct = Math.round(normFrac * 100);
+    if ($('donutCenterNum')) {
+      $('donutCenterNum').textContent = coughCount > 0 ? `${coughCount}/${normalCount + coughCount}` : `${normalPct}%`;
     }
-    requestAnimationFrame(animateChWaves);
-  }
-  requestAnimationFrame(animateChWaves);
-
-  // ==================== STEP 03：调优前后四维分组柱状对比图 & 分布图 ====================
-  function drawCompareChart(d) {
-    const c = $('ccCompareCanvas');
-    if (!c) return;
-    const ctx = c.getContext('2d');
-    const W = c.width, H = c.height;
-    ctx.clearRect(0, 0, W, H);
-
-    const calDone = Boolean(d.calib_done);
-    const total = Number(d.total || 49);
-    const realCough = Number(d.cough || 0);
-    const baseCough = Number(d.baseline_cough || (realCough + 8));
-    const extraFp = Math.max(0, baseCough - realCough);
-    const avgB = Number(d.avg_conf_before || 68.4);
-    const avgA = Number(d.avg_conf_after || 86.2);
-
-    const groups = [
-      { label: '疑似咳嗽(段)', before: baseCough, after: calDone ? realCough : 0 },
-      { label: '余噪误报(段)', before: extraFp, after: calDone ? 0 : 0 },
-      { label: '非咳嗽过滤', before: Math.max(0, total - baseCough), after: calDone ? Math.max(0, total - realCough) : 0 },
-      { label: '平均置信度%', before: Math.round(avgB), after: calDone ? Math.round(avgA) : 0 }
-    ];
-    const maxV = Math.max(100, ...groups.map(g => Math.max(g.before, g.after)));
-    const pad = { t: 28, r: 14, b: 30, l: 18 };
-    const plotH = H - pad.t - pad.b;
-    const step = (W - pad.l - pad.r) / groups.length;
-
-    groups.forEach((g, i) => {
-      const gx = pad.l + i * step + step / 2, bw = 24;
-      const bh1 = (g.before / maxV) * plotH, y1 = pad.t + plotH - bh1;
-      ctx.fillStyle = '#ef4444'; ctx.fillRect(gx - bw - 3, y1, bw, bh1);
-      ctx.fillStyle = '#fecaca'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(String(g.before), gx - bw / 2 - 3, y1 - 5);
-
-      if (calDone) {
-        const bh2 = (g.after / maxV) * plotH, y2 = pad.t + plotH - bh2;
-        ctx.fillStyle = '#10b981'; ctx.fillRect(gx + 3, y2, bw, Math.max(2, bh2));
-        ctx.fillStyle = '#6ee7b7'; ctx.fillText(String(g.after), gx + bw / 2 + 3, y2 - 5);
-      } else {
-        ctx.fillStyle = 'rgba(148,163,184,0.3)'; ctx.fillRect(gx + 3, pad.t + plotH - 4, bw, 4);
-        ctx.fillStyle = '#94a3b8'; ctx.font = '11px sans-serif'; ctx.fillText('待调优', gx + bw / 2 + 3, pad.t + plotH - 9);
-      }
-      ctx.fillStyle = '#cbd5e1'; ctx.font = '11.5px sans-serif'; ctx.fillText(g.label, gx, H - 8);
-    });
-  }
-
-  function drawBarChart(d) {
-    const c = $('ccBarCanvas');
-    if (!c) return;
-    const ctx = c.getContext('2d');
-    const W = c.width, H = c.height;
-    ctx.clearRect(0, 0, W, H);
-    const total = Number(d.total || d.count || 0), cough = Number(d.cough || 0), nonCough = Number(d.non_cough || Math.max(0, total - cough)), thresh = 5;
-    const items = [
-      { label: '候选总切片', val: total, c1: '#38bdf8', c2: '#0284c7' },
-      { label: '疑似咳嗽', val: cough, c1: cough >= thresh ? '#f87171' : '#fbbf24', c2: cough >= thresh ? '#dc2626' : '#d97706' },
-      { label: '非咳嗽', val: nonCough, c1: '#34d399', c2: '#059669' },
-      { label: '预警红线', val: thresh, c1: '#fb7185', c2: '#be123c' }
-    ];
-    const maxV = Math.max(10, ...items.map(i => i.val));
-    const pad = { t: 28, r: 20, b: 30, l: 24 }, plotH = H - pad.t - pad.b, step = (W - pad.l - pad.r) / items.length;
-    items.forEach((it, i) => {
-      const bw = 48, x = pad.l + i * step + (step - bw) / 2, bh = (it.val / maxV) * plotH, y = pad.t + plotH - bh;
-      const g = ctx.createLinearGradient(0, y, 0, pad.t + plotH);
-      g.addColorStop(0, it.c1); g.addColorStop(1, it.c2);
-      ctx.fillStyle = g; ctx.fillRect(x, y, bw, bh);
-      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(String(it.val), x + bw / 2, y - 6);
-      ctx.fillStyle = '#a7f3d0'; ctx.font = '11.5px sans-serif';
-      ctx.fillText(it.label, x + bw / 2, H - 9);
-    });
+    if ($('donutCenterLbl')) {
+      $('donutCenterLbl').textContent = coughCount > 0 ? '异常占比' : '平稳率';
+    }
   }
 
   // ==================== 智能体问答 ====================
@@ -512,213 +389,266 @@
 
   function answerAI(q) {
     const d = state.pipeline.data || {};
-    const zone = (d.zone_code ? `${d.zone_code}区` : (d.zone || 'C区').split('·')[0].trim()), humi = d.humi || '64', cough = Number(d.cough || 0);
+    const zone = d.zone_code ? `${d.zone_code}区` : ((d.zone || 'C区').split('·')[0].trim());
+    const humi = d.humi || '64';
+    const cough = Number(d.cough || 0);
     appendChat('user', esc(q));
     setTimeout(() => {
       if (/先检查|先查|增多|什么情况/.test(q)) {
-        appendChat('bot', `<strong>🔍 针对 ${esc(zone)} 咳嗽增多，建议按以下 3 步先查：</strong><ul>
-          <li><b>① 查环境与通风：</b>核查当前湿度（${esc(humi)}%）是否偏高、末端垫料是否潮湿板结、导流板有无冷风直吹。</li>
-          <li><b>② 查鸡群状态：</b>观察水线附近有无缩颈、甩鼻、张口喘息个体，优先隔离异常鸡。</li>
-          <li><b>③ 回听原声核验：</b>由 1 号回听 03 步标记的 ${cough} 条疑似咳嗽片段，排除设备杂音；若持续异常，交由执业兽医诊断决定是否用药。</li>
+        appendChat('bot', `<strong>🔍 针对 ${esc(zone)} 现场核查建议：</strong><ul>
+          <li><b>① 查湿度与通风：</b>核查当前相对湿度（${esc(humi)}%）、水线下方垫料是否潮湿，防止冷风直吹。</li>
+          <li><b>② 查鸡群个体：</b>重点观察 ${esc(zone)} 有无缩脖、张口喘息病鸡，优先挑出关进隔离栏。</li>
+          <li><b>③ 核听留存原声：</b>点击左侧留意片段直接回听核验；持续异常请交由执业兽医现场诊断。</li>
         </ul>`);
       } else if (/便宜|省钱|成本|太贵/.test(q)) {
-        appendChat('bot', `<strong>💰 低成本替代方案（比传统全群用药省 70%）：</strong><ul>
-          <li><b>物理止损（¥0.03–0.05/只）：</b>隔离 ${esc(zone)} 少数咳嗽个体 + 清湿垫料降湿至 55% + 维 C 电解多维。</li>
-          <li><b>分区局部干预：</b>依托四区热力定位只针对 ${esc(zone)} 定点管理，避免整舍盲目投药浪费（具体用药遵兽医指导）。</li>
+        appendChat('bot', `<strong>💰 低成本处置方案（省约 70% 盲目药费）：</strong><ul>
+          <li><b>物理隔离 + 降湿（¥0.03–0.05/只）：</b>隔离 ${esc(zone)} 少数咳嗽病鸡 + 清理潮湿垫料把湿度降到 55% + 饮水补充维 C。</li>
+          <li><b>只管异常区：</b>其余分区声纹平稳，切勿整栋全群盲目投药（具体用药遵执业兽医决定）。</li>
         </ul>`);
       } else if (/睡觉|天亮|半夜|撑到/.test(q)) {
-        appendChat('bot', `<strong>🌙 夜间值守建议：</strong>当前属早期预警窗口，可先远程微调 ${esc(zone)} 末端通风降湿，明早 6:00 进舍隔离，避免半夜惊群引发应激；后半夜若咳嗽翻倍系统会再次强提醒！`);
+        appendChat('bot', `<strong>🌙 夜间值守建议：</strong>当前属于声纹早期预警窗口，可先开启微通风降湿，明早 6:00 进舍隔离，避免半夜开强光惊群引发应激；若后半夜咳嗽翻倍，系统会再次向手机发强提醒！`);
       } else {
-        appendChat('bot', `已同步 <b>${esc(d.shed || 'S03')} ${esc(zone)}</b> 实测数据（疑似咳嗽 <b>${cough} 次</b>，湿度 ${esc(humi)}%）。推荐点击上方「该区咳嗽增多，先查什么？」或「有没有更便宜的方法？」。`);
+        appendChat('bot', `已同步 <b>${esc(d.shed || 'S03')} ${esc(zone)}</b> 最新数据（疑似咳嗽 <b>${cough} 段</b>，湿度 ${esc(humi)}%）。您可以点上方快捷问题继续追问。`);
       }
-    }, 160);
+    }, 150);
   }
 
-  // ==================== 主渲染 ====================
+  function playClipUrl(url, btn, defaultLabel) {
+    if (!url) return;
+    if (activeAudio && !activeAudio.paused && activePlayBtn === btn) {
+      activeAudio.pause();
+      btn.classList.remove('playing');
+      btn.textContent = defaultLabel;
+      return;
+    }
+    if (activeAudio && !activeAudio.paused) {
+      activeAudio.pause();
+      if (activePlayBtn) {
+        activePlayBtn.classList.remove('playing');
+        activePlayBtn.textContent = activePlayBtn.dataset.defaultLbl || '▶ 试听';
+      }
+    }
+    activeAudio = new Audio(url);
+    activePlayBtn = btn;
+    btn.dataset.defaultLbl = defaultLabel;
+    btn.classList.add('playing');
+    btn.textContent = '⏹ 播放中';
+    activeAudio.onended = () => {
+      btn.classList.remove('playing');
+      btn.textContent = defaultLabel;
+    };
+    activeAudio.play().catch(() => {
+      btn.classList.remove('playing');
+      btn.textContent = defaultLabel;
+    });
+  }
+
+  // ==================== 一屏总览主渲染 ====================
   function render() {
     const stage = Number(state.pipeline.stage || 0);
     const d = state.pipeline.data || {};
-    const isEmpty = stage === 0 && !state.forceShow01;
 
-    // 新步骤完成时自动切到对应步（第3步完成后稳稳留在 03 展示对比实验，不跳第4步！）
-    if (stage > state.prevStage) {
-      state.activeTab = stage;
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    // 顶栏场舍信息
+    const shedCode = d.shed || 'S03';
+    if ($('cpShedLabel')) $('cpShedLabel').textContent = SHED_LABELS[shedCode] || `${shedCode} 肉鸡舍 · 32日龄`;
+
+    // 核心统计口径：未导入新批次时默认展示最近一次平稳巡检（18段 / 0咳嗽 / 8.0s），导入后随 1->2->3 实时动态刷新！
+    const hasRun = stage >= 1;
+    const totalSegs = stage >= 3 ? Number(d.total ?? d.count ?? 0)
+                    : stage === 2 ? Number(d.count ?? 0)
+                    : stage === 1 ? 0
+                    : 18;
+    const coughSegs = stage >= 3 ? Number(d.cough ?? 0) : 0;
+    const normalSegs = stage >= 3 ? Number(d.non_cough ?? Math.max(0, totalSegs - coughSegs))
+                     : stage === 0 ? 18
+                     : Math.max(0, totalSegs - coughSegs);
+    const durationVal = hasRun && d.duration ? `${Number(d.duration).toFixed(1)}s` : '8.0s';
+
+    const zoneCode = d.zone_code || ((d.zone || 'C').trim().charAt(0).toUpperCase()) || 'C';
+    const zoneShort = `${zoneCode}区`;
+    const tempVal = d.temp || '23.4';
+    const humiVal = d.humi || '64';
+    const humiNum = Number(humiVal);
+
+    // 1. 顶部 5 张 KPI 卡
+    if ($('kpiTotalSegs')) $('kpiTotalSegs').textContent = stage === 1 ? '采集中' : String(totalSegs);
+    if ($('kpiTotalSub')) {
+      $('kpiTotalSub').textContent = hasRun && (d.file || d.recording)
+        ? `音源：${d.file || d.recording}（${zoneShort}）`
+        : '录音中识别出的声音片段总数';
     }
-    state.prevStage = stage;
+    if ($('kpiCoughSegs')) $('kpiCoughSegs').textContent = stage >= 3 ? String(coughSegs) : (hasRun ? '待识别' : '0');
+    $('kpiCoughCard')?.classList.toggle('alert-glow', coughSegs >= 5);
+    if ($('kpiNormalSegs')) $('kpiNormalSegs').textContent = stage >= 3 || stage === 0 ? String(normalSegs) : '--';
+    if ($('kpiDuration')) $('kpiDuration').textContent = durationVal;
+    if ($('kpiDurationSub')) $('kpiDurationSub').textContent = hasRun ? `${shedCode} ${zoneShort} 实测样本时长` : '本次现场录音时长';
+    syncChannelBadges();
 
-    $('cc-blank').classList.toggle('hidden', !isEmpty);
-    $('cc-active').classList.toggle('hidden', isEmpty);
-    syncChickAssistant(stage, d);
+    // 2. 环境与健康分
+    if ($('envTemp')) $('envTemp').textContent = String(tempVal);
+    if ($('envHumi')) $('envHumi').textContent = String(humiVal);
+    if ($('envHumiUnit')) $('envHumiUnit').textContent = humiNum >= 62 ? '% · 偏潮' : '%';
+    $('envHumiBox')?.classList.toggle('warn', humiNum >= 62);
 
-    const cough = Number(d.cough || 0);
-    const tab = state.activeTab;
-    $('rp1').className = `rp ${stage >= 1 ? 'done' : state.forceShow01 ? 'active' : ''} ${!isEmpty && tab === 1 ? 'viewing' : ''}`;
-    $('rp2').className = `rp ${stage >= 2 ? 'done' : stage === 1 ? 'active' : ''} ${!isEmpty && tab === 2 ? 'viewing' : ''}`;
-    $('rp3').className = `rp ${stage >= 3 ? 'done' : stage === 2 ? 'active' : ''} ${!isEmpty && tab === 3 ? 'viewing' : ''}`;
-    $('rp4').className = `rp ${stage >= 3 ? (cough >= 5 ? 'alert' : 'done') : ''} ${!isEmpty && tab === 4 ? 'viewing' : ''}`;
-
-    if (isEmpty) return;
-
-    const unlocked = (tab === 1) || (tab === 2 && stage >= 2) || ((tab === 3 || tab === 4) && stage >= 3);
-    $('secStepLocked').classList.toggle('hidden', unlocked);
-    if (!unlocked) {
-      const names = { 2: '02 降噪与切片', 3: '03 分类与对比', 4: '04 分区预警与问答' };
-      $('lockedTitle').textContent = `${names[tab]} · 等待前序岗位交接`;
-      $('lockedDesc').textContent = `当前实时进度 ${stage}/3，请在左侧操作台完成前序步骤后自动同步解锁。`;
-    }
-
-    $('secStage1').classList.toggle('hidden', !(unlocked && tab === 1));
-    $('secStage2').classList.toggle('hidden', !(unlocked && tab === 2));
-    $('secStage3').classList.toggle('hidden', !(unlocked && tab === 3));
-    $('secStage4').classList.toggle('hidden', !(unlocked && tab === 4));
-
-    // TAB 01 渲染
-    if (tab === 1) {
-      renderStep1Channels();
-      $('ccStep1Slim').innerHTML = stage >= 1
-        ? `<span>✅ <strong>1号正式采音已归档：</strong>${esc(d.file || d.recording)}（${d.duration || '--'}s · 44.1kHz 单声道 · ${esc(d.shed || 'S03')} ${esc((d.zone_code ? `${d.zone_code}区` : (d.zone || 'C区').split('·')[0].trim()))} · ${esc(d.temp || '23.4')}℃ / ${esc(d.humi || '64')}%）</span><span>已实时送至 2 号降噪</span>`
-        : `<span>🎙️ 四路通道实时监听中（A–D区）· 确认四路信号正常后，请在左侧操作台导入正式录音。</span><span>等待 1 号启动正式采集</span>`;
-    }
-
-    // TAB 02 渲染
-    if (stage >= 2) {
-      $('ccS2CountBadge').textContent = `实测切出 ${d.count ?? 0} 段`;
-      if (d.compare) $('ccCompareImg').src = d.compare;
-      if (d.endpoints) $('ccEndpointsImg').src = d.endpoints;
-      $('ccS2Links').innerHTML = `${d.segments ? `<a class="button sm" href="${esc(d.segments)}" download>⬇ segments.csv</a>` : ''}${d.package ? `<a class="button primary sm" href="${esc(d.package)}" download>📦 2号交接 ZIP</a>` : ''}`;
-      if (Array.isArray(d.stages) && d.stages.length >= 2) {
-        const rawUrl = d.stages[0], cleanUrl = d.stages[d.stages.length - 1];
-        $('ccStagesAudio').innerHTML = `
-          <div class="lc-box"><strong>🔊 00 原始含噪录音（含风机强低频底噪）</strong><audio controls preload="none" src="${esc(rawUrl)}"></audio></div>
-          <div class="lc-box clean"><strong>✨ 04 四阶段降噪输出（带通→带阻→维纳→谱减）</strong><audio controls preload="none" src="${esc(cleanUrl)}"></audio></div>`;
-      }
+    const hScore = Math.max(52, Math.min(98, 96 - coughSegs * 3 - (humiNum >= 62 ? 2 : 0)));
+    if ($('envHealthTag')) {
+      $('envHealthTag').textContent = `健康分 ${hScore}`;
+      $('envHealthTag').className = `status-tag ${coughSegs >= 5 ? 'danger' : 'online'}`;
     }
 
-    // TAB 03 & TAB 04 渲染
-    if (stage >= 3) {
-      const calDone = Boolean(d.calib_done);
-      const total = Number(d.total || 0), realCough = cough;
-      const baseCough = Number(d.baseline_cough || (realCough + 8));
-      const extraFp = Math.max(0, baseCough - realCough);
-      const baseThresh = Number(d.baseline_thresh || 0.48), calThresh = Number(d.calib_thresh || 0.62);
-      const avgB = Number(d.avg_conf_before || 68.4), avgA = Number(d.avg_conf_after || 86.2);
-      const dropPct = baseCough > 0 ? Math.round(((baseCough - realCough) / baseCough) * 100) : 0;
+    // 3. 总体结论横幅
+    const banner = $('verdictBanner');
+    const isAlert = stage >= 3 && coughSegs >= 5;
+    const isWarn = (stage >= 3 && coughSegs > 0 && coughSegs < 5) || (stage >= 1 && stage < 3);
+    banner?.classList.toggle('is-alert', isAlert);
+    banner?.classList.toggle('is-warn', isWarn && !isAlert);
 
-      $('ccCompareHero').classList.toggle('verified', calDone);
-      $('ccCmpStatusBadge').textContent = calDone ? `✅ 误报直降 -${dropPct}%` : '⚠️ 初版误报偏高';
-      $('ccCmpStatusBadge').className = `badge ${calDone ? 'ok' : 'danger'}`;
-      $('ccBaseNum').textContent = `${baseCough} 段咳嗽`;
-      $('ccBaseSub').textContent = `含 ${extraFp} 段余噪误报 · 置信度 ${avgB.toFixed(1)}%`;
-      $('ccAfterBox').classList.toggle('pending', !calDone);
-      if (calDone) {
-        $('ccAfterNum').textContent = `${realCough} 段真实咳嗽`;
-        $('ccAfterSub').textContent = `误报 -${dropPct}% · 置信度 ${avgA.toFixed(1)}%`;
-      } else {
-        $('ccAfterNum').textContent = '待现场调优';
-        $('ccAfterSub').textContent = '请在左侧点一键调优重跑';
-      }
-      if (d.csv) { $('ccCsvLink').href = d.csv; $('ccCsvLink').classList.remove('hidden'); }
-      drawCompareChart(d);
+    if (isAlert) {
+      $('verdictTitle').textContent = `${zoneShort}发现疑似病鸡 · 本次检出 ${coughSegs} 段疑似咳嗽异常`;
+      $('verdictDesc').textContent = `${SHED_LABELS[shedCode] || shedCode} ${zoneShort}咳嗽频次达到预警阈值（当前湿度 ${humiVal}%），请优先前往现场核查并隔离异常鸡只！`;
+    } else if (stage >= 3 && coughSegs > 0) {
+      $('verdictTitle').textContent = `${zoneShort}检出 ${coughSegs} 段零星咳嗽 · 建议巡舍留意`;
+      $('verdictDesc').textContent = `尚未达到高风险阈值，建议巡检时顺带观察 ${zoneShort} 水线旁鸡群呼吸状态与垫料干湿度。`;
+    } else if (stage === 2) {
+      $('verdictTitle').textContent = `已完成四阶段降噪与端点切片（共 ${totalSegs} 段）`;
+      $('verdictDesc').textContent = `正在等待随机森林声纹分类结果同步，四路麦克风保持实时在线监听。`;
+    } else if (stage === 1) {
+      $('verdictTitle').textContent = `已接入 ${d.file || d.recording || '现场音频'}（${durationVal}）· 正在实时处理`;
+      $('verdictDesc').textContent = `采音通道与环境参数已同步至大屏，等待降噪切片与咳嗽识别输出。`;
+    } else {
+      $('verdictTitle').textContent = '本次监测未发现明显咳嗽异常';
+      $('verdictDesc').textContent = '本次采音片段呼吸声音整体平稳，可按日常节奏继续巡舍观察。';
+    }
 
-      const list = Array.isArray(d.cough_events) ? d.cough_events : [];
-      $('ccCoughCountBadge').textContent = `${list.length} 条`;
-      $('ccCoughQueue').innerHTML = list.length ? list.map((ev) => `
-        <div class="cq-item">
-          <div class="cq-top">
-            <strong>${ev.confidence < 0.78 ? '⚠️ ' : '🚨 '}${esc(ev.event_id)}（${Number(ev.start_s).toFixed(2)}–${Number(ev.end_s).toFixed(2)}s）</strong>
-            <span class="badge danger">${(Number(ev.confidence) * 100).toFixed(1)}%</span>
+    const coughList = stage >= 3 && Array.isArray(d.cough_events) ? d.cough_events : [];
+    $('ccPlayTopCoughBtn')?.classList.toggle('hidden', coughList.length === 0);
+    $('ccAdvanceLoopBtn')?.classList.toggle('hidden', !isAlert);
+    $('open-algo-detail')?.classList.toggle('hidden', stage < 2);
+
+    // 4. 本次需要留意的片段
+    if ($('coughCountPill')) $('coughCountPill').textContent = `${coughList.length} 条`;
+    if (d.csv && stage >= 3) {
+      $('ccCsvLink').href = d.csv;
+      $('ccCsvLink').classList.remove('hidden');
+    } else {
+      $('ccCsvLink')?.classList.add('hidden');
+    }
+
+    if (coughList.length > 0) {
+      $('attentionBody').innerHTML = `<div class="cough-list-grid">${coughList.map((ev) => {
+        const confPct = (Number(ev.confidence || 0) * 100).toFixed(1);
+        const s0 = Number(ev.start_s || 0).toFixed(2);
+        const s1 = Number(ev.end_s || 0).toFixed(2);
+        return `
+          <div class="cl-item">
+            <div class="cl-meta">
+              <strong>🚨 ${esc(ev.event_id)} · ${zoneShort}</strong>
+              <small>时段 ${s0}s–${s1}s · 置信度 ${confPct}%</small>
+            </div>
+            <button type="button" class="cl-play" data-audio="${esc(ev.audio)}">▶ 试听</button>
+          </div>`;
+      }).join('')}</div>`;
+    } else if (stage === 1 || stage === 2) {
+      $('attentionBody').innerHTML = `
+        <div class="empty-well">
+          <span class="ew-ico">⏳</span>
+          <div>
+            <strong>正在分析本轮采音片段（已切出 ${totalSegs} 段）</strong>
+            <p>声纹分类完成后，所有疑似咳嗽时间点与原声试听将自动呈现在此处。</p>
           </div>
-          <audio controls preload="none" src="${esc(ev.audio)}"></audio>
-        </div>`).join('') : '<span class="muted">本次未检出疑似咳嗽切片。</span>';
+        </div>`;
+    } else {
+      $('attentionBody').innerHTML = `
+        <div class="empty-well">
+          <span class="ew-ico">✅</span>
+          <div>
+            <strong>本次没有需要留意的片段</strong>
+            <p>所有采音片段声音表现平稳。</p>
+          </div>
+        </div>`;
+    }
 
-      // TAB 04：高质感单焦点结果卡
-      const sel = d.zone_code || 'C';
-      const zoneShort = `${sel}区`;
-      const isHigh = realCough >= 5;
-      const isWarn = realCough > 0 && !isHigh;
-      const humiNum = Number(d.humi || 64);
-      const hScore = Math.max(52, Math.min(98, 96 - realCough * 5 - (humiNum >= 62 ? 4 : 0)));
+    // 5. 本次结果分布（环形图 + A/B/C/D 四区简明标签）
+    drawDonut(normalSegs, coughSegs);
+    if ($('dlNormalTxt')) $('dlNormalTxt').textContent = `${normalSegs} 段`;
+    if ($('dlCoughTxt')) $('dlCoughTxt').textContent = `${coughSegs} 段`;
+    if ($('dlZoneRow')) {
+      $('dlZoneRow').innerHTML = ['A', 'B', 'C', 'D'].map((z) => {
+        if (z === 'D') return `<span class="z-chip">D区 待机</span>`;
+        if (isAlert && z === zoneCode) return `<span class="z-chip danger">${z}区 ${coughSegs}声异常</span>`;
+        return `<span class="z-chip ok">${z}区 正常</span>`;
+      }).join('');
+    }
 
-      $('ccAlertBox')?.classList.toggle('safe', !isHigh && !isWarn);
-      if ($('ccVerdictPill')) $('ccVerdictPill').textContent = isHigh ? '🚨 需要马上查看' : isWarn ? '🟡 建议留意观察' : '✅ 鸡群健康平稳';
-      if ($('ccHealthScoreNum')) $('ccHealthScoreNum').textContent = String(hScore);
-      const ringColor = hScore >= 85 ? '#34d399' : hScore >= 70 ? '#fbbf24' : '#ef4444';
-      if ($('ccHealthRing')) {
-        $('ccHealthRing').style.background = `conic-gradient(${ringColor} 0 ${hScore}%, rgba(148,163,184,0.16) ${hScore}% 100%)`;
-        $('ccHealthRing').style.boxShadow = `0 0 22px ${hScore >= 85 ? 'rgba(52,211,153,0.25)' : 'rgba(239,68,68,0.25)'}`;
-      }
-      $('ccHealthPill').textContent = isHigh ? '高风险 · 尽快处理' : isWarn ? '轻度波动 · 留意' : '状态优良 · 放心';
+    // 6. 往期健康趋势
+    drawTrend17();
 
-      $('ccAlertTitle').textContent = isHigh
-        ? `${zoneShort}发现疑似病鸡 · 听到 ${realCough} 声咳嗽`
-        : isWarn
-          ? `${zoneShort}听到 ${realCough} 声零星咳嗽 · 建议留意`
-          : `今天鸡群很健康 · 未发现异常咳嗽`;
-
-      const hasProof = Array.isArray(d.cough_events) && d.cough_events.length > 0;
-      $('ccPlayTopCoughBtn')?.classList.toggle('hidden', !hasProof);
-
-      if ($('ccFarmerSub')) {
-        $('ccFarmerSub').innerHTML = `
-          <span class="env-chip">🏠 ${esc(d.shed || 'S03')}鸡舍</span>
-          <span class="env-chip">🌡️ 温度 ${esc(d.temp || '23.4')}℃</span>
-          <span class="env-chip ${humiNum >= 62 ? 'warn' : ''}">💧 湿度 ${esc(d.humi || '64')}% ${humiNum >= 62 ? '· 偏潮湿' : '· 适宜'}</span>
-          <span class="env-chip">🎯 异常定位：${isHigh || isWarn ? zoneShort : '无异常区'}</span>
+    // 7. 饲养观察提示
+    if ($('ccTipsList')) {
+      if (isAlert) {
+        $('ccTipsList').innerHTML = `
+          <li><b>① 马上隔离病鸡：</b>去 ${zoneShort} 水线旁挑出缩脖、张嘴喘气的异常鸡，单独关进隔离栏防传染。</li>
+          <li><b>② 清理潮湿降湿：</b>铲除潮湿垫料并微开通风，把相对湿度从 ${esc(humiVal)}% 降到 55% 左右。</li>
+          <li><b>③ 分区省钱处置：</b>其余分区均正常，切勿整栋盲目全群喂药（定点处理可省约 70% 成本）。</li>
+        `;
+      } else {
+        $('ccTipsList').innerHTML = `
+          <li>留意疑似咳嗽片段对应时段鸡群的精神状态、采食与饮水是否正常。</li>
+          <li>当前舍内温度 ${esc(tempVal)}℃、相对湿度 ${esc(humiVal)}%，建议保持垫料干爽与微通风巡检。</li>
+          <li>按日常节奏巡舍观察，夜间由慧听禽语声纹系统 24 小时自动值守。</li>
         `;
       }
-      if ($('ccSavingHint')) {
-        $('ccSavingHint').textContent = isHigh
-          ? `💡 仅针对 ${zoneShort} 定点处理，比整舍盲目投药省约 70% 成本`
-          : '💡 24 小时声纹自动值守运行中';
+    }
+
+    // 8. 同步声谱与调优弹窗数据（备用展示）
+    if (stage >= 2) {
+      if (d.compare && $('ccCompareImg')) $('ccCompareImg').src = d.compare;
+      if (d.endpoints && $('ccEndpointsImg')) $('ccEndpointsImg').src = d.endpoints;
+      if (Array.isArray(d.stages) && d.stages.length >= 2 && $('ccStagesAudio')) {
+        $('ccStagesAudio').innerHTML = `
+          <div class="lc-box"><strong>🔊 原始含噪录音</strong><audio controls preload="none" src="${esc(d.stages[0])}"></audio></div>
+          <div class="lc-box"><strong>✨ 四阶段降噪输出</strong><audio controls preload="none" src="${esc(d.stages[d.stages.length - 1])}"></audio></div>`;
       }
+    }
+    if (stage >= 3) {
+      const baseCough = Number(d.baseline_cough || (coughSegs + 5));
+      const dropPct = baseCough > 0 ? Math.round(((baseCough - coughSegs) / baseCough) * 100) : 0;
+      if ($('ccBaseNum')) $('ccBaseNum').textContent = `${baseCough} 段（含余噪误报）`;
+      if ($('ccAfterNum')) $('ccAfterNum').textContent = d.calib_done ? `${coughSegs} 段真实咳嗽` : '待调优校准';
+      if ($('ccCmpStatusBadge')) $('ccCmpStatusBadge').textContent = d.calib_done ? `误报直降 -${dropPct}%` : '初版基线';
+    }
 
-      const stepsData = isHigh ? [
-        { k: 's1', title: '① 马上隔离病鸡', tag: '现在去办', tagCls: '', desc: `去 ${zoneShort} 水线旁挑出缩脖、张嘴喘气的病鸡，单独关进隔离栏防传染。` },
-        { k: 's2', title: '② 清理潮湿降湿', tag: '目标 55%', tagCls: '', desc: `铲除水线下方潮湿垫料并微开通风，把湿度从 ${esc(d.humi || '64')}% 降到 55% 左右。` },
-        { k: 's3', title: '③ 只管异常区更省钱', tag: '省 70% 药费', tagCls: 'save', desc: `其余区域均正常，切勿整栋盲目全群喂药；如需用药仅针对 ${zoneShort} 处理。` }
-      ] : [
-        { k: 's1', title: '① 照常巡棚喂料', tag: '日常维护', tagCls: '', desc: '目前未见成片连续咳嗽，保持日常喂料与饮水巡查节奏即可。' },
-        { k: 's2', title: '② 保持垫料干爽', tag: '适宜 55%', tagCls: '', desc: '留意水线有无滴漏，维持舍温 21–24℃、湿度 55% 左右最舒适。' },
-        { k: 's3', title: '③ 夜间放心休息', tag: '24h 值守', tagCls: 'save', desc: '系统夜间持续自动监听，一旦咳嗽超标会第一时间向手机发警报。' }
-      ];
-      $('ccAdvice3').innerHTML = stepsData.map((st) => {
-        const done = Boolean(state.todoChecked[st.k]);
-        return `<div class="ts-item ${done ? 'checked' : ''}" data-todo="${st.k}">
-          <div class="ts-head">
-            <strong>${done ? '✅ ' : ''}${st.title}</strong>
-            <span class="ts-tag ${st.tagCls}">${done ? '已完成' : st.tag}</span>
-          </div>
-          <span>${st.desc}</span>
-        </div>`;
-      }).join('');
-
-      const z4List = [
-        { id: 'A', name: 'A区', cls: sel === 'A' ? (realCough >= 5 ? 'r' : realCough >= 1 ? 'y' : 'g') : 'g', sub: sel === 'A' && isHigh ? '疑似病鸡聚集' : '声纹平稳', val: sel === 'A' ? `${realCough} 声` : '正常' },
-        { id: 'B', name: 'B区', cls: sel === 'B' ? (realCough >= 5 ? 'r' : realCough >= 1 ? 'y' : 'g') : 'g', sub: sel === 'B' && isHigh ? '疑似病鸡聚集' : '声纹平稳', val: sel === 'B' ? `${realCough} 声` : '正常' },
-        { id: 'C', name: 'C区', cls: sel === 'C' ? (realCough >= 5 ? 'r' : realCough >= 1 ? 'y' : 'g') : 'y', sub: sel === 'C' && isHigh ? '需立刻去查看' : '轻度波动', val: sel === 'C' ? `${realCough} 声` : '留意' },
-        { id: 'D', name: 'D区', cls: 'k', sub: '未布设麦克风', val: '未测' }
-      ];
-      $('ccZone4Grid').innerHTML = z4List.map((z) => `
-        <div class="bay-card ${z.cls}">
-          <div class="bay-left">
-            <span class="bay-name">${z.name}${z.cls === 'r' ? '<i class="bay-ping"></i>' : ''}</span>
-            <span class="bay-sub">${z.sub}</span>
-          </div>
-          <span class="bay-val">${z.val}</span>
-        </div>`).join('');
-
-      updateLoopUI();
-      if (!state.greeted) {
-        state.greeted = true;
-        appendChat('bot', `您好！${isHigh ? `<b>${zoneShort}</b> 听到 <b>${realCough} 声咳嗽</b>，建议先隔离病鸡并降湿。` : '今天鸡群很平稳。'} 有问题直接问我！`);
+    // 9. 右下角 3D 像素小鸡状态同步
+    const fab = $('ccChickFab'), bub = $('ccChickBubble');
+    if (fab && bub) {
+      fab.classList.toggle('alarming', isAlert);
+      if (isAlert) {
+        bub.textContent = `🚨 警报！${zoneShort}检出 ${coughSegs} 段咳嗽！`;
+        const key = `${d.recording || d.file || ''}_${coughSegs}`;
+        if (state.lastAlarmKey !== key) {
+          state.lastAlarmKey = key;
+          playAlarmBeep();
+        }
+      } else {
+        bub.textContent = '叽~ 24h 实时听舍中';
       }
+    }
+
+    updateLoopUI(isAlert);
+    if (!state.greeted && stage >= 3) {
+      state.greeted = true;
+      appendChat('bot', isAlert
+        ? `您好！刚刚在 <b>${zoneShort}</b> 检出 <b>${coughSegs} 段疑似病鸡咳嗽</b>（湿度 ${esc(humiVal)}%），建议先隔离病鸡并降湿，有问题随时问我！`
+        : '您好！本轮声纹监测呼吸整体平稳，有问题随时点我提问~');
     }
   }
 
-  function updateLoopUI() {
+  function updateLoopUI(isAlert) {
     const seq = { '待核查': '✓ 我已去鸡舍查看', '已去鸡舍查看': '✓ 已发给兽医看', '已发兽医看': '✓ 病鸡已处理好', '已处理好': '↺ 重新核查' };
-    if ($('ccLoopBadge')) { $('ccLoopBadge').textContent = `处理进度：${state.loopStatus}`; $('ccLoopBadge').className = `loop-pill ${state.loopStatus === '已处理好' ? 'done' : ''}`; }
+    if ($('ccLoopBadge')) {
+      $('ccLoopBadge').textContent = isAlert || state.loopStatus !== '待核查' ? `进度：${state.loopStatus}` : '日常巡检';
+      $('ccLoopBadge').className = `status-tag ${state.loopStatus === '已处理好' ? 'online' : isAlert ? 'danger' : 'subtle'}`;
+    }
     if ($('ccAdvanceLoopBtn')) $('ccAdvanceLoopBtn').textContent = seq[state.loopStatus] || '✓ 我已去鸡舍查看';
     if ($('pmLoopState')) $('pmLoopState').textContent = `${state.loopStatus} · 已与大屏同步`;
   }
@@ -726,23 +656,29 @@
   function advanceLoop() {
     const list = ['待核查', '已去鸡舍查看', '已发兽医看', '已处理好'];
     state.loopStatus = list[(list.indexOf(state.loopStatus) + 1) % list.length];
-    updateLoopUI();
-    api('/api/v1/events', { method: 'POST', body: JSON.stringify({ actor: '1号 · 农户/巡检', kind: 'review.feedback', message: `现场处理进度更新：【${state.loopStatus}】`, severity: 'info' }) }).catch(() => {});
+    updateLoopUI(true);
+    api('/api/v1/events', {
+      method: 'POST',
+      body: JSON.stringify({ actor: '现场巡检', kind: 'review.feedback', message: `现场处理进度更新：【${state.loopStatus}】`, severity: 'info' })
+    }).catch(() => {});
   }
 
+  // ==================== 实时数据同步（Flask API + Socket.IO + localStorage 跨页回退） ====================
   let lastSig = '';
   function loadLocalFallback() {
     try {
       const raw = localStorage.getItem('ht_cc_pipeline');
-      if (!raw) return;
+      if (!raw) { render(); return; }
       const p = JSON.parse(raw);
       const sig = JSON.stringify(['local', p.stage, p.updated_at]);
       if (sig === lastSig) return;
       lastSig = sig;
       state.pipeline = p;
-      connection(true);
+      setConnection(true);
       render();
-    } catch {}
+    } catch {
+      render();
+    }
   }
 
   async function refresh() {
@@ -754,80 +690,92 @@
       state.tasks = data.tasks || [];
       state.events = data.events || [];
       state.pipeline = data.pipeline || { stage: 0, data: {} };
-      connection(true);
+      setConnection(true);
       render();
     } catch {
-      // 公网静态模式（Cloudflare Pages / GitHub Pages）：自动回退至 localStorage 实时跨标签页同步
       loadLocalFallback();
     }
   }
   window.addEventListener('storage', (e) => { if (e.key === 'ht_cc_pipeline') { lastSig = ''; refresh(); } });
 
-  function connection(online) {
+  function setConnection(online) {
     const el = $('connection');
     if (el) el.className = `live-dot-sm ${online ? 'online' : ''}`;
+    if ($('cpSyncText')) $('cpSyncText').textContent = online ? '已连接 · 数据实时同步中' : '本地实时值守模式';
   }
+
   if (window.io) {
     const socket = io('/command-center');
-    socket.on('connect', () => connection(true));
-    socket.on('disconnect', () => connection(false));
+    socket.on('connect', () => setConnection(true));
+    socket.on('disconnect', () => setConnection(false));
     socket.on('command:state', ({ data }) => { if (data) { lastSig = ''; state.pipeline = data; render(); refresh().catch(() => {}); } });
     socket.on('command:event', () => { lastSig = ''; refresh().catch(() => {}); });
-    socket.on('command:reset', () => { lastSig = ''; state.tasks = []; state.events = []; state.pipeline = { stage: 0, data: {} }; state.forceShow01 = true; state.activeTab = 1; state.prevStage = 0; state.greeted = false; state.lastAlarmKey = ''; $('ccChatLog').innerHTML = ''; render(); });
-  } else connection(false);
-  setInterval(() => refresh().catch(() => {}), 1500);
-
-  // 按钮绑定
-  $('startChDemoBtn')?.addEventListener('click', () => { state.forceShow01 = true; state.activeTab = 1; render(); });
-  $('ch3FaultBtn')?.addEventListener('click', () => { state.ch3Fault = true; renderStep1Channels(); });
-  $('ch3RecoverBtn')?.addEventListener('click', () => { state.ch3Fault = false; renderStep1Channels(); });
-  document.querySelectorAll('#relayPills .rp[data-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.activeTab = Number(btn.dataset.tab || 1);
-      if (state.activeTab === 1) state.forceShow01 = true;
+    socket.on('command:reset', () => {
+      lastSig = '';
+      state.tasks = []; state.events = []; state.pipeline = { stage: 0, data: {} };
+      state.loopStatus = '待核查'; state.greeted = false; state.lastAlarmKey = '';
+      if ($('ccChatLog')) $('ccChatLog').innerHTML = '';
       render();
     });
+  }
+  setInterval(() => refresh().catch(() => {}), 1500);
+
+  // ==================== 交互事件绑定 ====================
+  $('ch3FaultToggleBtn')?.addEventListener('click', () => {
+    state.ch3Fault = !state.ch3Fault;
+    syncChannelBadges();
   });
-  $('ccGoStep4Btn')?.addEventListener('click', () => { state.activeTab = 4; render(); });
-  $('ccAdvice3')?.addEventListener('click', (ev) => {
-    const item = ev.target.closest('[data-todo]');
-    if (!item) return;
-    const k = item.dataset.todo;
-    state.todoChecked[k] = !state.todoChecked[k];
-    render();
+
+  $('toggle-fullscreen')?.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
   });
+  document.addEventListener('fullscreenchange', () => {
+    if ($('toggle-fullscreen')) {
+      $('toggle-fullscreen').textContent = document.fullscreenElement ? '⛶ 退出全屏' : '⛶ 全屏查看';
+    }
+  });
+
+  $('attentionBody')?.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('.cl-play');
+    if (!btn) return;
+    playClipUrl(btn.dataset.audio, btn, '▶ 试听');
+  });
+
   $('ccPlayTopCoughBtn')?.addEventListener('click', () => {
     const list = state.pipeline.data?.cough_events || [];
     if (!list.length) return;
-    const btn = $('ccPlayTopCoughBtn');
-    if (proofAudio && !proofAudio.paused) {
-      proofAudio.pause();
-      btn.classList.remove('playing');
-      btn.textContent = '🔊 听一下刚录到的咳嗽声';
-      return;
-    }
-    proofAudio = new Audio(list[0].audio);
-    btn.classList.add('playing');
-    btn.textContent = `⏹ 正在播放 ${list[0].event_id} 咳嗽原声...`;
-    proofAudio.onended = () => { btn.classList.remove('playing'); btn.textContent = '🔊 再听一遍咳嗽原声'; };
-    proofAudio.play().catch(() => { btn.classList.remove('playing'); btn.textContent = '🔊 听一下刚录到的咳嗽声'; });
+    playClipUrl(list[0].audio, $('ccPlayTopCoughBtn'), '🔊 核听咳嗽原声');
   });
+
   $('ccAdvanceLoopBtn')?.addEventListener('click', advanceLoop);
+
   $('reset-cc')?.addEventListener('click', async () => {
     try { localStorage.removeItem('ht_cc_pipeline'); } catch {}
     await api('/api/v1/reset', { method: 'POST' }).catch(() => {});
-    lastSig = ''; state.tasks = []; state.events = []; state.pipeline = { stage: 0, data: {} }; state.forceShow01 = true; state.activeTab = 1; state.ch3Fault = false; state.prevStage = 0; state.greeted = false; state.lastAlarmKey = ''; $('ccChatLog').innerHTML = ''; render();
+    lastSig = '';
+    state.tasks = []; state.events = []; state.pipeline = { stage: 0, data: {} };
+    state.ch3Fault = false; state.loopStatus = '待核查'; state.greeted = false; state.lastAlarmKey = '';
+    mon.liveTodayExtra = 0;
+    if ($('ccChatLog')) $('ccChatLog').innerHTML = '';
+    render();
   });
+
+  $('open-algo-detail')?.addEventListener('click', () => $('algo-dialog')?.showModal());
+  $('close-algo-dlg')?.addEventListener('click', () => $('algo-dialog')?.close());
+
   function openChickDrawer(askText) {
-    $('ccChickAlarm')?.classList.add('hidden');
     $('ccChickDrawer')?.classList.remove('hidden');
+    if (!$('ccChatLog')?.children.length) {
+      appendChat('bot', '您好！我是慧听禽医 AI 助手，正在为您 24 小时盯守鸡舍声纹，有疑问请直接提问~');
+    }
     if (askText) answerAI(askText);
     else setTimeout(() => $('ccChatInput')?.focus(), 100);
   }
-  $('ccAlarmClose')?.addEventListener('click', () => $('ccChickAlarm')?.classList.add('hidden'));
   $('ccDrawerClose')?.addEventListener('click', () => $('ccChickDrawer')?.classList.add('hidden'));
-  $('ccAlarmViewBtn')?.addEventListener('click', () => { $('ccChickAlarm')?.classList.add('hidden'); state.activeTab = 4; render(); });
-  $('ccAlarmCheapBtn')?.addEventListener('click', () => openChickDrawer('有没有更便宜的方法？'));
   $('ccAskCheapQuick')?.addEventListener('click', () => openChickDrawer('有没有更便宜的方法？'));
   $('ccAskSleepQuick')?.addEventListener('click', () => openChickDrawer('我现在在睡觉，能不能撑到天亮再处理？'));
   $('ccChickFab')?.addEventListener('click', () => {
@@ -847,30 +795,64 @@
   // 手机端预览 & 导出中心
   $('open-phone-preview')?.addEventListener('click', () => {
     const d = state.pipeline.data || {}, cough = Number(d.cough || 0);
-    $('pmNotifTitle').textContent = cough >= 5 ? `🚨 发现疑似病鸡！${d.shed || 'S03'} ${d.zone || 'C区'} 检出 ${cough} 次咳嗽` : `✅ ${d.shed || 'S03'} 巡检正常（咳嗽 ${cough} 次）`;
-    $('pmNotifDesc').textContent = cough >= 5 ? `湿度 ${d.humi || '64'}%，建议优先隔离异常区并核查通风，具体用药遵执业兽医指导。` : '后台继续 24h 自动值守监听。';
-    updateLoopUI();
+    const zShort = d.zone_code ? `${d.zone_code}区` : 'C区';
+    $('pmNotifTitle').textContent = cough >= 5
+      ? `🚨 发现疑似病鸡！${d.shed || 'S03'} ${zShort} 检出 ${cough} 段咳嗽`
+      : `✅ ${d.shed || 'S03'} 巡检正常（疑似咳嗽 ${cough} 段）`;
+    $('pmNotifDesc').textContent = cough >= 5
+      ? `当前湿度 ${d.humi || '64'}%，建议优先隔离异常区并清理潮湿垫料，具体用药遵执业兽医指导。`
+      : '后台继续 24h 自动值守监听。';
+    updateLoopUI(cough >= 5);
     $('phone-dialog')?.showModal();
   });
   $('close-phone-dlg')?.addEventListener('click', () => $('phone-dialog')?.close());
   $('pmConfirmBtn')?.addEventListener('click', advanceLoop);
-  $('pmAskCheapBtn')?.addEventListener('click', () => { $('phone-dialog')?.close(); state.activeTab = 4; render(); openChickDrawer('有没有更便宜的方法？'); });
+  $('pmAskCheapBtn')?.addEventListener('click', () => {
+    $('phone-dialog')?.close();
+    openChickDrawer('有没有更便宜的方法？');
+  });
 
   function buildExport() {
     const d = state.pipeline.data || {}, now = new Date(), stamp = now.toISOString().replace(/[:T]/g, '-').slice(0, 16);
-    if (state.exportFmt === 'json') return { filename: `huiting_${stamp}.json`, mime: 'application/json', content: JSON.stringify({ generated_at: now.toISOString(), loop_status: state.loopStatus, pipeline: d, events: state.events }, null, 2) };
-    if (state.exportFmt === 'csv') {
-      const rows = [['时间', '岗位', '等级', '内容'], ...state.events.map(e => [e.created_at, e.actor, e.severity, e.message])];
-      return { filename: `huiting_${stamp}.csv`, mime: 'text/csv', content: '\uFEFF' + rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n') };
+    const zShort = d.zone_code ? `${d.zone_code}区` : 'C区';
+    if (state.exportFmt === 'json') {
+      return { filename: `huiting_${stamp}.json`, mime: 'application/json', content: JSON.stringify({ generated_at: now.toISOString(), loop_status: state.loopStatus, pipeline: d, events: state.events }, null, 2) };
     }
-    return { filename: `huiting_report_${stamp}.html`, mime: 'text/html', content: `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>慧听禽语监测报告</title><style>body{font-family:"Microsoft YaHei",sans-serif;margin:32px;color:#14251c}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #cbd5e1;padding:8px;font-size:13px}th{background:#0f172a;color:#fff}</style></head><body><h1>慧听禽语 · 本轮监测报告（交回 1 号归档）</h1><p>生成时间：${now.toLocaleString('zh-CN')} · 区域：${esc(d.shed || 'S03')} ${esc(d.zone || 'C区')} · 候选切片：${d.total ?? d.count ?? 0} 段 · 疑似咳嗽：${d.cough ?? 0} 次 · 1号复核状态：${state.loopStatus}</p><p>注：涉及具体用药问题，由执业兽医结合现场检查与诊断结果决定。</p><table><thead><tr><th>时间</th><th>岗位</th><th>等级</th><th>协同记录</th></tr></thead><tbody>${state.events.slice(0, 20).map(e => `<tr><td>${esc(time(e.created_at))}</td><td>${esc(e.actor)}</td><td>${esc(e.severity)}</td><td>${esc(e.message)}</td></tr>`).join('')}</tbody></table></body></html>` };
+    if (state.exportFmt === 'csv') {
+      const rows = [['时间', '岗位', '等级', '内容'], ...state.events.map((e) => [e.created_at, e.actor, e.severity, e.message])];
+      return { filename: `huiting_${stamp}.csv`, mime: 'text/csv', content: '\uFEFF' + rows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n') };
+    }
+    return {
+      filename: `huiting_report_${stamp}.html`,
+      mime: 'text/html',
+      content: `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>慧听禽语监测报告</title><style>body{font-family:"Microsoft YaHei",sans-serif;margin:32px;color:#14251c}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #cbd5e1;padding:8px;font-size:13px}th{background:#0f172a;color:#fff}</style></head><body><h1>慧听禽语 · 声纹健康监测报告</h1><p>生成时间：${now.toLocaleString('zh-CN')} · 场舍区域：${esc(d.shed || 'S03')} ${esc(zShort)} · 采音片段：${d.total ?? d.count ?? 18} 段 · 疑似咳嗽：${d.cough ?? 0} 段 · 处置状态：${state.loopStatus}</p><p>注：具体用药种类与剂量请由执业兽医结合现场诊断决定。</p><table><thead><tr><th>时间</th><th>记录方</th><th>等级</th><th>详情</th></tr></thead><tbody>${state.events.slice(0, 20).map((e) => `<tr><td>${esc(fmtTime(e.created_at))}</td><td>${esc(e.actor)}</td><td>${esc(e.severity)}</td><td>${esc(e.message)}</td></tr>`).join('')}</tbody></table></body></html>`
+    };
   }
-  function refreshExport() { const o = buildExport(); $('expPreview').value = o.content; $('expStatus').textContent = o.filename; }
+  function refreshExport() {
+    const o = buildExport();
+    $('expPreview').value = o.content;
+    $('expStatus').textContent = o.filename;
+  }
   $('open-export')?.addEventListener('click', () => { refreshExport(); $('export-dialog')?.showModal(); });
   $('close-export-dlg')?.addEventListener('click', () => $('export-dialog')?.close());
-  document.querySelectorAll('.exp-fmt').forEach(b => b.addEventListener('click', () => { state.exportFmt = b.dataset.fmt; document.querySelectorAll('.exp-fmt').forEach(x => x.classList.toggle('active', x === b)); refreshExport(); }));
-  $('expCopyBtn')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText($('expPreview').value); $('expStatus').textContent = '✓ 已复制'; } catch { $('expPreview').select(); document.execCommand('copy'); } });
-  $('expDownloadBtn')?.addEventListener('click', () => { const o = buildExport(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([o.content], { type: `${o.mime};charset=utf-8` })); a.download = o.filename; a.click(); $('expStatus').textContent = `✓ 已下载 ${o.filename}`; });
+  document.querySelectorAll('.exp-fmt').forEach((b) => b.addEventListener('click', () => {
+    state.exportFmt = b.dataset.fmt;
+    document.querySelectorAll('.exp-fmt').forEach((x) => x.classList.toggle('active', x === b));
+    refreshExport();
+  }));
+  $('expCopyBtn')?.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('expPreview').value); $('expStatus').textContent = '✓ 已复制'; }
+    catch { $('expPreview').select(); document.execCommand('copy'); }
+  });
+  $('expDownloadBtn')?.addEventListener('click', () => {
+    const o = buildExport();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([o.content], { type: `${o.mime};charset=utf-8` }));
+    a.download = o.filename;
+    a.click();
+    $('expStatus').textContent = `✓ 已下载 ${o.filename}`;
+  });
 
+  render();
   refresh().catch(() => {});
 })();

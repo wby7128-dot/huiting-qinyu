@@ -3,228 +3,315 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#060e1a">
-  <title>慧听禽语 · 协同监测驾驶舱</title>
+  <meta name="theme-color" content="#060d18">
+  <title>慧听禽语 · 声纹监测驾驶舱</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="command-center.css?v=15">
+  <link rel="stylesheet" href="command-center.css?v=21">
 </head>
 <body>
-  <div class="cc-bg" aria-hidden="true"></div>
-  <main class="shell">
-    <!-- 极简顶部栏 -->
-    <header class="topbar">
-      <div class="tb-left">
-        <a class="back" href="./">← 返回</a>
-        <div class="brand">
-          <span class="live-dot-sm" id="connection" title="实时同步状态"></span>
-          <h1>慧听禽语</h1>
+  <!-- 深空星点与科技网格背景 -->
+  <div class="cc-bg" aria-hidden="true">
+    <div class="cc-stars"></div>
+  </div>
+
+  <main class="cockpit-shell">
+    <!-- ==================== 顶部状态栏（无分步标签 · 一屏总览） ==================== -->
+    <header class="cp-topbar">
+      <div class="cp-brand-group">
+        <div class="cp-logo" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none">
+            <circle cx="14" cy="14" r="13" stroke="rgba(45,212,191,0.38)" stroke-width="1.4"/>
+            <path d="M6 14h2.2l1.8-4.5 2.6 9 2.8-11 2.6 12 1.8-5.5H22" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="cp-brand-meta">
+          <div class="cp-title-row">
+            <h1>慧听禽语</h1>
+            <a class="cp-back-link" href="./">← 操作台</a>
+          </div>
+          <div class="cp-shed-pill">
+            <span class="live-dot-sm online" id="connection"></span>
+            <strong id="cpShedLabel">S03 肉鸡舍 · 32日龄</strong>
+            <span class="cp-sync-txt" id="cpSyncText">已连接 · 数据实时同步中</span>
+          </div>
         </div>
       </div>
 
-      <nav class="relay-pills" id="relayPills" role="tablist">
-        <button type="button" class="rp" id="rp1" data-tab="1">01 采集</button>
-        <button type="button" class="rp" id="rp2" data-tab="2">02 降噪</button>
-        <button type="button" class="rp" id="rp3" data-tab="3">03 分类对比</button>
-        <button type="button" class="rp" id="rp4" data-tab="4">04 结果预警</button>
-      </nav>
-
-      <div class="tb-right">
-        <button id="open-phone-preview" class="button sm" type="button">📱 手机端</button>
-        <button id="open-export" class="button sm" type="button">⬇ 导出</button>
-        <button id="reset-cc" class="button sm" type="button">🧹 重置</button>
+      <div class="cp-top-right">
+        <div class="cp-clock" aria-label="系统实时时间">
+          <span class="cp-date" id="cpDate">----/--/--</span>
+          <strong class="cp-time" id="cpTime">--:--:--</strong>
+        </div>
+        <div class="cp-actions">
+          <button id="open-algo-detail" class="cp-btn hidden" type="button">🔬 声谱与调优</button>
+          <button id="open-phone-preview" class="cp-btn" type="button">📱 手机端</button>
+          <button id="open-export" class="cp-btn" type="button">⬇ 导出</button>
+          <button id="reset-cc" class="cp-btn" type="button">🧹 重置</button>
+          <button id="toggle-fullscreen" class="cp-btn" type="button">⛶ 全屏查看</button>
+        </div>
       </div>
     </header>
 
-    <!-- 阶段 0：极简待命 -->
-    <section id="cc-blank" class="blank-hero">
-      <div class="blank-glow">🎙️</div>
-      <h2>等待开始监测</h2>
-      <p>依次执行 01 采集 → 02 降噪 → 03 分类对比 → 04 结果预警，每步结果将自动呈现在这里。</p>
-      <div class="btn-row">
-        <button type="button" class="button primary lg" id="startChDemoBtn">打开 01 四路实时采集 →</button>
-        <a class="button lg" href="./" style="text-decoration:none;">去左侧导入音频</a>
+    <!-- ==================== 第一行：5 项核心指标总览 ==================== -->
+    <section class="kpi-row" aria-label="核心监测指标">
+      <article class="kpi-card">
+        <div class="kpi-ico teal">🎙️</div>
+        <div class="kpi-body">
+          <span class="kpi-lbl">本次采音片段</span>
+          <strong class="kpi-val" id="kpiTotalSegs">18</strong>
+          <small class="kpi-sub" id="kpiTotalSub">录音中识别出的声音片段总数</small>
+        </div>
+      </article>
+
+      <article class="kpi-card" id="kpiCoughCard">
+        <div class="kpi-ico red">🚨</div>
+        <div class="kpi-body">
+          <span class="kpi-lbl">疑似咳嗽片段</span>
+          <strong class="kpi-val red" id="kpiCoughSegs">0</strong>
+          <small class="kpi-sub">需重点留意的呼吸异常片段</small>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-ico green">✅</div>
+        <div class="kpi-body">
+          <span class="kpi-lbl">呼吸正常片段</span>
+          <strong class="kpi-val green" id="kpiNormalSegs">18</strong>
+          <small class="kpi-sub">声音表现平稳的片段</small>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-ico amber">⏱️</div>
+        <div class="kpi-body">
+          <span class="kpi-lbl">本次监测时长</span>
+          <strong class="kpi-val amber" id="kpiDuration">8.0s</strong>
+          <small class="kpi-sub" id="kpiDurationSub">本次现场录音时长</small>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-ico cyan">📡</div>
+        <div class="kpi-body">
+          <span class="kpi-lbl">收音通道状态</span>
+          <strong class="kpi-val" id="kpiChOnline">4/4</strong>
+          <small class="kpi-sub" id="kpiChSub">四路麦克风实时在线情况</small>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== 第二行：左（总体结论 + 留意片段） / 右（四路实时收音 + 环境声参） ==================== -->
+    <section class="mid-grid">
+      <!-- 左栏 -->
+      <div class="mid-left">
+        <!-- 总体监测结论横幅 -->
+        <article class="cp-card verdict-banner" id="verdictBanner">
+          <div class="vb-orb" id="verdictOrb" aria-hidden="true"></div>
+          <div class="vb-main">
+            <h2 id="verdictTitle">本次监测未发现明显咳嗽异常</h2>
+            <p id="verdictDesc">本次采音片段呼吸声音整体平稳，可按日常节奏继续巡舍观察。</p>
+          </div>
+          <div class="vb-tools" id="verdictTools">
+            <button type="button" class="cp-btn gold hidden" id="ccPlayTopCoughBtn">🔊 核听咳嗽原声</button>
+            <button type="button" class="cp-btn primary hidden" id="ccAdvanceLoopBtn">✓ 我已去鸡舍查看</button>
+          </div>
+        </article>
+
+        <!-- 本次需要留意的片段 -->
+        <article class="cp-card attention-card">
+          <div class="card-hd">
+            <div class="chd-left">
+              <span class="chd-ico">🔔</span>
+              <div>
+                <h3>本次需要留意的片段</h3>
+                <p>疑似咳嗽时间点，可结合现场巡听观察鸡群状态</p>
+              </div>
+            </div>
+            <div class="chd-right">
+              <a id="ccCsvLink" class="cp-pill-btn hidden" download>⬇ CSV</a>
+              <span class="count-pill" id="coughCountPill">0 条</span>
+            </div>
+          </div>
+
+          <div class="attention-body" id="attentionBody">
+            <div class="empty-well">
+              <span class="ew-ico">✅</span>
+              <div>
+                <strong>本次没有需要留意的片段</strong>
+                <p>所有采音片段声音表现平稳。</p>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- 右栏 -->
+      <div class="mid-right">
+        <!-- 四路实时收音（A区 / B区 / C区 / D区） -->
+        <article class="cp-card ch-panel">
+          <div class="card-hd">
+            <div class="chd-left">
+              <span class="chd-ico">🎙️</span>
+              <div>
+                <h3>四路实时收音</h3>
+                <p>与后台采集端同步电平、突起脉冲与在线状态</p>
+              </div>
+            </div>
+            <div class="chd-right">
+              <button type="button" class="cp-pill-btn" id="ch3FaultToggleBtn" title="演示第3路故障与恢复">⚠️ 模拟CH3故障</button>
+              <span class="status-tag online" id="chGlobalTag">实时收音中</span>
+            </div>
+          </div>
+
+          <div class="ch-rows" id="ccChRows"></div>
+        </article>
+
+        <!-- 环境与声参参考 -->
+        <article class="cp-card env-panel">
+          <div class="card-hd">
+            <div class="chd-left">
+              <span class="chd-ico">🌡️</span>
+              <div>
+                <h3>环境与声参参考</h3>
+                <p>本场舍当前实测参考值</p>
+              </div>
+            </div>
+            <span class="status-tag subtle" id="envHealthTag">健康分 94</span>
+          </div>
+
+          <div class="env-grid">
+            <div class="env-box">
+              <span class="eb-lbl">舍内温度</span>
+              <div class="eb-val"><strong id="envTemp">23.4</strong><small>℃</small></div>
+            </div>
+            <div class="env-box" id="envHumiBox">
+              <span class="eb-lbl">相对湿度</span>
+              <div class="eb-val"><strong id="envHumi">64</strong><small id="envHumiUnit">%</small></div>
+            </div>
+            <div class="env-box">
+              <span class="eb-lbl">风机档位</span>
+              <div class="eb-val"><strong>2</strong><small>档 · 中强</small></div>
+            </div>
+            <div class="env-box">
+              <span class="eb-lbl">环境声级</span>
+              <div class="eb-val"><strong id="envNoiseDb">62</strong><small>dB</small></div>
+            </div>
+          </div>
+        </article>
       </div>
     </section>
 
-    <div id="cc-active" class="cc-active hidden">
-      <section class="blank-hero hidden" id="secStepLocked" style="min-height:380px;">
-        <div class="blank-glow">⏳</div>
-        <h2 id="lockedTitle">等待前序步骤</h2>
-        <p id="lockedDesc">请先完成前序步骤，数据将自动同步。</p>
-      </section>
-
-      <!-- ==================== 01 采集（24小时全天候连续声纹监控 · 随时间实时累计） ==================== -->
-      <section class="step-view hidden" id="secStage1">
-        <div class="slim-bar">
-          <div class="mon-title-row">
-            <span class="rec-pill"><i></i>24H LIVE 连续值守中</span>
-            <strong>A–D 四路全天候实时声纹监控</strong>
-            <span class="mon-clock" id="monWallClock">--:--:--</span>
+    <!-- ==================== 第三行：往期健康趋势 / 本次结果分布 / 饲养观察提示 ==================== -->
+    <section class="bot-grid">
+      <!-- 往期健康趋势 -->
+      <article class="cp-card trend-card">
+        <div class="card-hd">
+          <div class="chd-left">
+            <span class="chd-ico">📉</span>
+            <div>
+              <h3>往期健康趋势</h3>
+              <p>近 17 天鸡群咳嗽频次变化走势（含今日实时监测累加）</p>
+            </div>
           </div>
-          <div class="btn-row">
-            <button type="button" class="button warn sm" id="ch3FaultBtn">⚠️ 模拟 CH3 故障</button>
-            <button type="button" class="button primary sm hidden" id="ch3RecoverBtn">✓ 调回增益恢复 CH3</button>
+          <span class="status-tag cyan">趋势参考</span>
+        </div>
+        <div class="trend-wrap">
+          <canvas id="trend17Canvas" width="540" height="165"></canvas>
+        </div>
+      </article>
+
+      <!-- 本次结果分布 -->
+      <article class="cp-card dist-card">
+        <div class="card-hd">
+          <div class="chd-left">
+            <span class="chd-ico">🥧</span>
+            <div>
+              <h3>本次结果分布</h3>
+              <p>疑似咳嗽 vs 呼吸正常</p>
+            </div>
           </div>
         </div>
-
-        <!-- 24小时随时间实时累加的 4 项监控总指标 -->
-        <div class="mon-kpi-bar" id="cc24hStrip">
-          <div class="mk-card">
-            <small>🕒 本轮连续监控时长</small>
-            <strong id="mkUptime">16h 42m 10s</strong>
-            <span id="mkRate">44.1kHz × 4路 不间断采集中</span>
+        <div class="dist-body">
+          <div class="donut-box">
+            <canvas id="distDonutCanvas" width="142" height="142"></canvas>
+            <div class="donut-center">
+              <strong id="donutCenterNum">100%</strong>
+              <small id="donutCenterLbl">平稳率</small>
+            </div>
           </div>
-          <div class="mk-card">
-            <small>💾 24h 累计采集音频量</small>
-            <strong id="mkDataVol">20.184 GB</strong>
-            <span id="mkFrames">累计 2,652,180 帧 (+4帧/秒)</span>
-          </div>
-          <div class="mk-card">
-            <small>✂️ 24h 累计捕获有效声段</small>
-            <strong id="mkTotalSegs">1,428 段</strong>
-            <span id="mkLastSeg">刚刚新增：CH3 短脉冲声段</span>
-          </div>
-          <div class="mk-card warn">
-            <small>🚨 24h 累计疑似咳嗽事件</small>
-            <strong id="mkTotalCoughs">23 次</strong>
-            <span id="mkCoughBreakdown">A区 2 · B区 3 · C区 17 · D区 1</span>
+          <div class="dist-legend">
+            <div class="dl-item">
+              <span class="dl-dot green"></span>
+              <span class="dl-name">呼吸正常</span>
+              <strong id="dlNormalTxt">18 段</strong>
+            </div>
+            <div class="dl-item">
+              <span class="dl-dot red"></span>
+              <span class="dl-name">疑似咳嗽</span>
+              <strong id="dlCoughTxt">0 段</strong>
+            </div>
+            <div class="dl-zone-row" id="dlZoneRow">
+              <span class="z-chip ok">A区 正常</span>
+              <span class="z-chip ok">B区 正常</span>
+              <span class="z-chip ok">C区 正常</span>
+              <span class="z-chip">D区 待机</span>
+            </div>
           </div>
         </div>
+      </article>
 
-        <div class="fault-banner hidden" id="ch3FaultBanner">
-          <strong>🚨 CH3（C区）无信号响应 · 实时累计已暂停</strong>
-          <span>请 1 号核对接线并调回增益后复测恢复。</span>
+      <!-- 饲养观察提示 -->
+      <article class="cp-card tips-card">
+        <div class="card-hd">
+          <div class="chd-left">
+            <span class="chd-ico">💡</span>
+            <div>
+              <h3>饲养观察提示</h3>
+              <p>结合本次监测结果建议现场留意</p>
+            </div>
+          </div>
+          <span class="status-tag subtle" id="ccLoopBadge">日常巡检</span>
         </div>
 
-        <div class="ch-grid" id="ccChGrid"></div>
+        <ul class="tips-list" id="ccTipsList"></ul>
 
-        <!-- 24 小时滚动累计声纹与异常趋势图（右侧实时增长） -->
-        <article class="panel trend24-panel">
-          <div class="card-head-sm">
-            <strong>📈 24 小时全天候声学片段累计与异常监测趋势（随时间实时递增）</strong>
-            <span class="muted" id="trend24Meta">蓝色：各时段捕获声段数 · 橙红柱：疑似咳嗽脉冲 · 右侧实时累加中</span>
-          </div>
-          <canvas id="cc24hCanvas" width="1120" height="145" class="trend24-canvas"></canvas>
-        </article>
-
-        <div class="slim-summary" id="ccStep1Slim"></div>
-      </section>
-
-      <!-- ==================== 02 降噪 ==================== -->
-      <section class="step-view hidden" id="secStage2">
-        <div class="grid-2">
-          <article class="panel">
-            <div class="card-head-sm"><strong>降噪前后声谱对照</strong><span class="badge ok" id="ccS2CountBadge">0 段</span></div>
-            <img id="ccCompareImg" class="plot-img" alt="声谱对照图">
-          </article>
-          <article class="panel">
-            <div class="card-head-sm"><strong>端点切片标定</strong><div class="btn-row" id="ccS2Links"></div></div>
-            <img id="ccEndpointsImg" class="plot-img" alt="端点检测图">
-          </article>
+        <div class="tips-foot">
+          <button type="button" class="cp-pill-btn" id="ccAskCheapQuick">💰 更省钱办法？</button>
+          <button type="button" class="cp-pill-btn" id="ccAskSleepQuick">🌙 半夜能撑到天亮吗？</button>
+          <span class="vet-mini">⚕️ 具体用药请遵执业兽医现场诊断</span>
         </div>
-
-        <article class="panel">
-          <div class="card-head-sm"><strong>🎧 原声 vs 降噪输出对比试听</strong></div>
-          <div class="listen-compare" id="ccStagesAudio"></div>
-        </article>
-      </section>
-
-      <!-- ==================== 03 分类对比（去重后只留 1 张核心对比图 + 原声队列） ==================== -->
-      <section class="step-view hidden" id="secStage3">
-        <article class="panel cmp-hero" id="ccCompareHero">
-          <div class="card-head-sm">
-            <strong>🔬 调优前后对比实验（初版基线 vs CMN 校准）</strong>
-            <div class="btn-row">
-              <span class="badge danger" id="ccCmpStatusBadge">⚠️ 初版异常</span>
-              <a id="ccCsvLink" class="button sm hidden" download>⬇ CSV</a>
-              <button type="button" class="button primary sm" id="ccGoStep4Btn">查看 04 结果预警 →</button>
-            </div>
-          </div>
-
-          <div class="cmp-grid">
-            <div class="cmp-cards">
-              <div class="cmp-box before">
-                <div class="cb-tag">调优前 · 初版基线</div>
-                <div class="cb-num" id="ccBaseNum">--</div>
-                <div class="cb-sub" id="ccBaseSub">阈值 0.48 · 无 CMN</div>
-              </div>
-              <div class="cmp-mid-arrow">➜</div>
-              <div class="cmp-box after" id="ccAfterBox">
-                <div class="cb-tag">调优后 · CMN 校准</div>
-                <div class="cb-num" id="ccAfterNum">待调优</div>
-                <div class="cb-sub" id="ccAfterSub">阈值 0.62 · CMN 已开启</div>
-              </div>
-            </div>
-            <div class="cmp-chart-card">
-              <canvas id="ccCompareCanvas" width="560" height="175"></canvas>
-            </div>
-          </div>
-        </article>
-
-        <article class="panel">
-          <div class="card-head-sm">
-            <strong>🎧 疑似咳嗽原声回放（点击核听）</strong>
-            <span class="badge danger" id="ccCoughCountBadge">0 条</span>
-          </div>
-          <div id="ccCoughQueue" class="cough-queue-grid"></div>
-        </article>
-      </section>
-
-      <!-- ==================== 04 结果预警（高质感农户决策卡 · 一眼看懂 + 可听原声 + 可勾选执行） ==================== -->
-      <section class="step-view hidden" id="secStage4">
-        <article class="panel farmer-hero" id="ccAlertBox">
-          <!-- 顶部主视觉区：左 核心结论与环境标签 / 右 环形健康仪表 -->
-          <div class="fh-header">
-            <div class="fh-main">
-              <div class="fh-badge-row">
-                <span class="fv-pill" id="ccVerdictPill">🚨 需要马上查看</span>
-                <button type="button" class="play-proof-btn" id="ccPlayTopCoughBtn">🔊 听一下刚录到的咳嗽声</button>
-              </div>
-              <h2 class="fh-title" id="ccAlertTitle">C区发现疑似病鸡 · 听到 6 声咳嗽</h2>
-              <div class="fh-env-chips" id="ccFarmerSub"></div>
-            </div>
-
-            <div class="fh-gauge" id="ccGaugeWrap">
-              <div class="fh-ring" id="ccHealthRing">
-                <div class="fh-ring-inner">
-                  <strong id="ccHealthScoreNum">62</strong>
-                  <small>健康分</small>
-                </div>
-              </div>
-              <span class="fh-ring-lbl" id="ccHealthPill">高风险 · 需处理</span>
-            </div>
-          </div>
-
-          <!-- 鸡舍 A-D 四区空间位置示意条（一眼定位哪一格出问题） -->
-          <div class="coop-bay-wrap">
-            <div class="coop-bay-label"><span>🏠 鸡舍四区位置状态</span><small>点击步骤卡片可打钩标记完成</small></div>
-            <div class="zone-strip" id="ccZone4Grid"></div>
-          </div>
-
-          <!-- 3 步照做清单（无孤字换行、带关键指标角标、支持点击打钩） -->
-          <div class="todo-short" id="ccAdvice3"></div>
-
-          <!-- 底部操作与闭环进度栏 -->
-          <div class="fh-actions">
-            <button type="button" class="button primary lg" id="ccAdvanceLoopBtn">✓ 我已去鸡舍查看</button>
-            <button type="button" class="button lg ask-btn" id="ccAskCheapQuick">💰 有没有更省钱的办法？</button>
-            <button type="button" class="button lg ask-btn" id="ccAskSleepQuick">🌙 半夜能撑到天亮吗？</button>
-            <div class="fh-loop-end">
-              <span class="loop-pill" id="ccLoopBadge">处理进度：待核查</span>
-            </div>
-          </div>
-          <div class="fh-vet">
-            <span>⚕️ 用药合规说明：具体用药种类与剂量请由执业兽医结合现场诊断决定</span>
-            <span id="ccSavingHint">💡 分区精准管理预计可节省约 70% 盲目投药成本</span>
-          </div>
-        </article>
-      </section>
-    </div>
+      </article>
+    </section>
   </main>
 
+  <!-- 🔬 算法声谱与调优对比详情弹窗（需要看声谱图与CMN对比实验时一键展开，不打乱一屏总览） -->
+  <dialog id="algo-dialog" class="cp-dlg wide-dlg">
+    <div class="card-hd">
+      <strong>🔬 四阶段降噪声谱与 CMN 调优对比实验</strong>
+      <button class="icon-button" id="close-algo-dlg" type="button">×</button>
+    </div>
+    <div class="algo-dlg-grid">
+      <div class="algo-box">
+        <h4>降噪前后声谱对照</h4>
+        <img id="ccCompareImg" class="plot-img" alt="声谱对照图">
+      </div>
+      <div class="algo-box">
+        <h4>双门限端点切片标定</h4>
+        <img id="ccEndpointsImg" class="plot-img" alt="端点检测图">
+      </div>
+    </div>
+    <div class="listen-compare" id="ccStagesAudio"></div>
+    <div class="cmp-strip" id="ccCmpStrip">
+      <div class="cmp-pill before">调优前基线：<strong id="ccBaseNum">--</strong></div>
+      <span>➜</span>
+      <div class="cmp-pill after">CMN 校准后：<strong id="ccAfterNum">--</strong></div>
+      <span class="status-tag online" id="ccCmpStatusBadge">对比完成</span>
+    </div>
+  </dialog>
+
   <!-- 📱 手机端预览 -->
-  <dialog id="phone-dialog" class="phone-dlg">
-    <div class="card-head-sm"><strong>📱 手机端深夜告警</strong><button class="icon-button" id="close-phone-dlg">×</button></div>
+  <dialog id="phone-dialog" class="cp-dlg phone-dlg">
+    <div class="card-hd"><strong>📱 手机端深夜告警</strong><button class="icon-button" id="close-phone-dlg" type="button">×</button></div>
     <div class="phone-mock">
       <div class="pm-status-bar"><span>02:18</span><span>5G · 94%</span></div>
       <div class="pm-notif">
@@ -233,34 +320,34 @@
         <p id="pmNotifDesc">发现异常将实时推送到手机锁屏。</p>
       </div>
       <div class="pm-card"><div class="pm-c-lbl">处理状态</div><div class="pm-c-val" id="pmLoopState">未查看</div></div>
-      <button type="button" class="button primary" id="pmConfirmBtn">✓ 我已查看</button>
-      <button type="button" class="button" id="pmAskCheapBtn">💰 问更省钱办法</button>
+      <button type="button" class="cp-btn primary" id="pmConfirmBtn">✓ 我已查看</button>
+      <button type="button" class="cp-btn" id="pmAskCheapBtn">💰 问更省钱办法</button>
     </div>
   </dialog>
 
   <!-- 📤 导出报告 -->
-  <dialog id="export-dialog" class="export-dlg">
-    <div class="card-head-sm"><strong>📤 导出监测报告</strong><button class="icon-button" id="close-export-dlg">×</button></div>
+  <dialog id="export-dialog" class="cp-dlg export-dlg">
+    <div class="card-hd"><strong>📤 导出监测报告</strong><button class="icon-button" id="close-export-dlg" type="button">×</button></div>
     <div class="exp-tabs">
-      <button type="button" class="button sm exp-fmt active" data-fmt="html">HTML 报告</button>
-      <button type="button" class="button sm exp-fmt" data-fmt="csv">CSV 台账</button>
-      <button type="button" class="button sm exp-fmt" data-fmt="json">JSON 数据</button>
+      <button type="button" class="cp-btn exp-fmt active" data-fmt="html">HTML 报告</button>
+      <button type="button" class="cp-btn exp-fmt" data-fmt="csv">CSV 台账</button>
+      <button type="button" class="cp-btn exp-fmt" data-fmt="json">JSON 数据</button>
     </div>
     <textarea id="expPreview" class="exp-preview" readonly rows="9"></textarea>
     <div class="form-actions">
-      <span id="expStatus" class="muted" style="margin-right:auto;font-size:12px;">已生成</span>
-      <button type="button" class="button" id="expCopyBtn">复制</button>
-      <button type="button" class="button primary" id="expDownloadBtn">下载</button>
+      <span id="expStatus" class="muted">已生成</span>
+      <button type="button" class="cp-btn" id="expCopyBtn">复制</button>
+      <button type="button" class="cp-btn primary" id="expDownloadBtn">下载</button>
     </div>
   </dialog>
 
-  <!-- 🐥 3D 像素小鸡 AI 助手（统一收口：报警提醒 + 点开直接对话，绝不遮挡正文） -->
+  <!-- 🐥 3D 像素小鸡 AI 助手（角落陪伴，点击随时对话） -->
   <div class="cc-chick-drawer hidden" id="ccChickDrawer" role="dialog" aria-label="慧听禽医问答">
     <div class="ca-head">
       <span>🐥 慧听禽医 · 在线问答</span>
       <button type="button" class="ca-close" id="ccDrawerClose">×</button>
     </div>
-    <div class="ai-chips" style="margin-bottom:8px;">
+    <div class="ai-chips">
       <button type="button" class="chip" data-ask="该区咳嗽增多，应先检查哪些情况？">🔍 先查什么？</button>
       <button type="button" class="chip" data-ask="有没有更便宜的方法？">💰 更省钱办法？</button>
       <button type="button" class="chip" data-ask="我现在在睡觉，能不能撑到天亮再处理？">🌙 能撑到天亮吗？</button>
@@ -268,24 +355,12 @@
     <div id="ccChatLog" class="chat-log"></div>
     <form id="ccChatForm" class="chat-form">
       <input type="text" id="ccChatInput" placeholder="直接打字提问..." autocomplete="off">
-      <button type="submit" class="button primary sm">发送</button>
+      <button type="submit" class="cp-btn primary">发送</button>
     </form>
   </div>
 
-  <div class="cc-chick-alarm hidden" id="ccChickAlarm" role="alert">
-    <div class="ca-head">
-      <span>🚨 慧听禽医 · 报警提醒</span>
-      <button type="button" class="ca-close" id="ccAlarmClose">×</button>
-    </div>
-    <p id="ccAlarmText">发现疑似病鸡咳嗽，请尽快查看！</p>
-    <div class="ca-btns">
-      <button type="button" class="button primary sm" id="ccAlarmViewBtn">查看结果</button>
-      <button type="button" class="button sm" id="ccAlarmCheapBtn">💰 更省钱办法</button>
-    </div>
-  </div>
-
   <button type="button" class="cc-chick-fab" id="ccChickFab" title="慧听禽医 AI">
-    <span class="cc-chick-bubble" id="ccChickBubble">叽~ 听鸡舍中</span>
+    <span class="cc-chick-bubble" id="ccChickBubble">叽~ 24h 实时听舍中</span>
     <span class="cc-chick-stage" aria-hidden="true">
       <span class="cc-chick-ring"></span>
       <svg class="cc-chick-svg" viewBox="0 0 18 18" shape-rendering="crispEdges">
@@ -306,6 +381,6 @@
   </button>
 
   <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
-  <script src="command-center.js?v=19"></script>
+  <script src="command-center.js?v=24"></script>
 </body>
 </html>
