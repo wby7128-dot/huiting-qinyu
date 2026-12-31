@@ -438,11 +438,13 @@ body::after,
   letter-spacing: 0.08em;
 }
 
-/* 隐藏不需要的顶栏按钮（隔空手势 / 喊慧听唤醒 / 真实样本演示 / 架构） */
+/* 隐藏不需要的顶栏按钮（隔空手势 / 喊慧听唤醒 / 真实样本演示 / 架构 / 全屏 / 切换经典版） */
 #airGestureBtn,
 #wakeVoiceBtn,
 #autoDemoBtn,
-#archBtn {
+#archBtn,
+#fullscreenBtn,
+#interfaceToggle {
   display: none !important;
 }
 
