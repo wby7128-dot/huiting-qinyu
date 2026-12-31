@@ -549,183 +549,19 @@ body {
   color: #fff;
 }
 
-/* ==================== 打破常规的不对称 Bento 顶部剧场 ==================== */
-.bento-hero {
-  display: grid;
-  grid-template-columns: 1.95fr 1fr;
-  gap: 12px;
-  align-items: stretch;
-}
-
-.bento-stage {
-  position: relative;
-  overflow: hidden;
-  border-radius: 18px 18px 18px 6px;
-}
-.bento-stage::before {
-  content: "";
-  position: absolute;
-  top: 0; left: 24px; right: 24px; height: 2px;
-  background: linear-gradient(90deg, #34d399, #38bdf8 35%, #fbbf24 70%, #f87171);
-  opacity: 0.72;
-}
-
-/* 打破常规：4 个波形卡采用“左双小纵列 + 右双大主卡”错落 Bento 网格 */
-.ch-bento-grid {
-  display: grid;
-  grid-template-columns: 0.92fr 1.12fr 1.12fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 10px;
-}
-.ch-bento-grid .ch-row {
-  position: relative;
-  overflow: hidden;
-  border-radius: 13px;
-  padding: 10px 12px;
-  justify-content: space-between;
-}
-/* A区 / B区：左侧叠放紧凑卡 */
-.ch-bento-grid #chRow0 { grid-column: 1; grid-row: 1; border-left: 3px solid #34d399; }
-.ch-bento-grid #chRow1 { grid-column: 1; grid-row: 2; border-left: 3px solid #38bdf8; }
-/* C区 / D区：右侧跨两行的高耸焦点波形卡，视觉反差拉满 */
-.ch-bento-grid #chRow2 {
-  grid-column: 2; grid-row: 1 / span 2;
-  border-left: 3px solid #fbbf24;
-  background: radial-gradient(ellipse at 85% 15%, rgba(251, 191, 36, 0.11), rgba(9, 18, 33, 0.78) 68%);
-}
-.ch-bento-grid #chRow3 {
-  grid-column: 3; grid-row: 1 / span 2;
-  border-left: 3px solid #f87171;
-  background: radial-gradient(ellipse at 85% 15%, rgba(248, 113, 113, 0.13), rgba(22, 12, 22, 0.78) 68%);
-}
-
-/* 巨幅透明区号水印，打破传统表格感 */
-.ch-watermark {
-  position: absolute;
-  right: 10px;
-  bottom: 24px;
-  font-family: "JetBrains Mono", Consolas, sans-serif;
-  font-size: 54px;
-  font-weight: 900;
-  line-height: 1;
-  opacity: 0.055;
-  pointer-events: none;
-  user-select: none;
-}
-.ch-bento-grid #chRow2 .ch-watermark,
-.ch-bento-grid #chRow3 .ch-watermark {
-  font-size: 86px;
-  bottom: 34px;
-}
-
-.ch-bento-grid #chRow2 .ch-row-main,
-.ch-bento-grid #chRow3 .ch-row-main {
+/* 置顶四路实时收音 2x2 宽幅对比网格 */
+.ch-rows {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 10px;
-  flex: 1;
-}
-.ch-bento-grid #chRow2 .ch-top-line,
-.ch-bento-grid #chRow3 .ch-top-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 8px;
 }
-.ch-bento-grid #chRow2 .ch-track,
-.ch-bento-grid #chRow3 .ch-track {
-  height: 112px;
-  border-radius: 10px;
-}
-.ch-bento-grid #chRow0 .ch-track,
-.ch-bento-grid #chRow1 .ch-track {
-  height: 36px;
-}
-.ch-bento-grid #chRow0 .ch-env-strip,
-.ch-bento-grid #chRow1 .ch-env-strip {
-  font-size: 10.5px;
-  gap: 5px;
-}
-
-/* 右侧纵塔：诊断结论 + 环形分布一体卡 */
-.verdict-tower {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
-  border-radius: 18px 6px 18px 18px;
-  background:
-    radial-gradient(ellipse 320px 180px at 12% 14%, rgba(34, 197, 94, 0.14), transparent 72%),
-    var(--card-bg);
-  border-color: rgba(45, 212, 191, 0.28);
-}
-.verdict-tower.is-alert {
-  background:
-    radial-gradient(ellipse 340px 200px at 12% 14%, rgba(239, 68, 68, 0.20), transparent 74%),
-    var(--card-bg);
-  border-color: rgba(248, 113, 113, 0.50);
-}
-.verdict-tower.is-alert .vb-orb {
-  background: radial-gradient(circle at 32% 30%, #fca5a5 0%, #ef4444 55%, #991b1b 100%);
-  box-shadow: 0 0 24px rgba(239, 68, 68, 0.58), 0 0 0 6px rgba(239, 68, 68, 0.13);
-  animation: orbPulse 1.6s ease-in-out infinite;
-}
-.vt-top {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-}
-.vt-head {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-.vt-head h2 {
-  margin: 0;
-  font-size: 16.5px;
-  line-height: 1.28;
-  font-weight: 800;
-  color: #f8fafc;
-}
-.vt-desc {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: #94a3b8;
-}
-.vt-divider {
-  height: 1px;
-  background: linear-gradient(90deg, rgba(56, 189, 248, 0.25), rgba(148, 163, 184, 0.08));
-}
-.vt-dist {
-  padding-top: 2px;
-}
-
-/* 不对称下层三联甲板 */
-.bento-deck {
+.ch-rows.ch-rows-2x2 {
   display: grid;
-  grid-template-columns: 0.96fr 1.36fr 1fr;
-  gap: 12px;
-  align-items: stretch;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
-.bento-deck .cough-list-grid {
-  grid-template-columns: 1fr;
-  max-height: 165px;
-}
-
-@media (max-width: 1180px) {
-  .bento-hero, .bento-deck, .ch-bento-grid {
-    grid-template-columns: 1fr;
-  }
-  .ch-bento-grid #chRow0,
-  .ch-bento-grid #chRow1,
-  .ch-bento-grid #chRow2,
-  .ch-bento-grid #chRow3 {
-    grid-column: 1;
-    grid-row: auto;
-  }
+.ch-rows.ch-rows-2x2 .ch-track {
+  height: 36px;
 }
 .ch-row {
   display: flex;
