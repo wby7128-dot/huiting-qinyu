@@ -840,6 +840,8 @@
     render();
   });
 
+  $('open-history-dlg')?.addEventListener('click', () => $('history-dialog')?.showModal());
+  $('close-history-dlg')?.addEventListener('click', () => $('history-dialog')?.close());
   $('open-algo-detail')?.addEventListener('click', () => $('algo-dialog')?.showModal());
   $('close-algo-dlg')?.addEventListener('click', () => $('algo-dialog')?.close());
 
