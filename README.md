@@ -18,6 +18,7 @@
 - `algo_pack/岗位4_慧听禽语网页算法联调包/HT4/`：本机 Flask 真实算法后端（`app.py`、`preprocess.py`、`endpoint.py`、`classifier.py`、`rf_final.npz`）
 - `algo_pack/岗位4_慧听禽语网页算法联调包/HT4/command_center.py`：岗位 4 JSON API、SQLite 数据层和 Socket.IO 事件发布
 - `algo_pack/岗位4_慧听禽语网页算法联调包/HT4/ui/command-center.*`：四人协同驾驶舱页面
+- `algo_pack/岗位3_特征分类/HT3/`：岗位 3 二分类随机森林（`ht3_3class.py`、`feedback.py`、`train3.py`、`forest3.npz`、复核回流切片 `training_data/`），由 `server.py` 在本机调用 `bat/ht3class.bat` 实算推理；原始数据集、虚拟环境与运行产物未入库
 
 ## 本地运行
 
