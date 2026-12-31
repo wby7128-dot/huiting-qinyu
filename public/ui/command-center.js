@@ -66,10 +66,10 @@
   let realPlayHead = 0;
   const mon = {
     channels: [
-      { id: 'CH1', zone: 'A区', sub: '0声 · 安静平稳', level: 'ok', audioUrl: 'audio_zones/zone_A.wav', sourceName: '示例音频7.wav', baseDb: -38.9, db: -38.9, coughs: 0, burstLeft: 0, burstAmp: 0, burstKind: 'norm', realSamples: null, realDbs: null, realTags: null, buf: [], tagBuf: [] },
-      { id: 'CH2', zone: 'B区', sub: '1声 · 高响度活跃', level: 'warn', audioUrl: 'audio_zones/zone_B.wav', sourceName: '示例音频4.wav', baseDb: -35.8, db: -35.8, coughs: 1, burstLeft: 0, burstAmp: 0, burstKind: 'norm', realSamples: null, realDbs: null, realTags: null, buf: [], tagBuf: [] },
-      { id: 'CH3', zone: 'C区', sub: '4声 · 25.6×尖峰', level: 'alert', audioUrl: 'audio_zones/zone_C.wav', sourceName: '示例音频1.wav', baseDb: -50.1, db: -50.1, coughs: 4, burstLeft: 18, burstAmp: 0.94, burstKind: 'cough', realSamples: null, realDbs: null, realTags: null, buf: [], tagBuf: [] },
-      { id: 'CH4', zone: 'D区', sub: '6声 · 密集连咳', level: 'danger', audioUrl: 'audio_zones/zone_D.wav', sourceName: '示例音频3.wav', baseDb: -34.5, db: -34.5, coughs: 6, burstLeft: 14, burstAmp: 0.9, burstKind: 'cough', realSamples: null, realDbs: null, realTags: null, buf: [], tagBuf: [] }
+      { id: 'CH1', zone: 'A区', sub: '0声 · 安静平稳', level: 'ok', temp: '23.1', humi: 55, fan: '2档·中强', envDb: 58, audioUrl: 'audio_zones/zone_A.wav', sourceName: '示例音频7.wav', baseDb: -38.9, db: -38.9, coughs: 0, burstLeft: 0, burstAmp: 0, burstKind: 'norm', realSamples: null, realDbs: null, realTags: null, buf: [], tagBuf: [] },
+      { id: 'CH2', zone: 'B区', sub: '1声 · 高响度活跃', level: 'warn', temp: '23.3', humi: 58, fan: '2档·中强', envDb: 63, audioUrl: 'audio_zones/zone_B.wav', sourceName: '示例音频4.wav', baseDb: -35.8, db: -35.8, coughs: 1, burstLeft: 0, burstAmp: 0, burstKind: 'norm', realSamples: null, realDbs: null, realTags: null, buf: [], tagBuf: [] },
+      { id: 'CH3', zone: 'C区', sub: '4声 · 25.6×尖峰', level: 'alert', temp: '23.4', humi: 64, fan: '2档·中强', envDb: 64, audioUrl: 'audio_zones/zone_C.wav', sourceName: '示例音频1.wav', baseDb: -50.1, db: -50.1, coughs: 4, burstLeft: 18, burstAmp: 0.94, burstKind: 'cough', realSamples: null, realDbs: null, realTags: null, buf: [], tagBuf: [] },
+      { id: 'CH4', zone: 'D区', sub: '6声 · 密集连咳', level: 'danger', temp: '23.6', humi: 66, fan: '2档·中强', envDb: 67, audioUrl: 'audio_zones/zone_D.wav', sourceName: '示例音频3.wav', baseDb: -34.5, db: -34.5, coughs: 6, burstLeft: 14, burstAmp: 0.9, burstKind: 'cough', realSamples: null, realDbs: null, realTags: null, buf: [], tagBuf: [] }
     ],
     // 近 17 天鸡群咳嗽频次走势（最后一点代表“今日实时”）
     trend17Base: [210, 235, 290, 640, 495, 340, 265, 230, 198, 224, 260, 245, 215, 190, 228, 252, 240],
@@ -123,16 +123,24 @@
     wrap.dataset.built = '1';
     wrap.innerHTML = mon.channels.map((c, idx) => `
       <div class="ch-row ${c.level === 'danger' ? 'danger-row' : ''}" id="chRow${idx}" title="实测对比音源：${esc(c.sourceName)}">
-        <span class="ch-code">${c.id}</span>
-        <div class="ch-zone-box">
-          <span class="ch-zone">${c.zone}</span>
-          <span class="ch-tag-sub ${c.level}" id="chSub${idx}">${c.sub}</span>
+        <div class="ch-row-main">
+          <span class="ch-code">${c.id}</span>
+          <div class="ch-zone-box">
+            <span class="ch-zone">${c.zone}</span>
+            <span class="ch-tag-sub ${c.level}" id="chSub${idx}">${c.sub}</span>
+          </div>
+          <div class="ch-track">
+            <canvas class="ch-mini-cv" id="chMiniCv${idx}" width="320" height="36"></canvas>
+          </div>
+          <span class="ch-pill" id="chPill${idx}">${c.db.toFixed(0)} dB</span>
+          <button type="button" class="ch-listen-btn" data-ch-audio="${esc(c.audioUrl)}" title="试听 ${c.zone} 真实对比音频">▶ 听</button>
         </div>
-        <div class="ch-track">
-          <canvas class="ch-mini-cv" id="chMiniCv${idx}" width="320" height="26"></canvas>
+        <div class="ch-env-strip">
+          <span>🌡️ 温度 <b>${c.temp}℃</b></span>
+          <span class="${c.humi >= 62 ? 'warn-txt' : ''}">💧 湿度 <b>${c.humi}%${c.humi >= 62 ? '·偏潮' : ''}</b></span>
+          <span>🌀 风机 <b>${c.fan}</b></span>
+          <span>🔊 声级 <b id="chEnvDb${idx}">${c.envDb} dB</b></span>
         </div>
-        <span class="ch-pill" id="chPill${idx}">${c.db.toFixed(0)} dB</span>
-        <button type="button" class="ch-listen-btn" data-ch-audio="${esc(c.audioUrl)}" title="试听 ${c.zone} 真实对比音频">▶ 听</button>
       </div>
     `).join('');
   }
@@ -206,6 +214,13 @@
 
     mon.liveEnvDb = 61 + Math.round(Math.random() * 3) + (mon.channels.some((c) => c.burstLeft > 0) ? 3 : 0);
     if ($('envNoiseDb')) $('envNoiseDb').textContent = String(mon.liveEnvDb);
+    mon.channels.forEach((c, idx) => {
+      const el = $(`chEnvDb${idx}`);
+      if (el) {
+        const liveVal = Math.max(54, Math.min(74, c.envDb + Math.round((Math.random() - 0.5) * 2)));
+        el.textContent = `${liveVal} dB`;
+      }
+    });
 
     syncChannelBadges();
     drawTrend17();

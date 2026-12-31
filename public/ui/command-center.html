@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#060d18">
   <title>慧听禽语 · 声纹监测驾驶舱</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="command-center.css?v=23">
+  <link rel="stylesheet" href="command-center.css?v=24">
 </head>
 <body>
   <!-- 深空星点与科技网格背景 -->
@@ -64,6 +64,7 @@
             </div>
           </div>
           <div class="chd-right">
+            <span class="status-tag subtle" id="envHealthTag">健康分 94</span>
             <button type="button" class="cp-pill-btn" id="ch3FaultToggleBtn" title="演示第3路故障与恢复">⚠️ 模拟CH3故障</button>
             <span class="status-tag online" id="chGlobalTag">实时收音中</span>
           </div>
@@ -118,41 +119,8 @@
         </article>
       </div>
 
-      <!-- 右栏 -->
+      <!-- 右栏：本次结果分布 + 饲养观察提示 -->
       <div class="mid-right">
-        <!-- 环境与声参参考 -->
-        <article class="cp-card env-panel">
-          <div class="card-hd">
-            <div class="chd-left">
-              <span class="chd-ico">🌡️</span>
-              <div>
-                <h3>环境与声参参考</h3>
-                <p>本场舍当前实测参考值</p>
-              </div>
-            </div>
-            <span class="status-tag subtle" id="envHealthTag">健康分 94</span>
-          </div>
-
-          <div class="env-grid">
-            <div class="env-box">
-              <span class="eb-lbl">舍内温度</span>
-              <div class="eb-val"><strong id="envTemp">23.4</strong><small>℃</small></div>
-            </div>
-            <div class="env-box" id="envHumiBox">
-              <span class="eb-lbl">相对湿度</span>
-              <div class="eb-val"><strong id="envHumi">64</strong><small id="envHumiUnit">%</small></div>
-            </div>
-            <div class="env-box">
-              <span class="eb-lbl">风机档位</span>
-              <div class="eb-val"><strong>2</strong><small>档 · 中强</small></div>
-            </div>
-            <div class="env-box">
-              <span class="eb-lbl">环境声级</span>
-              <div class="eb-val"><strong id="envNoiseDb">62</strong><small>dB</small></div>
-            </div>
-          </div>
-        </article>
-
         <!-- 本次结果分布 -->
         <article class="cp-card dist-card">
           <div class="card-hd">
@@ -192,12 +160,33 @@
             </div>
           </div>
         </article>
+
+        <!-- 饲养观察提示 -->
+        <article class="cp-card tips-card">
+          <div class="card-hd">
+            <div class="chd-left">
+              <span class="chd-ico">💡</span>
+              <div>
+                <h3>饲养观察提示</h3>
+                <p>结合本次监测结果建议现场留意</p>
+              </div>
+            </div>
+            <span class="status-tag subtle" id="ccLoopBadge">日常巡检</span>
+          </div>
+
+          <ul class="tips-list" id="ccTipsList"></ul>
+
+          <div class="tips-foot">
+            <button type="button" class="cp-pill-btn" id="ccAskCheapQuick">💰 更省钱办法？</button>
+            <button type="button" class="cp-pill-btn" id="ccAskSleepQuick">🌙 半夜能撑到天亮吗？</button>
+            <span class="vet-mini">⚕️ 具体用药请遵执业兽医现场诊断</span>
+          </div>
+        </article>
       </div>
     </section>
 
-    <!-- ==================== 第三行：往期健康趋势 / 饲养观察提示 ==================== -->
-    <section class="bot-grid bot-grid-2">
-      <!-- 往期健康趋势 -->
+    <!-- ==================== 第三行：往期健康趋势（全宽走势图） ==================== -->
+    <section class="bot-full">
       <article class="cp-card trend-card">
         <div class="card-hd">
           <div class="chd-left">
@@ -210,29 +199,7 @@
           <span class="status-tag cyan">趋势参考</span>
         </div>
         <div class="trend-wrap">
-          <canvas id="trend17Canvas" width="540" height="165"></canvas>
-        </div>
-      </article>
-
-      <!-- 饲养观察提示 -->
-      <article class="cp-card tips-card">
-        <div class="card-hd">
-          <div class="chd-left">
-            <span class="chd-ico">💡</span>
-            <div>
-              <h3>饲养观察提示</h3>
-              <p>结合本次监测结果建议现场留意</p>
-            </div>
-          </div>
-          <span class="status-tag subtle" id="ccLoopBadge">日常巡检</span>
-        </div>
-
-        <ul class="tips-list" id="ccTipsList"></ul>
-
-        <div class="tips-foot">
-          <button type="button" class="cp-pill-btn" id="ccAskCheapQuick">💰 更省钱办法？</button>
-          <button type="button" class="cp-pill-btn" id="ccAskSleepQuick">🌙 半夜能撑到天亮吗？</button>
-          <span class="vet-mini">⚕️ 具体用药请遵执业兽医现场诊断</span>
+          <canvas id="trend17Canvas" width="1120" height="145"></canvas>
         </div>
       </article>
     </section>
@@ -335,6 +302,6 @@
   </button>
 
   <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
-  <script src="command-center.js?v=26"></script>
+  <script src="command-center.js?v=27"></script>
 </body>
 </html>
