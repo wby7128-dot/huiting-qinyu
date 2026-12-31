@@ -121,8 +121,42 @@
     const wrap = $('ccChRows');
     if (!wrap || wrap.dataset.built) return;
     wrap.dataset.built = '1';
-    wrap.innerHTML = mon.channels.map((c, idx) => `
+    wrap.innerHTML = mon.channels.map((c, idx) => {
+      const isTall = idx >= 2;
+      const letter = c.zone.charAt(0);
+      if (isTall) {
+        return `
       <div class="ch-row ${c.level === 'danger' ? 'danger-row' : ''}" id="chRow${idx}" title="实测对比音源：${esc(c.sourceName)}">
+        <span class="ch-watermark" aria-hidden="true">${letter}</span>
+        <div class="ch-row-main">
+          <div class="ch-top-line">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="ch-code">${c.id}</span>
+              <div class="ch-zone-box">
+                <span class="ch-zone">${c.zone}</span>
+                <span class="ch-tag-sub ${c.level}" id="chSub${idx}">${c.sub}</span>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="ch-pill" id="chPill${idx}">${c.db.toFixed(0)} dB</span>
+              <button type="button" class="ch-listen-btn" data-ch-audio="${esc(c.audioUrl)}" title="试听 ${c.zone} 真实对比音频">▶ 听</button>
+            </div>
+          </div>
+          <div class="ch-track">
+            <canvas class="ch-mini-cv" id="chMiniCv${idx}" width="360" height="112"></canvas>
+          </div>
+        </div>
+        <div class="ch-env-strip">
+          <span>🌡️ <b>${c.temp}℃</b></span>
+          <span class="${c.humi >= 62 ? 'warn-txt' : ''}">💧 <b>${c.humi}%${c.humi >= 62 ? '·偏潮' : ''}</b></span>
+          <span>🌀 <b>${c.fan}</b></span>
+          <span>🔊 <b id="chEnvDb${idx}">${c.envDb} dB</b></span>
+        </div>
+      </div>`;
+      }
+      return `
+      <div class="ch-row" id="chRow${idx}" title="实测对比音源：${esc(c.sourceName)}">
+        <span class="ch-watermark" aria-hidden="true">${letter}</span>
         <div class="ch-row-main">
           <span class="ch-code">${c.id}</span>
           <div class="ch-zone-box">
@@ -130,19 +164,19 @@
             <span class="ch-tag-sub ${c.level}" id="chSub${idx}">${c.sub}</span>
           </div>
           <div class="ch-track">
-            <canvas class="ch-mini-cv" id="chMiniCv${idx}" width="320" height="36"></canvas>
+            <canvas class="ch-mini-cv" id="chMiniCv${idx}" width="260" height="36"></canvas>
           </div>
           <span class="ch-pill" id="chPill${idx}">${c.db.toFixed(0)} dB</span>
           <button type="button" class="ch-listen-btn" data-ch-audio="${esc(c.audioUrl)}" title="试听 ${c.zone} 真实对比音频">▶ 听</button>
         </div>
         <div class="ch-env-strip">
-          <span>🌡️ 温度 <b>${c.temp}℃</b></span>
-          <span class="${c.humi >= 62 ? 'warn-txt' : ''}">💧 湿度 <b>${c.humi}%${c.humi >= 62 ? '·偏潮' : ''}</b></span>
-          <span>🌀 风机 <b>${c.fan}</b></span>
-          <span>🔊 声级 <b id="chEnvDb${idx}">${c.envDb} dB</b></span>
+          <span>🌡️ <b>${c.temp}℃</b></span>
+          <span>💧 <b>${c.humi}%</b></span>
+          <span>🌀 <b>${c.fan}</b></span>
+          <span>🔊 <b id="chEnvDb${idx}">${c.envDb} dB</b></span>
         </div>
-      </div>
-    `).join('');
+      </div>`;
+    }).join('');
   }
   buildChannelRows();
 

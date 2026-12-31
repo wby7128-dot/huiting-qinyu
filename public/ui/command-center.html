@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#060d18">
   <title>慧听禽语 · 声纹监测驾驶舱</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="command-center.css?v=24">
+  <link rel="stylesheet" href="command-center.css?v=25">
 </head>
 <body>
   <!-- 深空星点与科技网格背景 -->
@@ -52,154 +52,140 @@
       </div>
     </header>
 
-    <!-- ==================== 第一行：四路实时收音（A区 / B区 / C区 / D区 置顶 2×2 宽幅对比） ==================== -->
-    <section class="top-ch-section" aria-label="四路实时收音">
-      <article class="cp-card ch-panel">
+    <!-- ==================== 不对称 Bento 顶部声学剧场（左/中：A-D 四区波形矩阵 + 环境声参 | 右：实时诊断与健康环塔） ==================== -->
+    <section class="bento-hero" aria-label="四路声纹与实时诊断">
+      <!-- 左侧主舞台：四路实时收音（打破常规不对称 Bento 编排：平静区紧凑横条 + 异常区高耸主卡） -->
+      <article class="cp-card ch-panel bento-stage">
         <div class="card-hd">
           <div class="chd-left">
             <span class="chd-ico">🎙️</span>
             <div>
-              <h3>四路实时收音（A–D 四区对比）</h3>
-              <p>与后台采集端同步实时波形、电平与在线状态，点击右侧按钮可直接对比试听</p>
+              <h3>A–D 四区声纹实时剧场</h3>
+              <p>四区各自独立纯色波形 + 实时温湿度/风机/声级内嵌，点击右侧直接对比试听</p>
             </div>
           </div>
           <div class="chd-right">
-            <span class="status-tag subtle" id="envHealthTag">健康分 94</span>
             <button type="button" class="cp-pill-btn" id="ch3FaultToggleBtn" title="演示第3路故障与恢复">⚠️ 模拟CH3故障</button>
             <span class="status-tag online" id="chGlobalTag">实时收音中</span>
           </div>
         </div>
 
-        <div class="ch-rows ch-rows-2x2" id="ccChRows"></div>
+        <div class="ch-bento-grid" id="ccChRows"></div>
+      </article>
+
+      <!-- 右侧纵塔：总体结论 + 环形分布一体卡 -->
+      <article class="cp-card verdict-tower" id="verdictBanner">
+        <div class="vt-top">
+          <div class="vb-orb" id="verdictOrb" aria-hidden="true"></div>
+          <div class="vt-head">
+            <span class="status-tag subtle" id="envHealthTag">健康分 94</span>
+            <h2 id="verdictTitle">本次监测未发现明显咳嗽异常</h2>
+          </div>
+        </div>
+        <p class="vt-desc" id="verdictDesc">本次采音片段呼吸声音整体平稳，可按日常节奏继续巡舍观察。</p>
+
+        <div class="vb-tools" id="verdictTools">
+          <button type="button" class="cp-btn gold hidden" id="ccPlayTopCoughBtn">🔊 核听咳嗽原声</button>
+          <button type="button" class="cp-btn primary hidden" id="ccAdvanceLoopBtn">✓ 我已去鸡舍查看</button>
+        </div>
+
+        <div class="vt-divider"></div>
+
+        <div class="dist-body vt-dist">
+          <div class="donut-box">
+            <canvas id="distDonutCanvas" width="142" height="142"></canvas>
+            <div class="donut-center">
+              <strong id="donutCenterNum">100%</strong>
+              <small id="donutCenterLbl">平稳率</small>
+            </div>
+          </div>
+          <div class="dist-legend">
+            <div class="dl-item">
+              <span class="dl-dot green"></span>
+              <span class="dl-name">呼吸正常</span>
+              <strong id="dlNormalTxt">18 段</strong>
+            </div>
+            <div class="dl-item">
+              <span class="dl-dot red"></span>
+              <span class="dl-name">疑似咳嗽</span>
+              <strong id="dlCoughTxt">0 段</strong>
+            </div>
+            <div class="dl-zone-row" id="dlZoneRow">
+              <span class="z-chip ok">A区 正常</span>
+              <span class="z-chip ok">B区 正常</span>
+              <span class="z-chip ok">C区 正常</span>
+              <span class="z-chip">D区 待机</span>
+            </div>
+          </div>
+        </div>
       </article>
     </section>
 
-    <!-- ==================== 第二行：左（总体结论 + 留意片段） / 右（环境声参 + 结果分布） ==================== -->
-    <section class="mid-grid">
-      <!-- 左栏 -->
-      <div class="mid-left">
-        <!-- 总体监测结论横幅 -->
-        <article class="cp-card verdict-banner" id="verdictBanner">
-          <div class="vb-orb" id="verdictOrb" aria-hidden="true"></div>
-          <div class="vb-main">
-            <h2 id="verdictTitle">本次监测未发现明显咳嗽异常</h2>
-            <p id="verdictDesc">本次采音片段呼吸声音整体平稳，可按日常节奏继续巡舍观察。</p>
-          </div>
-          <div class="vb-tools" id="verdictTools">
-            <button type="button" class="cp-btn gold hidden" id="ccPlayTopCoughBtn">🔊 核听咳嗽原声</button>
-            <button type="button" class="cp-btn primary hidden" id="ccAdvanceLoopBtn">✓ 我已去鸡舍查看</button>
-          </div>
-        </article>
-
-        <!-- 本次需要留意的片段 -->
-        <article class="cp-card attention-card">
-          <div class="card-hd">
-            <div class="chd-left">
-              <span class="chd-ico">🔔</span>
-              <div>
-                <h3>本次需要留意的片段</h3>
-                <p>疑似咳嗽时间点，可结合现场巡听观察鸡群状态</p>
-              </div>
-            </div>
-            <div class="chd-right">
-              <a id="ccCsvLink" class="cp-pill-btn hidden" download>⬇ CSV</a>
-              <span class="count-pill" id="coughCountPill">0 条</span>
+    <!-- ==================== 不对称下层甲板：左(留意片段 0.95fr) / 中(往期趋势 1.35fr) / 右(饲养提示 1fr) ==================== -->
+    <section class="bento-deck">
+      <!-- 本次需要留意的片段 -->
+      <article class="cp-card attention-card">
+        <div class="card-hd">
+          <div class="chd-left">
+            <span class="chd-ico">🔔</span>
+            <div>
+              <h3>本次需要留意的片段</h3>
+              <p>疑似咳嗽时间点与原声核听</p>
             </div>
           </div>
+          <div class="chd-right">
+            <a id="ccCsvLink" class="cp-pill-btn hidden" download>⬇ CSV</a>
+            <span class="count-pill" id="coughCountPill">0 条</span>
+          </div>
+        </div>
 
-          <div class="attention-body" id="attentionBody">
-            <div class="empty-well">
-              <span class="ew-ico">✅</span>
-              <div>
-                <strong>本次没有需要留意的片段</strong>
-                <p>所有采音片段声音表现平稳。</p>
-              </div>
+        <div class="attention-body" id="attentionBody">
+          <div class="empty-well">
+            <span class="ew-ico">✅</span>
+            <div>
+              <strong>本次没有需要留意的片段</strong>
+              <p>所有采音片段声音表现平稳。</p>
             </div>
           </div>
-        </article>
-      </div>
+        </div>
+      </article>
 
-      <!-- 右栏：本次结果分布 + 饲养观察提示 -->
-      <div class="mid-right">
-        <!-- 本次结果分布 -->
-        <article class="cp-card dist-card">
-          <div class="card-hd">
-            <div class="chd-left">
-              <span class="chd-ico">🥧</span>
-              <div>
-                <h3>本次结果分布</h3>
-                <p>疑似咳嗽 vs 呼吸正常</p>
-              </div>
-            </div>
-          </div>
-          <div class="dist-body">
-            <div class="donut-box">
-              <canvas id="distDonutCanvas" width="142" height="142"></canvas>
-              <div class="donut-center">
-                <strong id="donutCenterNum">100%</strong>
-                <small id="donutCenterLbl">平稳率</small>
-              </div>
-            </div>
-            <div class="dist-legend">
-              <div class="dl-item">
-                <span class="dl-dot green"></span>
-                <span class="dl-name">呼吸正常</span>
-                <strong id="dlNormalTxt">18 段</strong>
-              </div>
-              <div class="dl-item">
-                <span class="dl-dot red"></span>
-                <span class="dl-name">疑似咳嗽</span>
-                <strong id="dlCoughTxt">0 段</strong>
-              </div>
-              <div class="dl-zone-row" id="dlZoneRow">
-                <span class="z-chip ok">A区 正常</span>
-                <span class="z-chip ok">B区 正常</span>
-                <span class="z-chip ok">C区 正常</span>
-                <span class="z-chip">D区 待机</span>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <!-- 饲养观察提示 -->
-        <article class="cp-card tips-card">
-          <div class="card-hd">
-            <div class="chd-left">
-              <span class="chd-ico">💡</span>
-              <div>
-                <h3>饲养观察提示</h3>
-                <p>结合本次监测结果建议现场留意</p>
-              </div>
-            </div>
-            <span class="status-tag subtle" id="ccLoopBadge">日常巡检</span>
-          </div>
-
-          <ul class="tips-list" id="ccTipsList"></ul>
-
-          <div class="tips-foot">
-            <button type="button" class="cp-pill-btn" id="ccAskCheapQuick">💰 更省钱办法？</button>
-            <button type="button" class="cp-pill-btn" id="ccAskSleepQuick">🌙 半夜能撑到天亮吗？</button>
-            <span class="vet-mini">⚕️ 具体用药请遵执业兽医现场诊断</span>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <!-- ==================== 第三行：往期健康趋势（全宽走势图） ==================== -->
-    <section class="bot-full">
+      <!-- 往期健康趋势 -->
       <article class="cp-card trend-card">
         <div class="card-hd">
           <div class="chd-left">
             <span class="chd-ico">📉</span>
             <div>
               <h3>往期健康趋势</h3>
-              <p>近 17 天鸡群咳嗽频次变化走势（含今日实时监测累加）</p>
+              <p>近 17 天鸡群咳嗽频次变化走势（含今日实时累加）</p>
             </div>
           </div>
           <span class="status-tag cyan">趋势参考</span>
         </div>
         <div class="trend-wrap">
-          <canvas id="trend17Canvas" width="1120" height="145"></canvas>
+          <canvas id="trend17Canvas" width="680" height="165"></canvas>
+        </div>
+      </article>
+
+      <!-- 饲养观察提示 -->
+      <article class="cp-card tips-card">
+        <div class="card-hd">
+          <div class="chd-left">
+            <span class="chd-ico">💡</span>
+            <div>
+              <h3>饲养观察提示</h3>
+              <p>结合本次结果建议现场留意</p>
+            </div>
+          </div>
+          <span class="status-tag subtle" id="ccLoopBadge">日常巡检</span>
+        </div>
+
+        <ul class="tips-list" id="ccTipsList"></ul>
+
+        <div class="tips-foot">
+          <button type="button" class="cp-pill-btn" id="ccAskCheapQuick">💰 更省钱办法？</button>
+          <button type="button" class="cp-pill-btn" id="ccAskSleepQuick">🌙 半夜能撑到天亮吗？</button>
+          <span class="vet-mini">⚕️ 具体用药遵执业兽医诊断</span>
         </div>
       </article>
     </section>
@@ -302,6 +288,6 @@
   </button>
 
   <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
-  <script src="command-center.js?v=27"></script>
+  <script src="command-center.js?v=28"></script>
 </body>
 </html>
