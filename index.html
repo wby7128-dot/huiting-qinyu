@@ -584,6 +584,122 @@
           </div>
         </section>
 
+        <!-- 从驾驶舱移入控制台的：本次监测结论 + 本次需要留意的片段 + 本次结果分布 -->
+        <section class="card console-summary-deck" id="consoleSummaryDeck" style="margin-bottom:14px;padding:16px 18px;border:1px solid rgba(56,189,248,0.22);background:rgba(12,24,38,0.78);">
+          <div style="display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,1fr);gap:16px;align-items:start;">
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div id="csVerdictBox" style="padding:14px 16px;border-radius:10px;border-left:4px solid #34d399;background:rgba(16,38,30,0.72);">
+                <div style="font-size:11px;letter-spacing:.12em;color:#86efac;font-weight:700;margin-bottom:4px;">本次监测结论</div>
+                <h3 id="csVerdictTitle" style="margin:0 0 4px;font-size:19px;color:#f8fafc;">本次监测未发现明显咳嗽异常</h3>
+                <p id="csVerdictDesc" style="margin:0;font-size:12.5px;color:#cbd5e1;">完成 01 采音 → 02 降噪切片 → 03 特征分类后，此处自动同步本轮监测结论与异常片段。</p>
+              </div>
+              <div style="padding:12px 14px;border-radius:10px;border:1px solid rgba(148,163,184,0.16);background:rgba(9,18,30,0.62);">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                  <div>
+                    <strong style="font-size:14px;color:#f1f5f9;">🔔 本次需要留意的片段</strong>
+                    <div style="font-size:11.5px;color:#94a3b8;">疑似咳嗽时间点，可结合现场巡听观察鸡群状态</div>
+                  </div>
+                  <span id="csCoughCount" style="font-family:Consolas,monospace;font-size:20px;font-weight:800;color:#86efac;">0 条</span>
+                </div>
+                <div id="csAttentionBody" style="font-size:12.5px;color:#cbd5e1;padding:8px 10px;border-left:2px solid rgba(52,211,153,0.5);background:rgba(15,29,42,0.5);border-radius:4px;">
+                  ✅ 本次没有需要留意的片段，所有采音片段声音表现平稳。
+                </div>
+              </div>
+            </div>
+            <div style="padding:14px 16px;border-radius:10px;border:1px solid rgba(148,163,184,0.2);border-top:3px solid #38bdf8;background:rgba(9,19,32,0.78);display:flex;flex-direction:column;align-items:center;gap:12px;">
+              <div style="width:100%;">
+                <strong style="font-size:14.5px;color:#f8fafc;">本次结果分布</strong>
+                <div style="font-size:11.5px;color:#94a3b8;">疑似咳嗽 vs 呼吸正常</div>
+              </div>
+              <div style="position:relative;width:136px;height:136px;">
+                <canvas id="csDonutCanvas" width="136" height="136"></canvas>
+                <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;">
+                  <strong id="csDonutNum" style="font-family:Consolas,monospace;font-size:22px;color:#f8fafc;">100%</strong>
+                  <small id="csDonutLbl" style="font-size:11px;color:#94a3b8;">平稳率</small>
+                </div>
+              </div>
+              <div style="width:100%;display:flex;flex-direction:column;gap:6px;font-size:12.5px;">
+                <div style="display:flex;justify-content:space-between;padding:6px 10px;border-radius:6px;background:rgba(15,27,44,0.75);"><span>🟢 呼吸正常</span><strong id="csNormalTxt">18 段</strong></div>
+                <div style="display:flex;justify-content:space-between;padding:6px 10px;border-radius:6px;background:rgba(15,27,44,0.75);"><span>🔴 疑似咳嗽</span><strong id="csCoughTxt">0 段</strong></div>
+              </div>
+              <div id="csZoneRow" style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11.5px;text-align:center;">
+                <span style="padding:4px 6px;border-radius:5px;background:rgba(34,197,94,0.14);color:#86efac;">A区 正常</span>
+                <span style="padding:4px 6px;border-radius:5px;background:rgba(34,197,94,0.14);color:#86efac;">B区 正常</span>
+                <span style="padding:4px 6px;border-radius:5px;background:rgba(34,197,94,0.14);color:#86efac;">C区 正常</span>
+                <span style="padding:4px 6px;border-radius:5px;background:rgba(148,163,184,0.14);color:#94a3b8;">D区 待机</span>
+              </div>
+            </div>
+          </div>
+        </section>
+        <script>
+        (function(){
+          function drawCsDonut(norm, cough) {
+            var cv = document.getElementById('csDonutCanvas');
+            if (!cv) return;
+            var ctx = cv.getContext('2d'), W = cv.width, H = cv.height, cx = W/2, cy = H/2, r = 50, lw = 14;
+            ctx.clearRect(0, 0, W, H);
+            var tot = Math.max(1, norm + cough), cf = cough / tot, nf = 1 - cf, st = -Math.PI/2;
+            ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.strokeStyle = 'rgba(148,163,184,0.18)'; ctx.lineWidth = lw; ctx.stroke();
+            if (nf > 0) { ctx.beginPath(); ctx.arc(cx, cy, r, st, st + Math.PI*2*nf); ctx.strokeStyle = '#22c55e'; ctx.lineWidth = lw; ctx.stroke(); }
+            if (cf > 0) { ctx.beginPath(); ctx.arc(cx, cy, r, st + Math.PI*2*nf, st + Math.PI*2); ctx.strokeStyle = '#f87171'; ctx.lineWidth = lw; ctx.stroke(); }
+            var numEl = document.getElementById('csDonutNum'), lblEl = document.getElementById('csDonutLbl');
+            if (numEl) numEl.textContent = cough > 0 ? (cough + '/' + (norm + cough)) : (Math.round(nf*100) + '%');
+            if (lblEl) lblEl.textContent = cough > 0 ? '异常占比' : '平稳率';
+          }
+          function syncConsoleDeck() {
+            var p = { stage: 0, data: {} };
+            try { var raw = localStorage.getItem('ht_cc_pipeline'); if (raw) p = JSON.parse(raw); } catch(e) {}
+            var st = Number(p.stage || 0), d = p.data || {};
+            var total = st >= 3 ? Number(d.total || d.count || 0) : st === 2 ? Number(d.count || 0) : (st === 0 ? 18 : 0);
+            var cough = st >= 3 ? Number(d.cough || 0) : 0;
+            var norm = st >= 3 ? Number(d.non_cough != null ? d.non_cough : Math.max(0, total - cough)) : Math.max(0, total - cough);
+            var zCode = d.zone_code || 'C';
+            var vTitle = document.getElementById('csVerdictTitle'), vDesc = document.getElementById('csVerdictDesc'), vBox = document.getElementById('csVerdictBox');
+            if (vTitle && vDesc && vBox) {
+              if (st >= 3 && cough >= 5) {
+                vBox.style.borderLeftColor = '#f87171';
+                vTitle.textContent = zCode + '区发现疑似病鸡 · 本次检出 ' + cough + ' 段疑似咳嗽异常';
+                vDesc.textContent = (d.shed || 'S03') + ' 肉鸡舍 ' + zCode + '区咳嗽频次达到预警阈值，请优先核查并隔离异常鸡只！';
+              } else if (st === 2) {
+                vBox.style.borderLeftColor = '#fbbf24';
+                vTitle.textContent = '已完成四阶段降噪与端点切片（共 ' + total + ' 段）';
+                vDesc.textContent = '正在等待随机森林声纹分类结果同步。';
+              } else if (st >= 3 && cough > 0) {
+                vBox.style.borderLeftColor = '#fbbf24';
+                vTitle.textContent = zCode + '区检出 ' + cough + ' 段零星咳嗽 · 建议巡舍留意';
+                vDesc.textContent = '尚未达到高风险阈值，建议巡检时顺带观察鸡群状态。';
+              } else {
+                vBox.style.borderLeftColor = '#34d399';
+                vTitle.textContent = '本次监测未发现明显咳嗽异常';
+                vDesc.textContent = '本次采音片段呼吸声音整体平稳，可按日常节奏继续巡舍观察。';
+              }
+            }
+            var cntEl = document.getElementById('csCoughCount'), attEl = document.getElementById('csAttentionBody');
+            var list = (st >= 3 && Array.isArray(d.cough_events)) ? d.cough_events : [];
+            if (cntEl) { cntEl.textContent = list.length + ' 条'; cntEl.style.color = list.length > 0 ? '#f87171' : '#86efac'; }
+            if (attEl) {
+              if (list.length > 0) {
+                attEl.innerHTML = list.slice(0, 6).map(function(ev){
+                  return '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px dashed rgba(148,163,184,0.18);"><span>🚨 <b>' + ev.event_id + '</b> · ' + zCode + '区（' + Number(ev.start_s||0).toFixed(2) + '–' + Number(ev.end_s||0).toFixed(2) + 's · ' + (Number(ev.confidence||0)*100).toFixed(1) + '%）</span><audio controls preload="none" src="' + ev.audio + '" style="height:26px;width:150px;"></audio></div>';
+                }).join('');
+              } else if (st === 2) {
+                attEl.textContent = '⏳ 正在分析本轮采音片段（已切出 ' + total + ' 段），分类完成后将自动显示疑似咳嗽原声。';
+              } else {
+                attEl.textContent = '✅ 本次没有需要留意的片段，所有采音片段声音表现平稳。';
+              }
+            }
+            var nEl = document.getElementById('csNormalTxt'), cEl = document.getElementById('csCoughTxt');
+            if (nEl) nEl.textContent = norm + ' 段';
+            if (cEl) cEl.textContent = cough + ' 段';
+            drawCsDonut(norm, cough);
+          }
+          setInterval(syncConsoleDeck, 1500);
+          window.addEventListener('storage', syncConsoleDeck);
+          setTimeout(syncConsoleDeck, 300);
+        })();
+        </script>
+
         <!-- 顶部 3 张 KPI 指标卡（随步骤逐张解锁） -->
         <div class="kpi-quad kpi-3 hidden" id="s4KpiRow">
           <div class="kpi-card" id="s4KpiTotalCard">

@@ -1733,12 +1733,12 @@ body {
   .zone-focus button small { display: none; }
 }
 
-/* 巡检报告 · 以「饲养观察提示」为主体置顶通栏，下方依次排布结论、结果分布、留意片段与趋势。 */
+/* 巡检报告 · 以「饲养观察提示」为主体置顶通栏，下方展示全宽「往期健康趋势」。 */
 .field-review {
   display: grid;
-  grid-template-columns: minmax(0,1.45fr) minmax(280px,1fr);
-  grid-template-areas: "tips tips" "verdict result" "review result" "trend trend";
-  gap: 15px 18px;
+  grid-template-columns: minmax(0,1fr);
+  grid-template-areas: "tips" "trend";
+  gap: 15px;
   margin-top: 6px;
   align-items: stretch;
 }

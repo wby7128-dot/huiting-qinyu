@@ -95,136 +95,47 @@
       </article>
     </section>
 
-    <!-- ==================== 第二行：左（总体结论 + 留意片段） / 右（环境声参 + 结果分布） ==================== -->
+    <!-- ==================== 巡检报告主体：饲养观察提示（通栏主卡） + 往期健康趋势 ==================== -->
     <section class="field-review" aria-label="监测报告">
-    <div class="mid-grid">
-      <!-- 左栏 -->
-      <div class="mid-left">
-        <!-- 总体监测结论横幅 -->
-        <article class="cp-card verdict-banner" id="verdictBanner">
-          <div class="vb-orb" id="verdictOrb" aria-hidden="true"></div>
-          <div class="vb-main">
-            <div class="vb-eyebrow">本次监测结论</div>
-            <h2 id="verdictTitle">本次监测未发现明显咳嗽异常</h2>
-            <p id="verdictDesc">本次采音片段呼吸声音整体平稳，可按日常节奏继续巡舍观察。</p>
-          </div>
-          <div class="vb-tools" id="verdictTools">
-            <button type="button" class="cp-btn gold hidden" id="ccPlayTopCoughBtn">🔊 核听咳嗽原声</button>
-            <button type="button" class="cp-btn primary hidden" id="ccAdvanceLoopBtn">✓ 我已去鸡舍查看</button>
-          </div>
-        </article>
-
-        <!-- 本次需要留意的片段 -->
-        <article class="cp-card attention-card">
-          <div class="card-hd">
-            <div class="chd-left">
-              <span class="chd-ico">🔔</span>
-              <div>
-                <h3>本次需要留意的片段</h3>
-                <p>疑似咳嗽时间点，可结合现场巡听观察鸡群状态</p>
-              </div>
-            </div>
-            <div class="chd-right">
-              <a id="ccCsvLink" class="cp-pill-btn hidden" download>⬇ CSV</a>
-              <span class="count-pill" id="coughCountPill">0 条</span>
-            </div>
-          </div>
-
-          <div class="attention-body" id="attentionBody">
-            <div class="empty-well">
-              <span class="ew-ico">✅</span>
-              <div>
-                <strong>本次没有需要留意的片段</strong>
-                <p>所有采音片段声音表现平稳。</p>
-              </div>
-            </div>
-          </div>
-        </article>
-      </div>
-
-      <!-- 右栏：本次结果分布 + 饲养观察提示 -->
-      <div class="mid-right">
-        <!-- 本次结果分布 -->
-        <article class="cp-card dist-card">
-          <span class="field-sprig" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-          <div class="card-hd">
-            <div class="chd-left">
-              <span class="chd-ico">🥧</span>
-              <div>
-                <h3>本次结果分布</h3>
-                <p>疑似咳嗽 vs 呼吸正常</p>
-              </div>
-            </div>
-          </div>
-          <div class="dist-body">
-            <div class="donut-box">
-              <canvas id="distDonutCanvas" width="142" height="142"></canvas>
-              <div class="donut-center">
-                <strong id="donutCenterNum">100%</strong>
-                <small id="donutCenterLbl">平稳率</small>
-              </div>
-            </div>
-            <div class="dist-legend">
-              <div class="dl-item">
-                <span class="dl-dot green"></span>
-                <span class="dl-name">呼吸正常</span>
-                <strong id="dlNormalTxt">18 段</strong>
-              </div>
-              <div class="dl-item">
-                <span class="dl-dot red"></span>
-                <span class="dl-name">疑似咳嗽</span>
-                <strong id="dlCoughTxt">0 段</strong>
-              </div>
-              <div class="dl-zone-row" id="dlZoneRow">
-                <span class="z-chip ok">A区 正常</span>
-                <span class="z-chip ok">B区 正常</span>
-                <span class="z-chip ok">C区 正常</span>
-                <span class="z-chip">D区 待机</span>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <!-- 饲养观察提示 -->
-        <article class="cp-card tips-card">
-          <div class="card-hd">
-            <div class="chd-left">
-              <span class="chd-ico">💡</span>
-              <div>
-                <h3>饲养观察提示</h3>
-                <p>结合本次监测结果建议现场留意</p>
-              </div>
-            </div>
-            <span class="status-tag subtle" id="ccLoopBadge">日常巡检</span>
-          </div>
-
-          <ul class="tips-list" id="ccTipsList"></ul>
-
-          <div class="tips-foot">
-            <button type="button" class="cp-pill-btn" id="ccAskCheapQuick">💰 更省钱办法？</button>
-            <button type="button" class="cp-pill-btn" id="ccAskSleepQuick">🌙 半夜能撑到天亮吗？</button>
-            <span class="vet-mini">⚕️ 具体用药请遵执业兽医现场诊断</span>
-          </div>
-        </article>
-      </div>
-    </div>
-    <div class="bot-full">
-      <article class="cp-card trend-card">
+      <!-- 饲养观察提示 -->
+      <article class="cp-card tips-card">
         <div class="card-hd">
           <div class="chd-left">
-            <span class="chd-ico">📉</span>
+            <span class="chd-ico">💡</span>
             <div>
-              <h3>往期健康趋势</h3>
-              <p>近 17 天鸡群咳嗽频次变化走势（含今日实时监测累加）</p>
+              <h3>饲养观察提示</h3>
+              <p>结合本次监测结果建议现场留意</p>
             </div>
           </div>
-          <span class="status-tag cyan">趋势参考</span>
+          <span class="status-tag subtle" id="ccLoopBadge">日常巡检</span>
         </div>
-        <div class="trend-wrap">
-          <canvas id="trend17Canvas" width="1120" height="145"></canvas>
+
+        <ul class="tips-list" id="ccTipsList"></ul>
+
+        <div class="tips-foot">
+          <button type="button" class="cp-pill-btn" id="ccAskCheapQuick">💰 更省钱办法？</button>
+          <button type="button" class="cp-pill-btn" id="ccAskSleepQuick">🌙 半夜能撑到天亮吗？</button>
+          <span class="vet-mini">⚕️ 具体用药请遵执业兽医现场诊断</span>
         </div>
       </article>
-    </div>
+
+      <div class="bot-full">
+        <article class="cp-card trend-card">
+          <div class="card-hd">
+            <div class="chd-left">
+              <span class="chd-ico">📉</span>
+              <div>
+                <h3>往期健康趋势</h3>
+                <p>近 17 天鸡群咳嗽频次变化走势（含今日实时监测累加）</p>
+              </div>
+            </div>
+            <span class="status-tag cyan">趋势参考</span>
+          </div>
+          <div class="trend-wrap">
+            <canvas id="trend17Canvas" width="1120" height="145"></canvas>
+          </div>
+        </article>
+      </div>
     </section>
   </main>
 
