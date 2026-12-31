@@ -1828,32 +1828,67 @@ body {
 .field-review .dist-card {
   grid-area: result;
   position: relative;
-  align-self: stretch;
+  align-self: start;
   display: flex;
   flex-direction: column;
-  padding: 16px 15px 17px 24px;
+  gap: 12px;
+  padding: 18px 18px 20px 26px;
   margin-block: 5px 0;
   background: repeating-linear-gradient(0deg,transparent 0 22px,#78825318 22px 23px),#f3eccf;
   box-shadow: 5px 5px #090f09, 8px 8px #7b896a65;
 }
 .field-review .dist-card .dist-body {
-  flex: 1;
-  display: grid;
-  grid-template-columns: minmax(86px,.86fr) minmax(0,1fr);
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: clamp(8px,1.8vw,22px);
+  gap: 16px;
+  padding-top: 2px;
 }
 .field-review .dist-card .donut-box {
-  justify-self: center;
-  width: min(100%, 172px);
+  width: 158px;
+  height: 158px;
 }
 .field-review .dist-card .donut-center strong {
-  font-size: clamp(18px,3.25vw,39px);
-  letter-spacing: -.07em;
+  font-size: 28px;
+  letter-spacing: -.04em;
+  color: #182414;
 }
-.field-review .dist-card .dl-item { font-size: 12px; }
-.field-review .dist-card .dl-item strong { font: 750 clamp(13px,1.65vw,22px)/1.2 Consolas,monospace; white-space: nowrap; }
-.field-review .dist-card .dl-zone-row { margin-top: 6px; }
+.field-review .dist-card .donut-center small {
+  color: #4c5942;
+  font-weight: 600;
+}
+.field-review .dist-card .dist-legend {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.field-review .dist-card .dl-item {
+  font-size: 13px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: rgba(24, 36, 20, 0.055);
+  border: 1px solid rgba(76, 89, 66, 0.16);
+}
+.field-review .dist-card .dl-name { color: #364528; font-weight: 600; }
+.field-review .dist-card .dl-item strong {
+  font: 800 18px/1.1 Consolas,monospace;
+  color: #182414;
+  white-space: nowrap;
+}
+.field-review .dist-card .dl-zone-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 2px;
+}
+.field-review .dist-card .z-chip {
+  text-align: center;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 5px;
+}
 
 .field-review .trend-card {
   grid-area: trend;
