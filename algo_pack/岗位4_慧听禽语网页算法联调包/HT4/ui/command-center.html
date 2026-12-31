@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#060d18">
   <title>慧听禽语 · 声纹监测驾驶舱</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="command-center.css?v=22">
+  <link rel="stylesheet" href="command-center.css?v=23">
 </head>
 <body>
   <!-- 深空星点与科技网格背景 -->
@@ -52,55 +52,28 @@
       </div>
     </header>
 
-    <!-- ==================== 第一行：5 项核心指标总览 ==================== -->
-    <section class="kpi-row" aria-label="核心监测指标">
-      <article class="kpi-card">
-        <div class="kpi-ico teal">🎙️</div>
-        <div class="kpi-body">
-          <span class="kpi-lbl">本次采音片段</span>
-          <strong class="kpi-val" id="kpiTotalSegs">18</strong>
-          <small class="kpi-sub" id="kpiTotalSub">录音中识别出的声音片段总数</small>
+    <!-- ==================== 第一行：四路实时收音（A区 / B区 / C区 / D区 置顶 2×2 宽幅对比） ==================== -->
+    <section class="top-ch-section" aria-label="四路实时收音">
+      <article class="cp-card ch-panel">
+        <div class="card-hd">
+          <div class="chd-left">
+            <span class="chd-ico">🎙️</span>
+            <div>
+              <h3>四路实时收音（A–D 四区对比）</h3>
+              <p>与后台采集端同步实时波形、电平与在线状态，点击右侧按钮可直接对比试听</p>
+            </div>
+          </div>
+          <div class="chd-right">
+            <button type="button" class="cp-pill-btn" id="ch3FaultToggleBtn" title="演示第3路故障与恢复">⚠️ 模拟CH3故障</button>
+            <span class="status-tag online" id="chGlobalTag">实时收音中</span>
+          </div>
         </div>
-      </article>
 
-      <article class="kpi-card" id="kpiCoughCard">
-        <div class="kpi-ico red">🚨</div>
-        <div class="kpi-body">
-          <span class="kpi-lbl">疑似咳嗽片段</span>
-          <strong class="kpi-val red" id="kpiCoughSegs">0</strong>
-          <small class="kpi-sub">需重点留意的呼吸异常片段</small>
-        </div>
-      </article>
-
-      <article class="kpi-card">
-        <div class="kpi-ico green">✅</div>
-        <div class="kpi-body">
-          <span class="kpi-lbl">呼吸正常片段</span>
-          <strong class="kpi-val green" id="kpiNormalSegs">18</strong>
-          <small class="kpi-sub">声音表现平稳的片段</small>
-        </div>
-      </article>
-
-      <article class="kpi-card">
-        <div class="kpi-ico amber">⏱️</div>
-        <div class="kpi-body">
-          <span class="kpi-lbl">本次监测时长</span>
-          <strong class="kpi-val amber" id="kpiDuration">8.0s</strong>
-          <small class="kpi-sub" id="kpiDurationSub">本次现场录音时长</small>
-        </div>
-      </article>
-
-      <article class="kpi-card">
-        <div class="kpi-ico cyan">📡</div>
-        <div class="kpi-body">
-          <span class="kpi-lbl">收音通道状态</span>
-          <strong class="kpi-val" id="kpiChOnline">4/4</strong>
-          <small class="kpi-sub" id="kpiChSub">四路麦克风实时在线情况</small>
-        </div>
+        <div class="ch-rows ch-rows-2x2" id="ccChRows"></div>
       </article>
     </section>
 
-    <!-- ==================== 第二行：左（总体结论 + 留意片段） / 右（四路实时收音 + 环境声参） ==================== -->
+    <!-- ==================== 第二行：左（总体结论 + 留意片段） / 右（环境声参 + 结果分布） ==================== -->
     <section class="mid-grid">
       <!-- 左栏 -->
       <div class="mid-left">
@@ -147,25 +120,6 @@
 
       <!-- 右栏 -->
       <div class="mid-right">
-        <!-- 四路实时收音（A区 / B区 / C区 / D区） -->
-        <article class="cp-card ch-panel">
-          <div class="card-hd">
-            <div class="chd-left">
-              <span class="chd-ico">🎙️</span>
-              <div>
-                <h3>四路实时收音</h3>
-                <p>与后台采集端同步电平、突起脉冲与在线状态</p>
-              </div>
-            </div>
-            <div class="chd-right">
-              <button type="button" class="cp-pill-btn" id="ch3FaultToggleBtn" title="演示第3路故障与恢复">⚠️ 模拟CH3故障</button>
-              <span class="status-tag online" id="chGlobalTag">实时收音中</span>
-            </div>
-          </div>
-
-          <div class="ch-rows" id="ccChRows"></div>
-        </article>
-
         <!-- 环境与声参参考 -->
         <article class="cp-card env-panel">
           <div class="card-hd">
@@ -198,11 +152,51 @@
             </div>
           </div>
         </article>
+
+        <!-- 本次结果分布 -->
+        <article class="cp-card dist-card">
+          <div class="card-hd">
+            <div class="chd-left">
+              <span class="chd-ico">🥧</span>
+              <div>
+                <h3>本次结果分布</h3>
+                <p>疑似咳嗽 vs 呼吸正常</p>
+              </div>
+            </div>
+          </div>
+          <div class="dist-body">
+            <div class="donut-box">
+              <canvas id="distDonutCanvas" width="142" height="142"></canvas>
+              <div class="donut-center">
+                <strong id="donutCenterNum">100%</strong>
+                <small id="donutCenterLbl">平稳率</small>
+              </div>
+            </div>
+            <div class="dist-legend">
+              <div class="dl-item">
+                <span class="dl-dot green"></span>
+                <span class="dl-name">呼吸正常</span>
+                <strong id="dlNormalTxt">18 段</strong>
+              </div>
+              <div class="dl-item">
+                <span class="dl-dot red"></span>
+                <span class="dl-name">疑似咳嗽</span>
+                <strong id="dlCoughTxt">0 段</strong>
+              </div>
+              <div class="dl-zone-row" id="dlZoneRow">
+                <span class="z-chip ok">A区 正常</span>
+                <span class="z-chip ok">B区 正常</span>
+                <span class="z-chip ok">C区 正常</span>
+                <span class="z-chip">D区 待机</span>
+              </div>
+            </div>
+          </div>
+        </article>
       </div>
     </section>
 
-    <!-- ==================== 第三行：往期健康趋势 / 本次结果分布 / 饲养观察提示 ==================== -->
-    <section class="bot-grid">
+    <!-- ==================== 第三行：往期健康趋势 / 饲养观察提示 ==================== -->
+    <section class="bot-grid bot-grid-2">
       <!-- 往期健康趋势 -->
       <article class="cp-card trend-card">
         <div class="card-hd">
@@ -217,46 +211,6 @@
         </div>
         <div class="trend-wrap">
           <canvas id="trend17Canvas" width="540" height="165"></canvas>
-        </div>
-      </article>
-
-      <!-- 本次结果分布 -->
-      <article class="cp-card dist-card">
-        <div class="card-hd">
-          <div class="chd-left">
-            <span class="chd-ico">🥧</span>
-            <div>
-              <h3>本次结果分布</h3>
-              <p>疑似咳嗽 vs 呼吸正常</p>
-            </div>
-          </div>
-        </div>
-        <div class="dist-body">
-          <div class="donut-box">
-            <canvas id="distDonutCanvas" width="142" height="142"></canvas>
-            <div class="donut-center">
-              <strong id="donutCenterNum">100%</strong>
-              <small id="donutCenterLbl">平稳率</small>
-            </div>
-          </div>
-          <div class="dist-legend">
-            <div class="dl-item">
-              <span class="dl-dot green"></span>
-              <span class="dl-name">呼吸正常</span>
-              <strong id="dlNormalTxt">18 段</strong>
-            </div>
-            <div class="dl-item">
-              <span class="dl-dot red"></span>
-              <span class="dl-name">疑似咳嗽</span>
-              <strong id="dlCoughTxt">0 段</strong>
-            </div>
-            <div class="dl-zone-row" id="dlZoneRow">
-              <span class="z-chip ok">A区 正常</span>
-              <span class="z-chip ok">B区 正常</span>
-              <span class="z-chip ok">C区 正常</span>
-              <span class="z-chip">D区 待机</span>
-            </div>
-          </div>
         </div>
       </article>
 

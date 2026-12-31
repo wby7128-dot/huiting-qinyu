@@ -549,11 +549,19 @@ body {
   color: #fff;
 }
 
-/* 右上：四路实时收音 */
+/* 置顶四路实时收音 2x2 宽幅对比网格 */
 .ch-rows {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
+}
+.ch-rows.ch-rows-2x2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ch-rows.ch-rows-2x2 .ch-track {
+  height: 36px;
 }
 .ch-row {
   display: grid;
@@ -698,6 +706,9 @@ body {
   display: grid;
   grid-template-columns: 1.35fr 0.95fr 1.15fr;
   gap: 11px;
+}
+.bot-grid.bot-grid-2 {
+  grid-template-columns: 1.24fr 1fr;
 }
 
 .trend-wrap {
@@ -1081,7 +1092,7 @@ body {
 /* ==================== 响应式适配 ==================== */
 @media (max-width: 1180px) {
   .kpi-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .mid-grid, .bot-grid { grid-template-columns: 1fr; }
+  .mid-grid, .bot-grid, .bot-grid.bot-grid-2, .ch-rows.ch-rows-2x2 { grid-template-columns: 1fr; }
 }
 @media (max-width: 680px) {
   .cockpit-shell { padding: 10px 12px 84px; }
