@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#141e13">
+  <title>慧听禽语 · 驾驶舱手机版预览</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 760px 460px at 20% 12%, rgba(215, 244, 90, 0.09), transparent 70%),
+        linear-gradient(180deg, #141e13 0%, #0d150c 100%);
+      color: #f3efcf;
+      font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 14px 28px;
+      gap: 14px;
+    }
+    .bar {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: rgba(20, 31, 19, 0.88);
+      border: 1px solid rgba(187, 197, 160, 0.24);
+    }
+    .bar strong { font-size: 14px; color: #f3efcf; }
+    .bar-btns { display: flex; gap: 8px; }
+    .btn {
+      appearance: none;
+      text-decoration: none;
+      border: 1px solid rgba(187, 197, 160, 0.3);
+      background: rgba(14, 23, 14, 0.9);
+      color: #e5edd8;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn.active, .btn:hover {
+      background: #d7f45a;
+      color: #162212;
+      border-color: #d7f45a;
+    }
+    .phone-frame {
+      width: 390px;
+      max-width: 100%;
+      height: min(844px, calc(100vh - 96px));
+      border-radius: 42px;
+      padding: 11px;
+      background: linear-gradient(145deg, #273325, #0c120b);
+      border: 2px solid rgba(215, 244, 90, 0.28);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), inset 0 0 0 2px rgba(255, 255, 255, 0.05);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: width 0.2s ease;
+    }
+    .phone-frame.wide { width: 430px; }
+    .notch {
+      width: 112px;
+      height: 22px;
+      border-radius: 999px;
+      background: #070b07;
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      pointer-events: none;
+    }
+    .screen {
+      flex: 1;
+      width: 100%;
+      border: 0;
+      border-radius: 32px;
+      background: #141e13;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <strong>📱 驾驶舱 · 手机版实时预览</strong>
+    <div class="bar-btns">
+      <button type="button" class="btn active" id="sizeStd">390px 标准</button>
+      <button type="button" class="btn" id="sizeMax">430px 大屏</button>
+      <a class="btn" href="command-center.html">🖥 电脑版</a>
+    </div>
+  </div>
+  <div class="phone-frame" id="phoneFrame">
+    <div class="notch" aria-hidden="true"></div>
+    <iframe class="screen" src="command-center.html" title="慧听禽语驾驶舱手机版"></iframe>
+  </div>
+  <script>
+    const frame = document.getElementById('phoneFrame');
+    const b1 = document.getElementById('sizeStd');
+    const b2 = document.getElementById('sizeMax');
+    b1.onclick = () => { frame.classList.remove('wide'); b1.classList.add('active'); b2.classList.remove('active'); };
+    b2.onclick = () => { frame.classList.add('wide'); b2.classList.add('active'); b1.classList.remove('active'); };
+  </script>
+</body>
+</html>
