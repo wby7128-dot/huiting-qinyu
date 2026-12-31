@@ -61,14 +61,15 @@
     return body.data;
   }
 
-  // ==================== 四路实时收音（A区 / B区 / C区 / D区 · 带突发突起波形） ====================
+  // ==================== 四路实时收音（A区 / B区 / C区 / D区 · 接入 4 条强对比真实示例音频） ====================
   let wavePhase = 0;
+  let realPlayHead = 0;
   const mon = {
     channels: [
-      { id: 'CH1', zone: 'A区', baseDb: -26.4, db: -26.4, burstLeft: 0, burstAmp: 0, burstKind: 'norm', buf: [], tagBuf: [] },
-      { id: 'CH2', zone: 'B区', baseDb: -28.1, db: -28.1, burstLeft: 0, burstAmp: 0, burstKind: 'norm', buf: [], tagBuf: [] },
-      { id: 'CH3', zone: 'C区', baseDb: -27.0, db: -27.0, burstLeft: 18, burstAmp: 0.94, burstKind: 'cough', buf: [], tagBuf: [] },
-      { id: 'CH4', zone: 'D区', baseDb: -29.6, db: -29.6, burstLeft: 0, burstAmp: 0, burstKind: 'norm', buf: [], tagBuf: [] }
+      { id: 'CH1', zone: 'A区', sub: '0声 · 安静平稳', level: 'ok', audioUrl: 'audio_zones/zone_A.wav', sourceName: '示例音频7.wav', baseDb: -38.9, db: -38.9, coughs: 0, burstLeft: 0, burstAmp: 0, burstKind: 'norm', realSamples: null, realDbs: null, realTags: null, buf: [], tagBuf: [] },
+      { id: 'CH2', zone: 'B区', sub: '1声 · 高响度活跃', level: 'warn', audioUrl: 'audio_zones/zone_B.wav', sourceName: '示例音频4.wav', baseDb: -35.8, db: -35.8, coughs: 1, burstLeft: 0, burstAmp: 0, burstKind: 'norm', realSamples: null, realDbs: null, realTags: null, buf: [], tagBuf: [] },
+      { id: 'CH3', zone: 'C区', sub: '4声 · 25.6×尖峰', level: 'alert', audioUrl: 'audio_zones/zone_C.wav', sourceName: '示例音频1.wav', baseDb: -50.1, db: -50.1, coughs: 4, burstLeft: 18, burstAmp: 0.94, burstKind: 'cough', realSamples: null, realDbs: null, realTags: null, buf: [], tagBuf: [] },
+      { id: 'CH4', zone: 'D区', sub: '6声 · 密集连咳', level: 'danger', audioUrl: 'audio_zones/zone_D.wav', sourceName: '示例音频3.wav', baseDb: -34.5, db: -34.5, coughs: 6, burstLeft: 14, burstAmp: 0.9, burstKind: 'cough', realSamples: null, realDbs: null, realTags: null, buf: [], tagBuf: [] }
     ],
     // 近 17 天鸡群咳嗽频次走势（最后一点代表“今日实时”）
     trend17Base: [210, 235, 290, 640, 495, 340, 265, 230, 198, 224, 260, 245, 215, 190, 228, 252, 240],
@@ -76,32 +77,62 @@
     liveEnvDb: 62
   };
 
-  // 初始化四路波形缓冲（120 采样点，平时平稳底噪 + 预置突起波峰）
+  // 初始化四路波形缓冲（120 采样点）
   mon.channels.forEach((ch, idx) => {
     for (let i = 0; i < 120; i++) {
-      const pre = (idx === 2 && i > 72 && i < 92)
-        ? Math.sin((i - 72) * 0.95) * 0.92 * Math.sin(((i - 72) / 20) * Math.PI)
-        : (idx === 0 && i > 30 && i < 45)
-          ? Math.sin((i - 30) * 1.0) * 0.76 * Math.sin(((i - 30) / 15) * Math.PI)
-          : 0;
-      const idle = (Math.random() - 0.5) * 0.08 + Math.sin(i * 0.22 + idx) * 0.04;
-      ch.buf.push(Math.max(-0.96, Math.min(0.96, idle + pre)));
-      ch.tagBuf.push(Math.abs(pre) > 0.2 ? (idx === 2 ? 2 : 1) : 0);
+      ch.buf.push((Math.random() - 0.5) * 0.06);
+      ch.tagBuf.push(0);
     }
   });
+
+  // 加载 4 条真实对比音频波形包（示例音频7 / 4 / 1 / 3）
+  fetch('audio_zones/zone_waves.json')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((payload) => {
+      if (!payload || !Array.isArray(payload.zones)) return;
+      payload.zones.forEach((z, idx) => {
+        const ch = mon.channels[idx];
+        if (!ch) return;
+        ch.realSamples = z.samples;
+        ch.realDbs = z.dbs;
+        ch.realTags = z.tags;
+        ch.audioUrl = z.audio_url || ch.audioUrl;
+        ch.sourceName = z.source_name || ch.sourceName;
+        ch.coughs = Number(z.coughs ?? ch.coughs);
+        ch.baseDb = Number(z.rms_db ?? ch.baseDb);
+        // 预填充前 120 个真实采样点，一打开就能立刻看见四区强烈视觉反差！
+        const n = z.samples.length;
+        if (n > 0) {
+          ch.buf = [];
+          ch.tagBuf = [];
+          for (let i = 0; i < 120; i++) {
+            const p = i % n;
+            ch.buf.push(z.samples[p]);
+            ch.tagBuf.push(z.tags[p]);
+          }
+          ch.db = z.dbs[119 % n];
+        }
+      });
+      syncChannelBadges();
+    })
+    .catch(() => {});
 
   function buildChannelRows() {
     const wrap = $('ccChRows');
     if (!wrap || wrap.dataset.built) return;
     wrap.dataset.built = '1';
     wrap.innerHTML = mon.channels.map((c, idx) => `
-      <div class="ch-row" id="chRow${idx}">
+      <div class="ch-row ${c.level === 'danger' ? 'danger-row' : ''}" id="chRow${idx}" title="实测对比音源：${esc(c.sourceName)}">
         <span class="ch-code">${c.id}</span>
-        <span class="ch-zone">${c.zone}</span>
+        <div class="ch-zone-box">
+          <span class="ch-zone">${c.zone}</span>
+          <span class="ch-tag-sub ${c.level}" id="chSub${idx}">${c.sub}</span>
+        </div>
         <div class="ch-track">
           <canvas class="ch-mini-cv" id="chMiniCv${idx}" width="320" height="26"></canvas>
         </div>
-        <span class="ch-pill" id="chPill${idx}">在线 ${c.db.toFixed(0)}dB</span>
+        <span class="ch-pill" id="chPill${idx}">${c.db.toFixed(0)} dB</span>
+        <button type="button" class="ch-listen-btn" data-ch-audio="${esc(c.audioUrl)}" title="试听 ${c.zone} 真实对比音频">▶ 听</button>
       </div>
     `).join('');
   }
@@ -121,7 +152,8 @@
 
     mon.channels.forEach((c, idx) => {
       const isOff = idx === 2 && state.ch3Fault;
-      const isSpike = !isOff && c.burstLeft > 0;
+      const tailTag = c.tagBuf.length ? c.tagBuf[c.tagBuf.length - 1] : 0;
+      const isSpike = !isOff && (tailTag > 0 || c.burstLeft > 0);
       const row = $(`chRow${idx}`);
       const pill = $(`chPill${idx}`);
       if (row) {
@@ -132,11 +164,11 @@
         if (isOff) {
           pill.textContent = '离线';
           pill.className = 'ch-pill off';
-        } else if (isSpike) {
-          pill.textContent = c.burstKind === 'cough' ? `⚡ ${c.db.toFixed(0)}dB` : `脉冲 ${c.db.toFixed(0)}dB`;
+        } else if (tailTag === 2 || (isSpike && c.level !== 'ok')) {
+          pill.textContent = `⚡ ${c.db.toFixed(0)}dB`;
           pill.className = 'ch-pill hot';
         } else {
-          pill.textContent = `在线 ${c.db.toFixed(0)}dB`;
+          pill.textContent = `${c.db.toFixed(0)} dB`;
           pill.className = 'ch-pill';
         }
       }
@@ -179,30 +211,44 @@
     drawTrend17();
   }, 1000);
 
-  // 四路迷你高反差波形动画
+  // 四路迷你高反差波形动画（优先由 4 条真实对比 .wav 波形驱动，每秒约推进 20 帧 = 12s 真实音频循环）
+  let frameMod = 0;
   function animateMiniWaves() {
     wavePhase += 0.30;
+    frameMod += 1;
+    const advanceReal = frameMod % 3 === 0;
+    if (advanceReal) realPlayHead += 1;
+
     for (let idx = 0; idx < 4; idx++) {
       const cv = $(`chMiniCv${idx}`);
       if (!cv) continue;
       const ch = mon.channels[idx];
       const isOff = idx === 2 && state.ch3Fault;
 
-      ch.buf.shift();
-      ch.tagBuf.shift();
-      if (isOff) {
-        ch.buf.push(0);
-        ch.tagBuf.push(0);
-      } else if (ch.burstLeft > 0) {
-        const prog = 1 - (ch.burstLeft / 24);
-        const env = Math.sin(Math.min(1, Math.max(0.1, prog)) * Math.PI);
-        const wave = Math.sin(wavePhase * 3.6) * 0.65 + Math.cos(wavePhase * 6.1) * 0.35;
-        ch.buf.push(Math.max(-0.96, Math.min(0.96, wave * ch.burstAmp * (0.45 + 0.55 * env))));
-        ch.tagBuf.push(ch.burstKind === 'cough' ? 2 : 1);
-        ch.burstLeft -= 1;
+      if (ch.realSamples && ch.realSamples.length > 0) {
+        if (advanceReal) {
+          ch.buf.shift();
+          ch.tagBuf.shift();
+          if (isOff) {
+            ch.buf.push(0);
+            ch.tagBuf.push(0);
+          } else {
+            const p = (120 + realPlayHead) % ch.realSamples.length;
+            ch.buf.push(ch.realSamples[p]);
+            ch.tagBuf.push(ch.realTags[p]);
+            ch.db = ch.realDbs[p];
+          }
+        }
       } else {
-        ch.buf.push(Math.sin(wavePhase * (0.8 + idx * 0.16)) * 0.04 + (Math.random() - 0.5) * 0.07);
-        ch.tagBuf.push(0);
+        ch.buf.shift();
+        ch.tagBuf.shift();
+        if (isOff) {
+          ch.buf.push(0);
+          ch.tagBuf.push(0);
+        } else {
+          ch.buf.push(Math.sin(wavePhase * (0.8 + idx * 0.16)) * 0.04 + (Math.random() - 0.5) * 0.07);
+          ch.tagBuf.push(0);
+        }
       }
 
       const ctx = cv.getContext('2d');
@@ -216,31 +262,32 @@
       if (isOff) continue;
 
       const len = ch.buf.length;
+      const baseStroke = idx === 0 ? '#34d399' : idx === 1 ? '#38bdf8' : idx === 2 ? '#60a5fa' : '#f87171';
       for (let i = 0; i < len; i++) {
         const tag = ch.tagBuf[i];
         if (tag > 0) {
           const x = (i / (len - 1)) * W;
-          const amp = Math.abs(ch.buf[i]) * (mid - 2);
-          ctx.fillStyle = tag === 2 ? 'rgba(249, 115, 22, 0.32)' : 'rgba(56, 189, 248, 0.25)';
-          ctx.fillRect(x - 1, mid - amp, 2.4, amp * 2);
+          const amp = Math.abs(ch.buf[i]) * (mid - 1.5);
+          ctx.fillStyle = tag === 2 ? 'rgba(239, 68, 68, 0.36)' : 'rgba(56, 189, 248, 0.22)';
+          ctx.fillRect(x - 1.2, mid - amp, 2.6, amp * 2);
         }
       }
 
       ctx.beginPath();
       for (let i = 0; i < len; i++) {
         const x = (i / (len - 1)) * W;
-        const y = mid - ch.buf[i] * (mid - 2);
+        const y = mid - ch.buf[i] * (mid - 1.5);
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
-      ctx.strokeStyle = idx === 2 ? '#38bdf8' : '#2dd4bf';
+      ctx.strokeStyle = baseStroke;
       ctx.lineWidth = 1.6;
       ctx.stroke();
 
       for (let i = 1; i < len; i++) {
         const tag = ch.tagBuf[i];
         if (tag > 0) {
-          const x0 = ((i - 1) / (len - 1)) * W, y0 = mid - ch.buf[i - 1] * (mid - 2);
-          const x1 = (i / (len - 1)) * W, y1 = mid - ch.buf[i] * (mid - 2);
+          const x0 = ((i - 1) / (len - 1)) * W, y0 = mid - ch.buf[i - 1] * (mid - 1.5);
+          const x1 = (i / (len - 1)) * W, y1 = mid - ch.buf[i] * (mid - 1.5);
           ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
           ctx.strokeStyle = tag === 2 ? '#fb923c' : '#7dd3fc';
           ctx.lineWidth = 2.1;
@@ -743,6 +790,12 @@
     const btn = ev.target.closest('.cl-play');
     if (!btn) return;
     playClipUrl(btn.dataset.audio, btn, '▶ 试听');
+  });
+
+  $('ccChRows')?.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('.ch-listen-btn');
+    if (!btn) return;
+    playClipUrl(btn.dataset.chAudio, btn, '▶ 听');
   });
 
   $('ccPlayTopCoughBtn')?.addEventListener('click', () => {
