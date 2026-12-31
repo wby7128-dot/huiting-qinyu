@@ -285,6 +285,18 @@ body::after,
   color: #fecaca;
 }
 
+/* 隐藏旧版手动上传/分步表单（1号录音采集往下全部去掉，改为声卡自动触发显示） */
+#step-1,
+#step-2,
+#step-3,
+#step-4,
+.view-section,
+.workflow-bar,
+.relay-board,
+.tech-sidebar {
+  display: none !important;
+}
+
 @media (max-width: 820px) {
   .csd-grid { grid-template-columns: 1fr; }
 }
