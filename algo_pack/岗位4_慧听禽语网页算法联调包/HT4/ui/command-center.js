@@ -312,7 +312,40 @@
   }
   requestAnimationFrame(animateMiniWaves);
 
-  // ==================== 底部左：近 17 天往期健康趋势图 ====================
+  // ==================== 底部：可选周期往期档案曲线（1-5天 / 1-7天 / 近17天） ====================
+  let trendRange = 7;
+  const ARCHIVE_PRESETS = {
+    5: {
+      vals: [0, 1, 3, 4, 6],
+      labels: ['Day 01', 'Day 02', 'Day 03', 'Day 04', 'Day 05'],
+      sub: 'S03 肉鸡舍 1–5 天连续监测档案：Day 01 平稳(0次) → Day 05 触及预警(6次)'
+    },
+    7: {
+      vals: [0, 1, 3, 4, 6, 2, 6],
+      labels: ['Day 01', 'Day 02', 'Day 03', 'Day 04', 'Day 05', 'Day 06', '今日'],
+      sub: 'S03 肉鸡舍 1–7 天连续监测档案：隔离降湿后 Day 06 回落至 2 次，今日实时同步中'
+    },
+    17: {
+      vals: null,
+      labels: null,
+      sub: '近 17 天鸡群咳嗽频次长期变化走势（含今日实时监测累加）'
+    }
+  };
+
+  document.querySelectorAll('#trendRangeTabs .trend-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      trendRange = Number(btn.dataset.range || 7);
+      document.querySelectorAll('#trendRangeTabs .trend-tab').forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle('active', on);
+        b.style.background = on ? '#d7f45a' : '';
+        b.style.color = on ? '#162212' : '';
+        b.style.borderColor = on ? '#d7f45a' : '';
+      });
+      drawTrend17();
+    });
+  });
+
   function drawTrend17() {
     const cv = $('trend17Canvas');
     if (!cv) return;
@@ -332,11 +365,27 @@
 
     const d = state.pipeline.data || {};
     const stageCough = Number(d.cough || 0);
-    const vals = mon.trend17Base.slice();
-    vals[vals.length - 1] = vals[vals.length - 1] + stageCough * 14 + mon.liveTodayExtra * 2;
+    const preset = ARCHIVE_PRESETS[trendRange] || ARCHIVE_PRESETS[7];
+    if ($('trendArchiveSub')) $('trendArchiveSub').textContent = preset.sub;
 
-    const maxV = Math.max(700, ...vals);
-    const pad = { t: 18, r: 20, b: 26, l: 38 };
+    let vals, labels;
+    if (trendRange === 17) {
+      vals = mon.trend17Base.slice();
+      vals[vals.length - 1] = vals[vals.length - 1] + stageCough * 14 + mon.liveTodayExtra * 2;
+      const now = new Date();
+      labels = vals.map((_, i) => {
+        if (i === vals.length - 1) return '今日';
+        const dt = new Date(now.getTime() - (vals.length - 1 - i) * 86400000);
+        return `${dt.getMonth() + 1}/${dt.getDate()}`;
+      });
+    } else {
+      vals = preset.vals.slice();
+      if (trendRange === 7 && stageCough > 0) vals[vals.length - 1] = stageCough;
+      labels = preset.labels;
+    }
+
+    const maxV = trendRange === 17 ? Math.max(700, ...vals) : Math.max(8, Math.ceil(Math.max(...vals) * 1.25));
+    const pad = { t: 24, r: 26, b: 26, l: 40 };
     const plotW = W - pad.l - pad.r, plotH = H - pad.t - pad.b;
 
     [0, 0.5, 1].forEach((f) => {
@@ -351,8 +400,9 @@
     });
 
     const pts = vals.map((v, i) => ({
-      x: pad.l + (i / (vals.length - 1)) * plotW,
-      y: pad.t + plotH - (v / maxV) * plotH
+      x: pad.l + (i / Math.max(1, vals.length - 1)) * plotW,
+      y: pad.t + plotH - (v / maxV) * plotH,
+      v
     }));
 
     const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + plotH);
@@ -371,28 +421,32 @@
     ctx.beginPath();
     pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
     ctx.strokeStyle = '#d5ef8c';
-    ctx.lineWidth = 2.3;
+    ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    const now = new Date();
     pts.forEach((p, i) => {
       const isLast = i === pts.length - 1;
-      if (isLast || vals[i] >= 550) {
+      const showDot = trendRange !== 17 || isLast || p.v >= 550;
+      if (showDot) {
         ctx.beginPath();
-        ctx.arc(p.x, p.y, isLast ? 4.4 : 3.4, 0, Math.PI * 2);
-        ctx.fillStyle = isLast ? (stageCough >= 5 ? '#ef4444' : '#d5ef8c') : '#ffcf7f';
+        ctx.arc(p.x, p.y, isLast ? 4.8 : 3.8, 0, Math.PI * 2);
+        ctx.fillStyle = (trendRange !== 17 && p.v >= 5) ? '#f87171' : (isLast ? '#d5ef8c' : '#86efac');
         ctx.fill();
         ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 1.5;
         ctx.stroke();
+        if (trendRange !== 17) {
+          ctx.fillStyle = '#f3efcf';
+          ctx.font = 'bold 11.5px Consolas, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${p.v}次`, p.x, p.y - 9);
+        }
       }
-      if (i % 4 === 0 || isLast) {
-        const dt = new Date(now.getTime() - (vals.length - 1 - i) * 86400000);
-        const lbl = isLast ? '今日' : `${dt.getMonth() + 1}/${dt.getDate()}`;
+      if (trendRange !== 17 || i % 4 === 0 || isLast) {
         ctx.fillStyle = isLast ? '#e2e8f0' : '#b5c8a4';
         ctx.font = isLast ? 'bold 10.5px sans-serif' : '10px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(lbl, p.x, H - 7);
+        ctx.fillText(labels[i], p.x, H - 7);
       }
     });
   }

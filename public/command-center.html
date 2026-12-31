@@ -123,36 +123,20 @@
         <article class="cp-card trend-card">
           <div class="card-hd">
             <div class="chd-left">
-              <span class="chd-ico">📚</span>
+              <span class="chd-ico">📉</span>
               <div>
-                <h3>往期监测档案</h3>
-                <p>S03 肉鸡舍近 7 天连续声纹监测与处置归档台账</p>
+                <h3>往期档案与健康趋势</h3>
+                <p id="trendArchiveSub">可切换查看 1–5 天 / 1–7 天 / 近 17 天鸡群咳嗽频次曲线走势</p>
               </div>
             </div>
-            <span class="status-tag cyan">连续档案 · 7天</span>
+            <div class="chd-right" id="trendRangeTabs" role="tablist" aria-label="往期档案周期切换">
+              <button type="button" class="cp-pill-btn trend-tab" data-range="5">1–5天档案</button>
+              <button type="button" class="cp-pill-btn trend-tab active" data-range="7" style="background:#d7f45a;color:#162212;border-color:#d7f45a;">1–7天档案</button>
+              <button type="button" class="cp-pill-btn trend-tab" data-range="17">近17天走势</button>
+            </div>
           </div>
-          <div style="overflow-x:auto;padding-top:6px;">
-            <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">
-              <thead>
-                <tr style="border-bottom:1px solid rgba(215,244,90,0.35);color:#d7f45a;">
-                  <th style="padding:9px 12px;">监测日龄 / 批次</th>
-                  <th style="padding:9px 12px;">有效声段</th>
-                  <th style="padding:9px 12px;">疑似咳嗽</th>
-                  <th style="padding:9px 12px;">舍内湿度</th>
-                  <th style="padding:9px 12px;">重点分区</th>
-                  <th style="padding:9px 12px;">状态与处置归档</th>
-                </tr>
-              </thead>
-              <tbody style="color:#e5edd8;">
-                <tr style="border-bottom:1px dashed rgba(187,197,160,0.16);"><td style="padding:9px 12px;"><b>Day 01</b> · H2D1</td><td style="padding:9px 12px;">22 段</td><td style="padding:9px 12px;color:#86efac;"><b>0 次</b></td><td style="padding:9px 12px;">54%</td><td style="padding:9px 12px;">A–D 全区</td><td style="padding:9px 12px;">✅ 平稳健康基准</td></tr>
-                <tr style="border-bottom:1px dashed rgba(187,197,160,0.16);"><td style="padding:9px 12px;"><b>Day 02</b> · H2D2</td><td style="padding:9px 12px;">24 段</td><td style="padding:9px 12px;color:#86efac;"><b>1 次</b></td><td style="padding:9px 12px;">56%</td><td style="padding:9px 12px;">B区</td><td style="padding:9px 12px;">✅ 偶发单声，常规巡检</td></tr>
-                <tr style="border-bottom:1px dashed rgba(187,197,160,0.16);"><td style="padding:9px 12px;"><b>Day 03</b> · H2D3</td><td style="padding:9px 12px;">21 段</td><td style="padding:9px 12px;color:#fbbf24;"><b>3 次</b></td><td style="padding:9px 12px;">61%</td><td style="padding:9px 12px;">C区</td><td style="padding:9px 12px;">🟡 轻度上升，已微开通风</td></tr>
-                <tr style="border-bottom:1px dashed rgba(187,197,160,0.16);"><td style="padding:9px 12px;"><b>Day 04</b> · H2D4</td><td style="padding:9px 12px;">27 段</td><td style="padding:9px 12px;color:#fbbf24;"><b>4 次</b></td><td style="padding:9px 12px;">63%</td><td style="padding:9px 12px;">C区</td><td style="padding:9px 12px;">🟡 夜间留意，垫料局部换干</td></tr>
-                <tr style="border-bottom:1px dashed rgba(187,197,160,0.16);"><td style="padding:9px 12px;"><b>Day 05</b> · H2D5</td><td style="padding:9px 12px;">31 段</td><td style="padding:9px 12px;color:#f87171;"><b>6 次</b></td><td style="padding:9px 12px;">65%</td><td style="padding:9px 12px;">C区 / D区</td><td style="padding:9px 12px;">🚨 触发预警，已隔离病鸡并降湿</td></tr>
-                <tr style="border-bottom:1px dashed rgba(187,197,160,0.16);"><td style="padding:9px 12px;"><b>Day 06</b> · H2D6</td><td style="padding:9px 12px;">23 段</td><td style="padding:9px 12px;color:#fbbf24;"><b>2 次</b></td><td style="padding:9px 12px;">58%</td><td style="padding:9px 12px;">C区</td><td style="padding:9px 12px;">✅ 隔离降湿后咳嗽明显回落</td></tr>
-                <tr><td style="padding:9px 12px;"><b>Day 07（今日）</b> · H2D7</td><td style="padding:9px 12px;">49 段</td><td style="padding:9px 12px;color:#f87171;"><b>6 次</b></td><td style="padding:9px 12px;">64%</td><td style="padding:9px 12px;">C区</td><td style="padding:9px 12px;">🔴 实时复核中（已联动声纹大屏）</td></tr>
-              </tbody>
-            </table>
+          <div class="trend-wrap">
+            <canvas id="trend17Canvas" width="1120" height="165"></canvas>
           </div>
         </article>
       </div>
