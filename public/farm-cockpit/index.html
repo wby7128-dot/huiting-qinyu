@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="wild">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#141e13"><title>四人协同驾驶舱 · 慧听禽语</title>
+  <link rel="stylesheet" href="./command-center.css">
+  <link rel="stylesheet" href="./command-center-themes.css">
+  <script src="./command-center-themes.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="../" aria-label="返回慧听禽语主平台"><span class="brand-icon" aria-hidden="true">◒</span><span>慧听禽语</span></a>
+      <div class="top-actions">
+        <a class="back" href="../">返回主平台 ↗</a>
+        <div id="connection" class="connection" role="status"><i></i>连接中</div>
+      </div>
+    </header>
+    <nav class="theme-picker" aria-label="挑选驾驶舱样式">
+      <span class="theme-label">界面方案</span>
+      <button type="button" data-choice="valley" aria-pressed="false"><i></i>山谷绿</button>
+      <button type="button" data-choice="night" aria-pressed="false"><i></i>夜间值守</button>
+      <button type="button" data-choice="field" aria-pressed="false"><i></i>农场巡检</button>
+      <button type="button" data-choice="aerial" aria-pressed="false"><i></i>航拍大屏</button>
+      <button type="button" data-choice="wild" aria-pressed="true"><i></i>听见农场</button>
+    </nav>
+    <section class="hero" aria-labelledby="cockpit-title">
+      <div class="hero-copy">
+        <div class="hero-kicker">家禽声学监测</div>
+        <h1 id="cockpit-title">四人协同驾驶舱</h1>
+        <p>从鸡舍采音到风险预警，在一个工作台接力。</p>
+      </div>
+      <div class="signal" aria-hidden="true">
+        <i style="--h:16%"></i><i style="--h:24%"></i><i style="--h:18%"></i><i style="--h:40%"></i><i style="--h:34%"></i><i style="--h:52%"></i><i style="--h:68%"></i><i style="--h:44%"></i><i style="--h:85%"></i><i style="--h:60%"></i><i style="--h:100%"></i><i style="--h:76%"></i><i style="--h:90%"></i><i style="--h:55%"></i><i style="--h:64%"></i><i style="--h:29%"></i><i style="--h:43%"></i><i style="--h:22%"></i><i style="--h:30%"></i><i style="--h:12%"></i>
+      </div>
+      <div class="aerial-grid" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="wild-title" aria-hidden="true"><span>听见</span><span>农场<span class="wild-period">。</span></span></div>
+      <div class="wild-radar" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+      <button type="button" class="wild-jump" id="show-crew">查看四人接力 <span aria-hidden="true">↘</span></button>
+    </section>
+    <section class="metrics" id="metrics" aria-label="任务及风险概览"></section>
+    <div class="layout">
+      <section class="panel crew-panel" id="crew-panel" tabindex="-1" aria-labelledby="crew-title"><div class="section-head"><h2 id="crew-title">四人接力状态</h2></div><div id="crew" class="crew"></div></section>
+      <section class="panel risk-panel"><div class="section-head"><h2>风险预警中心</h2><span id="risk-count" class="count-badge" aria-live="polite">0</span></div><div id="risks" class="risk-list"></div></section>
+      <section class="panel tasks-panel"><div class="section-head"><h2>任务历史</h2><button id="new-task" class="button">＋ 新建任务</button></div><div id="tasks" class="task-list"></div></section>
+      <section class="panel advisor-panel"><div class="section-head"><h2>AI 决策顾问</h2><span class="tag simulated">规则模拟</span></div><p class="muted">根据当前任务和预警，生成复核与交接建议。</p><button id="analyze" class="button primary">生成当前分析</button><div id="advice" class="advice" aria-live="polite"><span class="empty">尚未生成分析</span></div></section>
+      <section class="panel events-panel"><div class="section-head"><h2>实时事件流</h2><span class="muted">最近 30 条</span></div><div id="events" class="event-list"></div></section>
+    </div>
+    <footer>带有「模拟」标签的记录来自演示或来源未核实。</footer>
+  </main>
+  <dialog id="task-dialog"><form method="dialog" id="task-form"><div class="section-head"><h2>新建协同任务</h2><button class="icon-button" value="cancel" aria-label="关闭">×</button></div><label>任务标题<input name="title" required maxlength="160" placeholder="例如：复核 A3 舍区异常声事件"></label><label>负责人<select name="owner"><option>1号 · 采音巡检</option><option>2号 · 信号处理</option><option>3号 · 声学算法</option><option>4号 · 决策中枢</option></select></label><label>优先级<select name="priority"><option value="normal">普通</option><option value="high">高</option><option value="urgent">紧急</option><option value="low">低</option></select></label><label>任务说明<textarea name="description" rows="3"></textarea></label><div class="form-actions"><button class="button" value="cancel">取消</button><button class="button primary" id="save-task" type="button">创建任务</button></div></form></dialog>
+  <script defer src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+  <script defer src="./command-center.js"></script>
+</body></html>
