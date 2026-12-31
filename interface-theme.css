@@ -3740,6 +3740,17 @@ html:not([data-interface="tech"]) [data-tech-only] { display: none !important; }
 .s3-cmp-col span { font-size: 11.5px; opacity: 0.85; }
 .s3-cmp-arrow { font-size: 20px; color: #34d399; font-weight: bold; }
 
+.s3-flow-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.s3-flow-step { display: flex; gap: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(56, 189, 248, 0.18); }
+.s3-step-no { flex: none; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 800; color: #06281f; background: #34d399; }
+.s3-flow-step strong { display: block; font-size: 13px; color: #e2e8f0; margin-bottom: 3px; }
+.s3-flow-step small { font-size: 11.5px; line-height: 1.6; color: #94a3b8; }
+
+/* 第三步：嵌入二分类人工复核报告网页 */
+.report-frame-wrap { border: 1px solid rgba(56, 189, 248, 0.18); border-radius: 12px; overflow: hidden; background: #f5f9fa; }
+.report-iframe { display: block; width: 100%; height: 640px; border: 0; background: #f5f9fa; }
+@media (max-width: 768px) { .report-iframe { height: 480px; } }
+
 /* Step 4 深夜急报 + 病鸡处置方案卡 */
 .sick-alert-card {
   margin-bottom: 14px;
@@ -3840,4 +3851,84 @@ html:not([data-interface="tech"]) [data-tech-only] { display: none !important; }
   .sick-methods { grid-template-columns: 1fr; }
   .s3-compare-box { grid-template-columns: 1fr; }
   .s3-cmp-arrow { text-align: center; transform: rotate(90deg); }
+  .s3-flow-steps { grid-template-columns: 1fr; }
 }
+
+/* ===== 演示流程适配：四区通道状态 + 四级图例 + 缺失态 ===== */
+[data-interface="tech"] .zone-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+[data-interface="tech"] .zone-card.missing { background: #1b1f24; border-color: #333c44; color: #94a3b8; }
+[data-interface="tech"] .zone-card.missing .z-tag { background: #2a3037; color: #8ea6b3; }
+[data-interface="tech"] .zone-card.missing .z-num { color: #8ea6b3; }
+
+.legend-4 { flex-wrap: wrap; gap: 6px 10px; }
+.legend-4 .lg { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.legend-4 .lg.ok { background: #4ade80; }
+.legend-4 .lg.warn { background: #facc15; }
+.legend-4 .lg.danger { background: #f87171; }
+.legend-4 .lg.missing { background: #64748b; }
+
+.ch-list { display: flex; flex-direction: column; gap: 10px; }
+.ch-row { display: grid; grid-template-columns: 52px 1fr 130px 110px 76px; align-items: center; gap: 12px; border: 1px solid var(--tech-line); border-radius: 10px; padding: 10px 12px; background: var(--soft-bg); }
+.ch-id { font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; }
+.ch-zone { font-size: 12.5px; color: var(--text); display: flex; flex-direction: column; gap: 2px; }
+.ch-dev { font-size: 10.5px; color: var(--text-sub); font-style: italic; }
+.ch-wave { width: 130px; height: 36px; border-radius: 6px; background: rgba(142,166,197,.10); }
+.ch-level { height: 8px; border-radius: 4px; background: rgba(142,166,197,.18); overflow: hidden; }
+.ch-level i { display: block; height: 100%; border-radius: 4px; background: var(--primary); transition: width .12s linear; }
+.ch-row.fault .ch-level i { background: var(--danger); }
+.mic-panel { margin-bottom: 14px; padding: 14px 16px; border: 1px solid var(--tech-line); border-radius: 14px; background: var(--soft-bg); }
+.mic-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.mic-meta { margin: 10px 0 0; font-size: 12px; color: var(--text-sub); line-height: 1.6; }
+@media (max-width: 760px) { .ch-row { grid-template-columns: 46px 1fr 70px; } .ch-wave { display: none; } }
+
+/* 恢复左侧步骤导航栏（handoffBar 步进条）所在侧栏，沿用基础两栏网格 */
+
+/* ===== 四路麦克风采集：动效增强（在线辉光 / 电平扫光 / 状态呼吸） ===== */
+@keyframes micOnlinePulse {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(56,189,248,.35), 0 0 12px rgba(56,189,248,.16); }
+  50%      { box-shadow: 0 0 0 1px rgba(56,189,248,.72), 0 0 22px rgba(56,189,248,.34); }
+}
+@keyframes micDangerPulse {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(251,146,60,.35), 0 0 12px rgba(251,146,60,.16); }
+  50%      { box-shadow: 0 0 0 1px rgba(251,146,60,.75), 0 0 22px rgba(251,146,60,.34); }
+}
+@keyframes barSheen {
+  0%   { transform: translateX(-130%); }
+  100% { transform: translateX(240%); }
+}
+@keyframes pillBreathe {
+  0%, 100% { box-shadow: 0 0 5px currentColor; }
+  50%      { box-shadow: 0 0 14px currentColor; }
+}
+
+[data-interface="tech"] .ch-row.online {
+  border-color: rgba(56,189,248,.45);
+  background: rgba(56,189,248,.07);
+  animation: micOnlinePulse 2.4s ease-in-out infinite;
+}
+[data-interface="tech"] .ch-row.fault {
+  border-color: rgba(251,146,60,.5);
+  background: rgba(251,146,60,.07);
+  animation: micDangerPulse 2.2s ease-in-out infinite;
+}
+[data-interface="tech"] .ch-level i {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(90deg, rgba(56,189,248,.5), var(--primary));
+  box-shadow: 0 0 10px rgba(56,189,248,.45);
+  transition: width .18s ease-out;
+}
+[data-interface="tech"] .ch-level i::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 38%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.38), transparent);
+  animation: barSheen 1.7s linear infinite;
+}
+[data-interface="tech"] .ch-row.fault .ch-level i {
+  background: linear-gradient(90deg, rgba(251,146,60,.5), var(--danger));
+  box-shadow: 0 0 10px rgba(251,146,60,.5);
+}
+[data-interface="tech"] .ch-row.online .ch-wave { border: 1px solid rgba(56,189,248,.35); }
+[data-interface="tech"] .ch-row.fault .ch-wave { border: 1px solid rgba(251,146,60,.4); }
+[data-interface="tech"] .ch-row .pill-ok,
+[data-interface="tech"] .ch-row .pill-danger { animation: pillBreathe 2.3s ease-in-out infinite; }
+[data-interface="tech"] #micPanel .pill-ok { animation: pillBreathe 2.4s ease-in-out infinite; }

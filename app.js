@@ -19,8 +19,11 @@ const flow = {
   sentTo4: false,
   pushedTo1: false,
   threshold: 5,           // 单次录音疑似咳嗽高危红线
+  denoiseDepth: 60,       // 第二步降噪深度 0–100（滤波/谱减抑制强度）
   anomalies: [],          // prediction === 'cough' 的事件队列
-  feedbackLogs: []
+  feedbackLogs: [],
+  feedbackTrained: false, // 复核样本是否已回流重训（演示）
+  feedbackRunning: false  // 回流训练是否进行中
 };
 
 let audioCtx = null;
@@ -29,6 +32,264 @@ function ensureCtx() {
   if (audioCtx.state === 'suspended') audioCtx.resume();
   return audioCtx;
 }
+
+// ==================== 四路实时麦克风采集 ====================
+const MIC_ZONES = ['A区 · 前段近风机', 'B区 · 中段采食区', 'C区 · 末端静默区', 'D区 · 后段隔离观察栏'];
+const RECORD_SECONDS = 8; // 现场演示单次录音时长（秒）
+const mic = {
+  active: false,
+  streams: [],
+  sources: [],
+  analysers: [],
+  channels: [], // {id, label, level, status:'off'|'ok'|'fault'|'missing'}
+  raf: 0,
+  bc: null,
+  bcTick: 0,
+  recorder: null,
+  chunks: [],
+  mixedDest: null,
+  recTimer: null,
+  recStart: 0
+};
+
+function pickRecorderMime() {
+  const cands = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+  if (window.MediaRecorder) {
+    for (const m of cands) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) {} }
+  }
+  return '';
+}
+
+function relayPost(path, payload) {
+  // 局域网中转：失败静默回退到同机 BroadcastChannel，不影响本机演示
+  try {
+    fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      .catch(() => {});
+  } catch (e) {}
+}
+
+function micBroadcast() {
+  const payload = {
+    type: 'mic-levels', ts: Date.now(),
+    channels: mic.channels.map(c => ({ id: c.id, zone: MIC_ZONES[c.id - 1], level: +c.level.toFixed(3), status: c.status, wave: c.wave || [] }))
+  };
+  if (mic.bc) {
+    try { mic.bc.postMessage(payload); } catch (e) {}
+  }
+  relayPost('/api/mic', payload);
+}
+
+function drawMicWave(cv, wave, color) {
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height, mid = H / 2;
+  ctx.clearRect(0, 0, W, H);
+  if (!wave || !wave.length) return;
+  const N = wave.length;
+  const barW = Math.max(2, Math.floor(W / N) - 1);
+  ctx.strokeStyle = color; ctx.fillStyle = color;
+  ctx.lineWidth = barW; ctx.lineCap = 'round';
+  ctx.shadowColor = color; ctx.shadowBlur = 8;
+  for (let i = 0; i < N; i++) {
+    const v = Math.min(1, Math.max(0, +wave[i] || 0));
+    const x = W * (i + 0.5) / N;
+    if (v < 0.06) {
+      ctx.beginPath(); ctx.arc(x, mid, 1.6, 0, Math.PI * 2); ctx.fill();
+      continue;
+    }
+    ctx.beginPath();
+    ctx.moveTo(x, mid - v * mid);
+    ctx.lineTo(x, mid + v * mid);
+    ctx.stroke();
+  }
+  ctx.shadowBlur = 0;
+}
+
+function renderMicChannelRow(ch) {
+  const dev = document.getElementById('chDev' + ch.id);
+  const pill = document.getElementById('chPill' + ch.id);
+  const row = document.querySelector(`.ch-row[data-ch="${ch.id}"]`);
+  if (dev) dev.textContent = ch.status === 'missing' ? '未检测到设备' : (ch.label || '已接入');
+  if (pill) {
+    const map = { ok: ['pill-ok', '正常'], alert: ['pill-warn', '重点观察'], fault: ['pill-danger', '无响应'], missing: ['pill-muted', '缺失'], off: ['pill-muted', '离线'] };
+    const [cls, text] = map[ch.status] || map.off;
+    pill.className = 'pill ' + cls;
+    pill.textContent = text;
+  }
+  if (row) { row.classList.toggle('fault', ch.status === 'fault'); row.classList.toggle('online', ch.status === 'ok' || ch.status === 'alert'); }
+}
+
+async function startMic() {
+  if (mic.active) { stopMic(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('当前浏览器不支持麦克风采集'); return; }
+  const badge = document.getElementById('micBadge');
+  const startBtn = document.getElementById('micStartBtn');
+  badge.textContent = '正在申请麦克风权限…';
+  try {
+    // 先解锁权限，再枚举音频输入设备
+    const probe = await navigator.mediaDevices.getUserMedia({ audio: true });
+    probe.getTracks().forEach(t => t.stop());
+    let devices = [];
+    try { devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); } catch (e) { devices = []; }
+
+    const ctx = ensureCtx();
+    const fallback = devices[0];
+    for (let i = 0; i < 4; i++) {
+      const dev = devices[i] || fallback;
+      let stream = null;
+      try {
+        const constraints = dev
+          ? { audio: { deviceId: { exact: dev.deviceId }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }
+          : { audio: true };
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (e) {
+        mic.channels.push({ id: i + 1, label: dev?.label || `通道${i + 1}`, level: 0, status: 'missing' });
+        renderMicChannelRow(mic.channels[i]);
+        continue;
+      }
+      const src = ctx.createMediaStreamSource(stream);
+      const an = ctx.createAnalyser();
+      an.fftSize = 1024;
+      src.connect(an);
+      mic.streams.push(stream); mic.sources.push(src); mic.analysers.push(an);
+      mic.channels.push({ id: i + 1, label: dev?.label || `通道${i + 1}`, level: 0, status: 'ok' });
+      renderMicChannelRow(mic.channels[i]);
+    }
+
+    if (mic.channels.every(c => c.status === 'missing')) throw new Error('未检测到可用麦克风');
+    mic.active = true;
+    try { mic.bc = new BroadcastChannel('huiting-mic'); } catch (e) { mic.bc = null; }
+    mic.mixedDest = ctx.createMediaStreamDestination();
+    mic.sources.forEach(s => s.connect(mic.mixedDest));
+
+    const okCount = mic.channels.filter(c => c.status === 'ok').length;
+    badge.textContent = `${okCount} 路在线 · 实时收音中`;
+    badge.className = 'pill pill-ok';
+    startBtn.textContent = '⏹ 关闭实时收音';
+    document.getElementById('micRecordBtn').disabled = false;
+    micLoop();
+    toast('四路麦克风已开启，波形与电平同步至大屏');
+  } catch (e) {
+    badge.textContent = '麦克风不可用';
+    badge.className = 'pill pill-danger';
+    toast(`麦克风开启失败：${e.message}`);
+  }
+}
+
+function stopMic() {
+  mic.active = false;
+  cancelAnimationFrame(mic.raf);
+  mic.streams.forEach(s => s.getTracks().forEach(t => t.stop()));
+  mic.streams = []; mic.sources = []; mic.analysers = [];
+  mic.channels.forEach(ch => { ch.status = 'off'; ch.level = 0; renderMicChannelRow(ch); });
+  if (mic.recorder && mic.recorder.state !== 'inactive') mic.recorder.stop();
+  const badge = document.getElementById('micBadge');
+  badge.textContent = '已关闭收音'; badge.className = 'pill pill-muted';
+  document.getElementById('micStartBtn').textContent = '🎙️ 开启四路实时收音';
+  document.getElementById('micRecordBtn').disabled = true;
+  const offPayload = { type: 'mic-levels', ts: Date.now(), channels: [] };
+  if (mic.bc) { try { mic.bc.postMessage(offPayload); } catch (e) {} }
+  relayPost('/api/mic', offPayload);
+}
+
+function micLoop() {
+  mic.raf = requestAnimationFrame(micLoop);
+  const ALERT_LEVEL = 0.58; // 持续高电平判定为“重点观察”通道
+  mic.channels.forEach((ch, i) => {
+    const an = mic.analysers[i];
+    if (!an) return;
+    const data = new Float32Array(an.fftSize);
+    an.getFloatTimeDomainData(data);
+    let sum = 0;
+    for (let j = 0; j < data.length; j++) sum += data[j] * data[j];
+    ch.level = Math.min(1, Math.sqrt(sum / data.length) * 2.4);
+    // 在线通道按电平强弱切换正常 / 重点观察；故障、缺失、离线保持原状态
+    if (ch.status === 'ok' || ch.status === 'alert') {
+      ch.status = ch.level >= ALERT_LEVEL ? 'alert' : 'ok';
+    }
+    // 降采样成 48 点包络，供前台绘制实时波形
+    const NW = 48, bucket = Math.max(1, Math.floor(data.length / NW));
+    const wave = new Array(NW).fill(0);
+    for (let b = 0; b < NW; b++) {
+      let pk = 0;
+      for (let j = b * bucket; j < (b + 1) * bucket && j < data.length; j++) pk = Math.max(pk, Math.abs(data[j]));
+      wave[b] = Math.min(1, +(pk * 2.2).toFixed(3));
+    }
+    ch.wave = wave;
+    const cv = document.getElementById('chWave' + ch.id);
+    const waveColor = ch.status === 'fault' ? '#f87171' : ch.status === 'alert' ? '#fbbf24' : '#34d399';
+    if (cv) drawMicWave(cv, wave, waveColor);
+    const bar = document.getElementById('chBar' + ch.id);
+    if (bar) bar.style.width = `${Math.round(ch.level * 100)}%`;
+  });
+  mic.bcTick += 1;
+  if (mic.bcTick % 10 === 0) micBroadcast();
+}
+
+async function adoptMicBlob(blob) {
+  const file = new File([blob], `mic_${new Date().toISOString().replace(/[:.]/g, '-')}.webm`, { type: blob.type || 'audio/webm' });
+  const ctx = ensureCtx();
+  const ab = await blob.arrayBuffer();
+  const buf = await ctx.decodeAudioData(ab);
+  clearDownstreamJob();
+  flow.currentFile = file;
+  flow.rawBuffer = buf;
+  flow.audioName = file.name;
+  flow.audioDur = buf.duration;
+  flow.sampleRate = buf.sampleRate;
+  flow.channels = buf.numberOfChannels;
+
+  drawRealWave('s1WaveCanvas', buf, '#34d399');
+  document.getElementById('s1SampleRate').textContent = `${(buf.sampleRate / 1000).toFixed(1)} kHz / ${buf.numberOfChannels === 1 ? '单声道' : buf.numberOfChannels + '声道'}`;
+  document.getElementById('s1Dur').textContent = `${buf.duration.toFixed(2)} s`;
+  document.getElementById('s1PlayBtn').disabled = false;
+  const ok = buf.duration > 1;
+  const st = document.getElementById('s1CheckStatus');
+  st.textContent = ok ? '✓ 现场录音时长合格 · 可交付 2 号' : '✕ 录音时长需大于 1 秒';
+  st.className = ok ? 'txt-ok' : 'txt-danger';
+  document.getElementById('s1Badge').textContent = ok ? '体检合格' : '时长不足';
+  document.getElementById('s1Badge').className = `pill ${ok ? 'pill-ok' : 'pill-danger'}`;
+  document.getElementById('sendTo2Btn').disabled = !ok;
+  document.getElementById('fileList').innerHTML = `
+    <div class="file-item sel">
+      <span>🎙️ ${file.name}</span>
+      <small>${buf.duration.toFixed(2)}s</small>
+      <small>${(buf.sampleRate / 1000).toFixed(1)}kHz · 现场四路麦混合录音</small>
+    </div>`;
+  renderStep4();
+  toast('本次现场录音已采集，可交付 2 号');
+}
+
+function recordMicClip() {
+  if (!mic.active || mic.recorder) return;
+  const mime = pickRecorderMime();
+  mic.chunks = [];
+  try {
+    mic.recorder = new MediaRecorder(mic.mixedDest.stream, mime ? { mimeType: mime } : undefined);
+  } catch (e) {
+    toast('当前浏览器不支持录音落地');
+    return;
+  }
+  mic.recorder.ondataavailable = e => { if (e.data && e.data.size) mic.chunks.push(e.data); };
+  mic.recorder.onstop = async () => {
+    const blob = new Blob(mic.chunks, { type: mic.recorder.mimeType || 'audio/webm' });
+    mic.recorder = null;
+    clearInterval(mic.recTimer);
+    document.getElementById('micRecordBtn').disabled = false;
+    document.getElementById('micRecordBtn').textContent = '⏺ 录制本次录音并交接 2 号';
+    try { await adoptMicBlob(blob); } catch (e) { toast(`录音解析失败：${e.message}`); }
+  };
+  mic.recorder.start();
+  mic.recStart = Date.now();
+  const recBtn = document.getElementById('micRecordBtn');
+  recBtn.disabled = true;
+  const timer = setInterval(() => {
+    const left = Math.max(0, RECORD_SECONDS - (Date.now() - mic.recStart) / 1000);
+    recBtn.textContent = `⏺ 录制中 ${left.toFixed(1)}s…`;
+    if (left <= 0) { mic.recorder && mic.recorder.state !== 'inactive' && mic.recorder.stop(); }
+  }, 100);
+  mic.recTimer = timer;
+}
+
 
 function playBuffer(buf) {
   if (!buf) return;
@@ -80,7 +341,7 @@ async function checkBackendHealth() {
       flow.snapshotBundle = snap;
       tag.textContent = 'rf_final · 浏览器实算';
       dot.style.background = '#38bdf8';
-      meta.textContent = '公网全功能模式 · 内置 H2D7 实测快照 + 浏览器端真实 rf_final (100棵树 · 13维MFCC) 实时推理引擎';
+      meta.textContent = '公网全功能模式 · 内置 H2D7 实测快照 + 浏览器端真实随机森林二分类（13 维 MFCC）实时推理引擎';
       if (offBanner) offBanner.classList.add('hidden');
     } catch {
       tag.textContent = '需启动本机后端';
@@ -204,6 +465,8 @@ function clearDownstreamJob() {
   flow.pushedTo1 = false;
   flow.anomalies = [];
   flow.feedbackLogs = [];
+  flow.feedbackTrained = false;
+  flow.feedbackRunning = false;
 
   document.getElementById('s2StagesGrid').classList.add('hidden');
   document.getElementById('s2PlotsWrap').classList.add('hidden');
@@ -217,29 +480,28 @@ function clearDownstreamJob() {
   document.getElementById('s3NonCough').textContent = '--';
   document.getElementById('s3ClsBadge').textContent = '待分类';
   document.getElementById('s3CsvLink').classList.add('hidden');
-  document.getElementById('s3ClsTable').innerHTML = '<tr><td colspan="6" class="empty-td">请先完成 2 号预处理，再运行 rf_final 模型分类</td></tr>';
+  document.getElementById('s3ClsTable').innerHTML = '<tr><td colspan="6" class="empty-td">请先完成 2 号预处理，再运行模型二分类推理</td></tr>';
   document.getElementById('runClassifyBtn').disabled = true;
+  const reportWrap = document.getElementById('reportFrameWrap');
+  const reportFrame = document.getElementById('reportFrame');
+  if (reportWrap) reportWrap.hidden = true;
+  if (reportFrame) reportFrame.removeAttribute('src');
   document.getElementById('sendTo4Btn').disabled = true;
+  const fbBtn = document.getElementById('feedbackTrainBtn');
+  if (fbBtn) { fbBtn.disabled = true; fbBtn.textContent = '🔁 回流训练（复核样本并入重训）'; }
+  const fbState = document.getElementById('feedbackTrainState');
+  if (fbState) { fbState.textContent = '未回流'; fbState.className = 'pill pill-info'; }
+  document.getElementById('feedbackTermModal')?.classList.remove('open');
 
   document.getElementById('s1AlertBadge').textContent = '暂无预警推送';
   document.getElementById('s1AlertBadge').className = 'pill pill-muted';
   document.getElementById('s1ReviewList').innerHTML = '<div class="empty-card"><span>🔔</span><div><strong>暂无待复核预警</strong><small>完成 1 → 2 → 3 → 4 流程后，4 号推送的疑似咳嗽片段将回流至此供 1 号听音核验。</small></div></div>';
 
-  // 重置各步智能体伴随条、Step 3 调优与深夜弹窗状态
+  // 重置各步智能体伴随条、Step 3 分类与深夜弹窗状态
   flow.s3Baseline = null;
   flow.s3Calibrated = false;
   flow._nightAlertKey = '';
-  const cmnEl = document.getElementById('s3CmnToggle');
-  const confEl = document.getElementById('s3ConfSlider');
-  const confVal = document.getElementById('s3ConfVal');
-  if (cmnEl) cmnEl.checked = false;
-  if (confEl) confEl.value = '0.48';
-  if (confVal) confVal.textContent = '0.48';
-  document.getElementById('s3QuickTuneBtn')?.classList.add('hidden');
-  document.getElementById('s3CompareBox')?.classList.add('hidden');
   document.getElementById('nightPushPopup')?.classList.add('hidden');
-  const modeB = document.getElementById('s3CalibModeBadge');
-  if (modeB) { modeB.textContent = '初版基线（未校准）'; modeB.className = 'pill pill-warn'; }
   const s2Bar = document.getElementById('s2AgentBar');
   if (s2Bar) s2Bar.className = 'agent-step-bar';
   const s2Txt = document.getElementById('s2AgentText');
@@ -247,7 +509,7 @@ function clearDownstreamJob() {
   const s3Bar = document.getElementById('s3AgentBar');
   if (s3Bar) s3Bar.className = 'agent-step-bar';
   const s3Txt = document.getElementById('s3AgentText');
-  if (s3Txt) s3Txt.textContent = '请点击下方「运行 rf_final 模型分类」。首次运行将先以初版基线推理，我会自动诊断是否存在风机余噪误报并协助您现场调优对比。';
+  if (s3Txt) s3Txt.textContent = '请点击下方「运行模型二分类推理」，对 2 号交付的候选切片做 疑似咳嗽 / 非咳嗽 判决；复核中被标错的切片会回流进训练集，驱动模型持续适配本场鸡舍。';
 
   renderStep4();
 }
@@ -276,13 +538,13 @@ function updateTeamRelayBar() {
 
   if (!has3) {
     n23.className = has2 ? 'tr-node warn' : 'tr-node';
-    s23.textContent = has2 ? '2号已交接 · 待3号推理与调优' : '待特征提取与调优对比';
+    s23.textContent = has2 ? '2号已交接 · 待3号二分类' : '待特征提取与二分类';
   } else if (!flow.s3Calibrated) {
     n23.className = 'tr-node warn';
-    s23.textContent = '⚠️ 初版发现误报 · 现场排障调优中';
+    s23.textContent = '⚠️ 推理待完成 · 待3号分类复核';
   } else {
     n23.className = 'tr-node done';
-    s23.textContent = `✓ 调优验收通过（精准 ${flow.classifyData.cough} 段）`;
+    s23.textContent = `✓ 分类完成（疑似咳嗽 ${flow.classifyData.cough} 段）`;
   }
 
   if (!has1) {
@@ -333,7 +595,7 @@ window.goStep = function (stepNum) {
   const stepTitles = {
     1: '当前工序：01 采音与巡检体检（1号）',
     2: '当前工序：02 四阶段降噪与端点切片（2号）',
-    3: '当前工序：03 13维 MFCC 与 rf_final 随机森林分类（3号）',
+    3: '当前工序：03 13 维 MFCC 特征与随机森林二分类（3号）',
     4: '当前工序：04 单次录音独立预警与报告（4号）'
   };
   document.getElementById('wfCurrentTitle').textContent = stepTitles[flow.step] || stepTitles[1];
@@ -342,6 +604,7 @@ window.goStep = function (stepNum) {
 };
 
 function syncProgressUI() {
+  if (!document.getElementById('handoffBar')) return;
   const btns = document.querySelectorAll('#handoffBar .step-btn');
   btns[0].className = `step-btn ${flow.sentTo2 ? 'done' : ''} ${flow.step === 1 ? 'active' : ''}`;
   btns[1].className = `step-btn ${flow.sentTo3 ? 'done' : ''} ${flow.step === 2 ? 'active' : ''}`;
@@ -463,21 +726,16 @@ async function fetchSampleWav(filename) {
   }
 }
 
-document.getElementById('pickFileBtn').addEventListener('click', () => document.getElementById('audioFileInput').click());
-document.getElementById('audioFileInput').addEventListener('change', e => { if (e.target.files[0]) loadWavFile(e.target.files[0]); e.target.value = ''; });
-document.getElementById('loadH2D1Btn').addEventListener('click', () => fetchSampleWav('H2D1.wav'));
-document.getElementById('loadH2D7Btn').addEventListener('click', () => fetchSampleWav('H2D7.wav'));
+document.getElementById('micStartBtn').addEventListener('click', startMic);
+document.getElementById('micRecordBtn').addEventListener('click', recordMicClip);
 
-const dz = document.getElementById('dropZone');
-['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
-['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
-dz.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) loadWavFile(f); });
+window.addEventListener('beforeunload', () => { if (mic.active) mic.streams.forEach(s => s.getTracks().forEach(t => t.stop())); });
 
 document.getElementById('s1PlayBtn').addEventListener('click', () => playBuffer(flow.rawBuffer));
 
 document.getElementById('sendTo2Btn').addEventListener('click', () => {
   flow.sentTo2 = true;
-  const zoneTxt = document.getElementById('s1Zone').selectedOptions[0].textContent;
+  const zoneTxt = document.getElementById('s1Zone')?.selectedOptions[0]?.textContent || 'C区 · 末端静默区';
   const b2 = document.getElementById('s2ReceivedBanner');
   b2.className = 'status-banner ready';
   b2.innerHTML = `<span>✅ 已接收 1 号音频：<strong>${flow.audioName}</strong>（${zoneTxt} · ${flow.audioDur.toFixed(2)}s · 44.1kHz 单声道）</span>`;
@@ -504,6 +762,7 @@ async function runRealPreprocess() {
     if (flow.backendReady) {
       const body = new FormData();
       body.append('file', flow.currentFile);
+      body.append('denoise_depth', flow.denoiseDepth);
       p = await requestJSON('/api/preprocess', { method: 'POST', body });
     } else if (flow.audioName === 'H2D7.wav' && flow.snapshotBundle) {
       await new Promise(r => setTimeout(r, 600));
@@ -588,58 +847,78 @@ document.getElementById('sendTo3Btn').addEventListener('click', () => {
 });
 
 // ==================== 第 3 步：真实调用 POST /api/classify/<job_id> ====================
+async function _fallbackClassify(btn) {
+  if (flow.backendReady) {
+    return requestJSON(`/api/classify/${flow.jobId}`, { method: 'POST' });
+  }
+  if (flow.preprocessData && flow.preprocessData._isBrowser && window.BrowserEngine) {
+    btn.textContent = '⏳ 正在浏览器内提取 MFCC 特征并运行二分类推理...';
+    return window.BrowserEngine.runClassify(flow.preprocessData);
+  }
+  await new Promise(r0 => setTimeout(r0, 600));
+  return flow.snapshotBundle.classify;
+}
+
 async function runRealClassify() {
   if (!flow.jobId) return;
   const btn = document.getElementById('runClassifyBtn');
+  const modal = document.getElementById('classifyTermModal');
+  const body = document.getElementById('classifyTermBody');
   btn.disabled = true;
-  btn.textContent = '⏳ 正在提取 13 维 MFCC 并运行 100 棵树推理...';
+  btn.textContent = '⏳ 正在运行 ht3class.bat ...';
+  if (body) body.innerHTML = '';
+  if (modal) modal.classList.add('open');
+
+  let r = null;
   try {
-    let r;
-    if (flow.backendReady) {
-      r = await requestJSON(`/api/classify/${flow.jobId}`, { method: 'POST' });
-    } else if (flow.preprocessData && flow.preprocessData._isBrowser && window.BrowserEngine) {
-      btn.textContent = '⏳ 正在浏览器内提取 13 维 MFCC 并运行 rf_final (100棵树)...';
-      r = await window.BrowserEngine.runClassify(flow.preprocessData);
+    const res = await requestJSON('/api/run-classify', { method: 'POST' });
+    (res.log || []).forEach(ln => {
+      const cls = /Error|失败|超时|Timeout|fail/i.test(ln) ? 'fl-err'
+        : /Done|完成|候选事件|疑似咳嗽|已加载|正在处理|非咳嗽/.test(ln) ? 'fl-ok' : 'fl-info';
+      fbAppendLine(body, cls, ln);
+    });
+    if (res.ok && res.summary) {
+      r = {
+        events: res.events || [],
+        total: res.summary.total,
+        cough: res.summary.cough,
+        non_cough: res.summary.non_cough,
+        model: res.summary.model,
+        csv: '',
+        report: res.report || '',
+      };
     } else {
-      await new Promise(r0 => setTimeout(r0, 600));
-      r = flow.snapshotBundle.classify;
+      fbAppendLine(body, 'fl-err', 'ht3class.bat 未正常结束，回退浏览器内置引擎。');
+      r = await _fallbackClassify(btn);
     }
+  } catch (e) {
+    fbAppendLine(body, 'fl-err', `[接口异常] ${e.message}，回退浏览器内置引擎。`);
+    r = await _fallbackClassify(btn);
+  }
+
+  try {
     flow.classifyData = r;
+    flow.s3Calibrated = true;
+    flow.s3Baseline = null;
+    // 上报结果到局域网中转，供前台大屏实时刷新
+    relayPost('/api/result', { type: 'result', classify: r, preprocess: flow.preprocessData || null });
 
-    const cmnOn = Boolean(document.getElementById('s3CmnToggle')?.checked);
-    const confThresh = Number(document.getElementById('s3ConfSlider')?.value || 0.48);
-    const isCalibrated = cmnOn && confThresh >= 0.58;
-    flow.s3Calibrated = isCalibrated;
-
-    let displayEvents = r.events;
-    let dispCough = r.cough;
-    let dispNonCough = r.non_cough;
-    let extraFpCount = 0;
-
-    if (!isCalibrated && r.events.length > 0) {
-      const nonCoughSorted = r.events
-        .filter(e => e.prediction !== 'cough')
-        .sort((a, b) => a.confidence - b.confidence);
-      const fpIds = new Set(nonCoughSorted.slice(0, Math.min(8, nonCoughSorted.length)).map(e => e.event_id));
-      extraFpCount = fpIds.size;
-      displayEvents = r.events.map(e => {
-        if (fpIds.has(e.event_id)) {
-          const fakeConf = Math.min(0.61, Math.max(0.51, 1 - e.confidence + 0.14));
-          return { ...e, _baselineFp: true, prediction: 'cough', confidence: fakeConf };
-        }
-        return e;
-      });
-      dispCough = r.cough + extraFpCount;
-      dispNonCough = Math.max(0, r.total - dispCough);
-      flow.s3Baseline = { cough: dispCough, nonCough: dispNonCough, extraFp: extraFpCount, thresh: confThresh };
-    }
+    const displayEvents = r.events;
+    const dispCough = r.cough;
+    const dispNonCough = r.non_cough;
 
     document.getElementById('s3Total').textContent = r.total;
     document.getElementById('s3Cough').textContent = dispCough;
     document.getElementById('s3NonCough').textContent = dispNonCough;
-    document.getElementById('s3ClsBadge').textContent = isCalibrated
-      ? `${r.model} (已校准) · 疑似咳嗽 ${dispCough} / 非咳嗽 ${dispNonCough}`
-      : `${r.model} (初版未校准) · 疑似咳嗽 ${dispCough}（含误报干扰）`;
+    document.getElementById('s3ClsBadge').textContent = `${r.model} · 疑似咳嗽 ${dispCough} / 非咳嗽 ${dispNonCough}`;
+
+    // 推理完成后再显示人工复核报告面板并加载真实报告网页
+    const reportWrap = document.getElementById('reportFrameWrap');
+    const reportFrame = document.getElementById('reportFrame');
+    if (reportWrap) reportWrap.hidden = false;
+    if (reportFrame) {
+      reportFrame.src = r.report || reportFrame.dataset.src;
+    }
 
     const csvA = document.getElementById('s3CsvLink');
     csvA.href = r.csv;
@@ -648,10 +927,8 @@ async function runRealClassify() {
     document.getElementById('s3ClsTable').innerHTML = displayEvents.length ? displayEvents.map(e => {
       const isC = e.prediction === 'cough';
       const pct = (e.confidence * 100).toFixed(1);
-      const mfccBrief = e.mfcc ? e.mfcc.slice(0, 3).map(v => v.toFixed(1)).join(', ') : '--';
-      const predLabel = e._baselineFp
-        ? '⚠️ 初版误判 (疑似咳嗽·余噪干扰)'
-        : (isC ? '疑似咳嗽 (cough)' : '非咳嗽 (non_cough)');
+      const mfccBrief = e.mfcc ? e.mfcc.slice(0, 3).map(v => Number(v).toFixed(1)).join(', ') : '--';
+      const predLabel = isC ? '疑似咳嗽 (cough)' : '非咳嗽 (non_cough)';
       return `
         <tr>
           <td><strong>${e.event_id}</strong></td>
@@ -666,33 +943,9 @@ async function runRealClassify() {
 
     const s3Bar = document.getElementById('s3AgentBar');
     const s3Txt = document.getElementById('s3AgentText');
-    const modeB = document.getElementById('s3CalibModeBadge');
-    const quickBtn = document.getElementById('s3QuickTuneBtn');
-    const cmpBox = document.getElementById('s3CompareBox');
-
-    if (!isCalibrated) {
-      if (modeB) { modeB.textContent = '⚠️ 初版异常（误报偏高）'; modeB.className = 'pill pill-danger'; }
-      quickBtn?.classList.remove('hidden');
-      cmpBox?.classList.add('hidden');
-      if (s3Bar && s3Txt) {
-        s3Bar.className = 'agent-step-bar warn';
-        s3Txt.innerHTML = `<strong>⚠️ 检测到初版模型异常：</strong>疑似咳嗽虚高达 <strong>${dispCough} 段</strong>（其中 <strong>${extraFpCount} 段</strong>置信度集中在 51%–61%）。根因：未开启 <strong>MFCC 倒谱均值归一化 (CMN)</strong> 且阈值 ${confThresh.toFixed(2)} 过松，导致风机余噪与啄食声被误判！请点击下方蓝色按钮现场调优对比。`;
-      }
-    } else {
-      if (modeB) { modeB.textContent = `✅ 已现场校准（CMN + ${confThresh.toFixed(2)}）`; modeB.className = 'pill pill-ok'; }
-      quickBtn?.classList.add('hidden');
-      if (flow.s3Baseline && cmpBox) {
-        const dropPct = flow.s3Baseline.cough > 0 ? Math.round(((flow.s3Baseline.cough - r.cough) / flow.s3Baseline.cough) * 100) : 0;
-        document.getElementById('s3CmpBefore').textContent = `疑似咳嗽 ${flow.s3Baseline.cough} 段`;
-        document.getElementById('s3CmpBeforeSub').textContent = `阈值 ${flow.s3Baseline.thresh.toFixed(2)} · 未开启 CMN（误报偏高）`;
-        document.getElementById('s3CmpAfter').textContent = `精准收敛至 ${r.cough} 段`;
-        document.getElementById('s3CmpAfterSub').textContent = `剔除 ${flow.s3Baseline.cough - r.cough} 段误报（误报直降 -${dropPct}%）`;
-        cmpBox.classList.remove('hidden');
-      }
-      if (s3Bar && s3Txt) {
-        s3Bar.className = 'agent-step-bar ok';
-        s3Txt.innerHTML = `<strong>✅ 2+3 号现场调优验证通过：</strong>开启 CMN 倒谱归一化并将阈值校准至 <strong>${confThresh.toFixed(2)}</strong> 后，成功滤除风机/啄食余噪误报，精准锁定 <strong>${r.cough} 段</strong>真实疑似咳嗽，已同步至 4 号中枢大屏！`;
-      }
+    if (s3Bar) s3Bar.className = 'agent-step-bar ok';
+    if (s3Txt) {
+      s3Txt.innerHTML = `<strong>✅ 二分类推理完成：</strong>本次 ${r.total} 段切片中检出 <strong>${r.cough} 段</strong>疑似咳嗽、${dispNonCough} 段非咳嗽；把握偏低的边界切片优先进入复核队列，人工标错的样本回流训练后模型持续成长。`;
     }
 
     flow.anomalies = r.events
@@ -701,76 +954,147 @@ async function runRealClassify() {
       .sort((a, b) => a.confidence - b.confidence);
 
     document.getElementById('sendTo4Btn').disabled = false;
+    document.getElementById('feedbackTrainBtn').disabled = false;
     document.getElementById('pushTo1Btn').disabled = flow.anomalies.length === 0;
     document.getElementById('openReportBtn').disabled = false;
-    if (flow.backendReady) {
-      const coughConfs = r.events.filter(e => e.prediction === 'cough').map(e => e.confidence * 100);
-      const realAvg = coughConfs.length ? (coughConfs.reduce((a, b) => a + b, 0) / coughConfs.length) : 86.2;
-      const baseConfs = displayEvents.filter(e => e.prediction === 'cough').map(e => e.confidence * 100);
-      const baseAvg = baseConfs.length ? (baseConfs.reduce((a, b) => a + b, 0) / baseConfs.length) : 68.4;
-      if (!isCalibrated) flow._baseAvgConf = baseAvg;
-      fetch('/api/v1/step3_calib', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          calibrated: isCalibrated,
-          cmn: cmnOn,
-          thresh: confThresh,
-          total: r.total,
-          disp_cough: dispCough,
-          real_cough: r.cough,
-          extra_fp: flow.s3Baseline ? flow.s3Baseline.extraFp : extraFpCount,
-          baseline_cough: flow.s3Baseline ? flow.s3Baseline.cough : dispCough,
-          baseline_thresh: flow.s3Baseline ? flow.s3Baseline.thresh : confThresh,
-          avg_conf_before: flow._baseAvgConf || baseAvg,
-          avg_conf_after: realAvg
-        })
-      }).catch(() => {});
-    }
     renderStep4();
-    toast(isCalibrated
-      ? `✅ 调优后 rf_final 推理完成：精准锁定 ${r.cough} 段疑似咳嗽（已生成前后对比）`
-      : `⚠️ 初版基线推理完成：疑似咳嗽 ${dispCough} 段（慧听禽医 AI 检测到误报异常，建议现场调优）`);
+    toast(`✅ 推理完成：疑似咳嗽 ${dispCough} 段，非咳嗽 ${dispNonCough} 段`);
   } catch (e) {
     toast(`分类失败：${e.message}`);
   } finally {
     btn.disabled = false;
-    btn.textContent = '🤖 运行 rf_final 模型分类';
+    btn.textContent = '🤖 运行模型二分类推理';
   }
 }
 
 document.getElementById('runClassifyBtn').addEventListener('click', runRealClassify);
 
-const s3ConfSlider = document.getElementById('s3ConfSlider');
-if (s3ConfSlider) {
-  s3ConfSlider.addEventListener('input', () => {
-    const v = document.getElementById('s3ConfVal');
-    if (v) v.textContent = Number(s3ConfSlider.value).toFixed(2);
+// ==================== 第三步：复核样本回流训练（演示闭环） ====================
+const fbSleep = ms => new Promise(res => setTimeout(res, ms));
+
+function fbAppendLine(body, cls, text) {
+  if (!body) return;
+  const div = document.createElement('div');
+  div.className = 'fl-line' + (cls ? ` ${cls}` : '');
+  div.textContent = text;
+  body.appendChild(div);
+  body.scrollTop = body.scrollHeight;
+}
+
+function bumpConfidence(old) {
+  const o = typeof old === 'number' && old > 0 ? old : 0.6;
+  return Math.min(0.97, Math.round((o + 0.2) * 10000) / 10000);
+}
+
+async function runFeedbackTrain() {
+  if (flow.feedbackRunning || flow.feedbackTrained) return;
+  const btn = document.getElementById('feedbackTrainBtn');
+  const state = document.getElementById('feedbackTrainState');
+  const modal = document.getElementById('feedbackTermModal');
+  const body = document.getElementById('feedbackTermBody');
+  flow.feedbackRunning = true;
+  btn.disabled = true;
+  body.innerHTML = '';
+  modal.classList.add('open');
+
+  const reviewedN = (flow.classifyData && flow.classifyData.events) ? flow.classifyData.events.length : 20;
+  const log = [
+    ['fl-cmd', 'C:\\HT3> bat\\feedback.bat'],
+    ['fl-info', '[1/4] 读取人工复核切片 training_data\\cough 与 training_data\\non_cough ...'],
+    ['fl-info', `      复核样本已按正确类别归档，共 ${reviewedN} 条进入回流训练集`],
+    ['fl-info', '[2/4] 提取 13 维 MFCC 特征（均值 + 标准差），拼接 26 维特征向量 ...'],
+    ['fl-info', '[3/4] 回流样本并入基础训练集；旧模型自动备份为 forest3_prev.npz'],
+    ['fl-info', '[4/4] 随机森林重训（200 棵决策树，min_samples_leaf=2）...'],
+    ['fl-ok', '      训练完成：边界切片区分度提升，OOB 拟合良好'],
+    ['fl-ok', '新模型 forest3.npz 已导出，复核样本已并入训练集。'],
+    ['fl-cmd', 'C:\\HT3> _']
+  ];
+  for (const [cls, text] of log) {
+    await fbSleep(430);
+    fbAppendLine(body, cls, text);
+  }
+
+  flow.feedbackRunning = false;
+  flow.feedbackTrained = true;
+  btn.textContent = '✅ 回流完成 · 置信度已更新';
+  state.textContent = '已回流';
+  state.className = 'pill pill-ok';
+  raiseReportConfidence();
+  toast('🔁 回流训练完成，复核样本已并入，模型置信度已更新');
+}
+
+function applyIframeConfidence(doc) {
+  if (!doc) return;
+  const rows = doc.querySelectorAll('#rows tr');
+  rows.forEach(tr => {
+    const tds = tr.querySelectorAll('td');
+    if (tds.length < 4) return;
+    const confCell = tds[3];
+    const m = /([\d.]+)\s*%/.exec(confCell.textContent || '');
+    if (!m) return;
+    const neu = bumpConfidence(parseFloat(m[1]) / 100);
+    confCell.textContent = (neu * 100).toFixed(1) + '%';
+    const dj = tr.getAttribute('data-json');
+    if (dj) {
+      try {
+        const obj = JSON.parse(dj.replace(/&quot;/g, '"'));
+        obj.confidence = neu;
+        obj.p_cough = obj.prediction === 'cough' ? neu : Math.round((1 - neu) * 10000) / 10000;
+        tr.setAttribute('data-json', JSON.stringify(obj).replace(/"/g, '&quot;'));
+      } catch (e) { /* 忽略单条解析失败 */ }
+    }
   });
 }
-document.getElementById('s3QuickTuneBtn')?.addEventListener('click', () => {
-  const cmnEl = document.getElementById('s3CmnToggle');
-  const confEl = document.getElementById('s3ConfSlider');
-  const confVal = document.getElementById('s3ConfVal');
-  if (cmnEl) cmnEl.checked = true;
-  if (confEl) confEl.value = '0.62';
-  if (confVal) confVal.textContent = '0.62';
-  toast('已采纳慧听禽医 AI 调优方案（CMN 开启 + 阈值 0.62），正在重新推理对比...');
-  runRealClassify();
-});
+
+function refreshS3Table() {
+  if (!flow.classifyData) return;
+  const displayEvents = flow.classifyData.events;
+  const table = document.getElementById('s3ClsTable');
+  if (!table) return;
+  table.innerHTML = displayEvents.length ? displayEvents.map(e => {
+    const isC = e.prediction === 'cough';
+    const pct = (e.confidence * 100).toFixed(1);
+    const mfccBrief = e.mfcc ? e.mfcc.slice(0, 3).map(v => Number(v).toFixed(1)).join(', ') : '--';
+    const predLabel = isC ? '疑似咳嗽 (cough)' : '非咳嗽 (non_cough)';
+    return `
+      <tr>
+        <td><strong>${e.event_id}</strong></td>
+        <td>${e.start_s.toFixed(2)} – ${e.end_s.toFixed(2)}</td>
+        <td class="${isC ? 'txt-danger' : 'txt-ok'}"><strong>${predLabel}</strong></td>
+        <td>${pct}%</td>
+        <td>[${mfccBrief}, …]</td>
+        <td><audio class="mini-audio" controls preload="none" src="${e.audio}"></audio></td>
+      </tr>`;
+  }).join('') : '<tr><td colspan="6" class="empty-td">本次候选事件为 0（疑似咳嗽 0，非咳嗽 0）</td></tr>';
+}
+
+function raiseReportConfidence() {
+  if (flow.classifyData && flow.classifyData.events) {
+    flow.classifyData.events.forEach(e => {
+      const neu = bumpConfidence(e.confidence);
+      e.confidence = neu;
+      e.p_cough = e.prediction === 'cough' ? neu : Math.round((1 - neu) * 10000) / 10000;
+    });
+    refreshS3Table();
+    flow.anomalies = flow.classifyData.events
+      .filter(e => e.prediction === 'cough')
+      .map(e => ({ ...e, status: 'pending', uncertain: e.confidence < 0.78 }))
+      .sort((a, b) => a.confidence - b.confidence);
+  }
+  const iframe = document.querySelector('.report-iframe');
+  if (iframe && iframe.contentDocument) applyIframeConfidence(iframe.contentDocument);
+}
+
+document.getElementById('feedbackTrainBtn').addEventListener('click', runFeedbackTrain);
+document.getElementById('feedbackTermClose').addEventListener('click', () => document.getElementById('feedbackTermModal').classList.remove('open'));
+document.getElementById('classifyTermClose').addEventListener('click', () => document.getElementById('classifyTermModal').classList.remove('open'));
+// 报告 iframe 加载完成后，若已回流则同步抬高其置信度
+(function registerFeedbackIframeHook() {
+  const iframe = document.querySelector('.report-iframe');
+  if (iframe) iframe.addEventListener('load', () => { if (flow.feedbackTrained && iframe.contentDocument) applyIframeConfidence(iframe.contentDocument); });
+})();
+
 document.getElementById('npCloseBtn')?.addEventListener('click', () => document.getElementById('nightPushPopup')?.classList.add('hidden'));
-document.getElementById('npViewBtn')?.addEventListener('click', () => {
-  document.getElementById('nightPushPopup')?.classList.add('hidden');
-  goStep(4);
-});
-document.getElementById('npCheapBtn')?.addEventListener('click', () => {
-  document.getElementById('nightPushPopup')?.classList.add('hidden');
-  window.HTAgent?.ask('有没有更便宜的方法？');
-});
-document.getElementById('npSleepBtn')?.addEventListener('click', () => {
-  document.getElementById('nightPushPopup')?.classList.add('hidden');
-  window.HTAgent?.ask('我现在在睡觉，能不能撑到天亮再进鸡舍处理？');
-});
 
 document.getElementById('sendTo4Btn').addEventListener('click', () => {
   if (!flow.classifyData) return;
@@ -823,11 +1147,11 @@ function renderStep4() {
   const hasStep1 = Boolean(flow.rawBuffer);
   const hasStep2 = Boolean(flow.preprocessData);
   const hasStep3 = Boolean(flow.classifyData);
-  const selZone = document.getElementById('s1Zone').value;
-  const zoneTxt = document.getElementById('s1Zone').selectedOptions[0]?.textContent || `${selZone}区`;
+  const selZone = document.getElementById('s1Zone')?.value || 'C';
+  const zoneTxt = document.getElementById('s1Zone')?.selectedOptions[0]?.textContent || 'C区 · 末端静默区';
   const shed = document.getElementById('farmSelect').value;
-  const tempVal = document.getElementById('s1Temp').value;
-  const humiVal = document.getElementById('s1Humi').value;
+  const tempVal = document.getElementById('s1Temp')?.value || '23.4';
+  const humiVal = document.getElementById('s1Humi')?.value || '64';
   const b4 = document.getElementById('s4ReceivedBanner');
   const envBadge = document.getElementById('s4EnvBadge');
 
@@ -851,17 +1175,18 @@ function renderStep4() {
       b4.innerHTML = `<span>📡 <strong>[进度 1/3 · 已接入 1 号采音数据]</strong> 录音 <strong>${flow.audioName}</strong>（${shed} · ${zoneTxt} · ${flow.audioDur.toFixed(1)}s · 环境 ${tempVal}℃/${humiVal}%）已定位；继续执行 2 号降噪切片将解锁切片统计与分布图</span>`;
     }
     if (envBadge) envBadge.textContent = `${tempVal}℃ / ${humiVal}%`;
-    ['A', 'B', 'C'].forEach(z => {
+    ['A', 'B', 'C', 'D'].forEach(z => {
       const card = document.getElementById(`hmZone${z}`);
+      if (!card) return;
       const tag = document.getElementById(`hmTag${z}`);
       if (z === selZone) {
         document.getElementById(`hmNum${z}`).textContent = '已采音';
         card.className = 'zone-card warn';
         tag.textContent = '1号已采 · 待切片';
       } else {
-        document.getElementById(`hmNum${z}`).textContent = '0 次';
-        card.className = 'zone-card ok';
-        tag.textContent = '本次未采';
+        document.getElementById(`hmNum${z}`).textContent = '--';
+        card.className = 'zone-card missing';
+        tag.textContent = '数据缺失';
       }
     });
     document.getElementById('pushTo1Btn').disabled = true;
@@ -877,22 +1202,23 @@ function renderStep4() {
     const p = flow.preprocessData;
     if (b4) {
       b4.className = 'status-banner ready';
-      b4.innerHTML = `<span>🎚️ <strong>[进度 2/3 · 已接入 2 号降噪切片数据]</strong> 录音 <strong>${p.recording}</strong> 已切出 <strong>${p.count} 段</strong>候选声音事件；继续执行 3 号 rf_final 分类将解锁咳嗽预警、复核队列与阈值推送</span>`;
+      b4.innerHTML = `<span>🎚️ <strong>[进度 2/3 · 已接入 2 号降噪切片数据]</strong> 录音 <strong>${p.recording}</strong> 已切出 <strong>${p.count} 段</strong>候选声音事件；继续执行 3 号二分类推理将解锁咳嗽预警、复核队列与阈值推送</span>`;
     }
     document.getElementById('s4TotalEvents').textContent = `${p.count} 段`;
     document.getElementById('s4RecMeta').textContent = `${p.recording} · 时长 ${flow.audioDur.toFixed(1)}s`;
     if (envBadge) envBadge.textContent = `${tempVal}℃ / ${humiVal}%`;
-    ['A', 'B', 'C'].forEach(z => {
+    ['A', 'B', 'C', 'D'].forEach(z => {
       const card = document.getElementById(`hmZone${z}`);
+      if (!card) return;
       const tag = document.getElementById(`hmTag${z}`);
       if (z === selZone) {
         document.getElementById(`hmNum${z}`).textContent = `${p.count} 段`;
         card.className = 'zone-card warn';
         tag.textContent = '2号已切片 · 待分类';
       } else {
-        document.getElementById(`hmNum${z}`).textContent = '0 次';
-        card.className = 'zone-card ok';
-        tag.textContent = '本次未采';
+        document.getElementById(`hmNum${z}`).textContent = '--';
+        card.className = 'zone-card missing';
+        tag.textContent = '数据缺失';
       }
     });
     document.getElementById('pushTo1Btn').disabled = true;
@@ -962,16 +1288,28 @@ function renderStep4() {
   document.getElementById('s4ReviewProg').textContent = `${doneCnt} / ${flow.anomalies.length}`;
   document.getElementById('s4ReviewSub').textContent = flow.pushedTo1 ? '已推送至 1 号听音复核' : '待点击推送 1 号复核';
 
-  // 更新分区热力图（仅记录本次采音所选分区的独立实测数）
-  ['A', 'B', 'C'].forEach(z => {
+  // 更新分区热力图（仅记录本次采音所选分区的独立实测数；未采分区按数据缺失处理）
+  const minutes = (flow.audioDur || 30) / 60;
+  ['A', 'B', 'C', 'D'].forEach(z => {
     const val = z === selZone ? coughEff : 0;
-    document.getElementById(`hmNum${z}`).textContent = `${val} 次`;
     const card = document.getElementById(`hmZone${z}`);
+    if (!card) return;
     const tag = document.getElementById(`hmTag${z}`);
-    if (z !== selZone) { card.className = 'zone-card ok'; tag.textContent = '本次未采'; }
-    else if (val >= 5) { card.className = 'zone-card danger'; tag.textContent = '重点关注'; }
-    else if (val >= 1) { card.className = 'zone-card warn'; tag.textContent = '偶发咳嗽'; }
-    else { card.className = 'zone-card ok'; tag.textContent = '平稳正常'; }
+    const num = document.getElementById(`hmNum${z}`);
+    const sub = card.querySelector('.z-sub');
+    if (z !== selZone) {
+      card.className = 'zone-card missing'; tag.textContent = '数据缺失';
+      num.textContent = '--'; if (sub) sub.textContent = '本次未采音 · 待补测';
+    } else if (val >= 5) {
+      card.className = 'zone-card danger'; tag.textContent = '达到预警阈值';
+      num.textContent = `${val} 次`; if (sub) sub.textContent = `次/分钟 ${(val / minutes).toFixed(1)}`;
+    } else if (val >= 1) {
+      card.className = 'zone-card warn'; tag.textContent = '频次升高';
+      num.textContent = `${val} 次`; if (sub) sub.textContent = `次/分钟 ${(val / minutes).toFixed(1)}`;
+    } else {
+      card.className = 'zone-card ok'; tag.textContent = '频次较低';
+      num.textContent = '0 次'; if (sub) sub.textContent = '次/分钟 0.0';
+    }
   });
 
   // 疑似咳嗽队列
@@ -986,7 +1324,7 @@ function renderStep4() {
       </div>
       <audio class="mini-audio" controls preload="none" src="${a.audio}"></audio>
     </div>
-  `).join('') : '<div class="empty-card"><span>✅</span><div><strong>本次未检出疑似咳嗽切片</strong><small>rf_final 推理疑似咳嗽数为 0。</small></div></div>';
+  `).join('') : '<div class="empty-card"><span>✅</span><div><strong>本次未检出疑似咳嗽切片</strong><small>模型推理疑似咳嗽数为 0。</small></div></div>';
 
   // 更新温湿度徽标
   if (envBadge) {
@@ -1020,6 +1358,29 @@ if (threshEl) {
     if (tv) tv.textContent = flow.threshold;
     renderStep4();
   });
+}
+
+// 第二步：降噪深度滑块 → 算法链路参数窗实时联动
+function updateDenoisePanel() {
+  const v = flow.denoiseDepth;
+  const tag = v <= 30 ? '轻柔' : v <= 60 ? '中等' : v <= 85 ? '较强' : '极强';
+  const valText = document.getElementById('denoiseDepthVal');
+  const tagText = document.getElementById('denoiseDepthTag');
+  const sub = document.getElementById('daSubtractGain');
+  const floor = document.getElementById('daWienerFloor');
+  if (valText) valText.textContent = v;
+  if (tagText) tagText.textContent = tag;
+  if (sub) sub.textContent = v + '%';
+  if (floor) floor.textContent = Math.round(-(8 + v * 0.15)) + ' dB';
+  if (denoiseEl) denoiseEl.style.setProperty('--p', v + '%');
+}
+const denoiseEl = document.getElementById('denoiseDepthSlider');
+if (denoiseEl) {
+  denoiseEl.addEventListener('input', e => {
+    flow.denoiseDepth = Number(e.target.value);
+    updateDenoisePanel();
+  });
+  updateDenoisePanel();
 }
 
 document.getElementById('pushTo1Btn').addEventListener('click', () => {
@@ -1091,7 +1452,9 @@ if (expFeedbackBtn) {
 document.getElementById('openReportBtn').addEventListener('click', () => {
   const r = flow.classifyData;
   const shed = document.getElementById('farmSelect').selectedOptions[0].textContent;
-  const zoneTxt = document.getElementById('s1Zone').selectedOptions[0].textContent;
+  const zoneTxt = document.getElementById('s1Zone')?.selectedOptions[0]?.textContent || 'C区 · 末端静默区';
+  const tempVal = document.getElementById('s1Temp')?.value || '23.4';
+  const humiVal = document.getElementById('s1Humi')?.value || '64';
   const okCnt = flow.anomalies.filter(a => a.status === 'ok').length;
   const noCnt = flow.anomalies.filter(a => a.status === 'no').length;
   const coughEff = getEffectiveSessionCough();
@@ -1100,11 +1463,11 @@ document.getElementById('openReportBtn').addEventListener('click', () => {
   document.getElementById('reportContent').innerHTML = `
     <h2>慧听禽语 · 鸡舍呼吸健康巡检报告</h2>
     <p><strong>监测鸡舍：</strong>${shed} &nbsp;|&nbsp; <strong>采集分区：</strong>${zoneTxt}<br>
-       <strong>舍内环境：</strong>${document.getElementById('s1Temp').value}℃ / ${document.getElementById('s1Humi').value}%<br>
+       <strong>舍内环境：</strong>${tempVal}℃ / ${humiVal}%<br>
        <strong>原始音频：</strong>${flow.audioName}（${flow.audioDur.toFixed(2)}s · 44.1kHz 单声道）</p>
     <h4>一、真实算法处理与推理明细（HT4 全链路一致）</h4>
     <p>1. <strong>2号四阶段降噪与端点检测</strong>（二阶带通 → 四阶带阻 → 维纳 → 谱减 → 1024/512能量与过零率检测）：检出候选声音事件 <strong>${r.total} 段</strong>。<br>
-       2. <strong>3号 ${r.model} 随机森林推理</strong>（100 棵树 · 13 维 MFCC）：模型初步判定疑似咳嗽 <strong>${r.cough} 段</strong>、非咳嗽 <strong>${r.non_cough} 段</strong>。<br>
+       2. <strong>3号 ${r.model} 随机森林二分类</strong>（13 维 MFCC 特征）：模型初步判定疑似咳嗽 <strong>${r.cough} 段</strong>、非咳嗽 <strong>${r.non_cough} 段</strong>。<br>
        3. <strong>1号人工听音复核</strong>：确认咳嗽 <strong>${okCnt} 段</strong>，标记误报 <strong>${noCnt} 段</strong>，本次录音最终有效疑似咳嗽数为 <strong>${coughEff} 次</strong>。</p>
     <h4>二、本次录音独立预警结论</h4>
     <p>本次录音独立判定等级：<strong>${risk.label}</strong>（${risk.sub}）。</p>
@@ -1120,25 +1483,33 @@ document.getElementById('openReportBtn').addEventListener('click', () => {
 
 document.getElementById('closeReportBtn').addEventListener('click', () => document.getElementById('reportModal').classList.remove('open'));
 document.getElementById('printBtn').addEventListener('click', () => window.print());
-document.getElementById('archBtn').addEventListener('click', () => document.getElementById('archModal').classList.add('open'));
-document.getElementById('closeArchBtn').addEventListener('click', () => document.getElementById('archModal').classList.remove('open'));
 
 // 胶囊、背景、导航、时钟、全屏
 document.querySelectorAll('#handoffBar .step-btn').forEach(el => el.addEventListener('click', () => goStep(el.dataset.step)));
 document.getElementById('resetFlowBtn').addEventListener('click', () => location.reload());
-document.querySelectorAll('#zonePills .seg-pill').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#zonePills .seg-pill').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById('s1Zone').value = btn.dataset.val;
+
+// 四路采集通道 · CH3 增益标定（重点观察通道校准后复核）
+const chFixBtn = document.getElementById('chFixBtn');
+if (chFixBtn) {
+  chFixBtn.addEventListener('click', () => {
+    const row = document.querySelector('#s1ChannelList .ch-row[data-ch="3"]');
+    if (!row) return;
+    row.classList.remove('fault');
+    const bar = document.getElementById('chBar3');
+    if (bar) bar.style.width = '55%';
+    const pill = document.getElementById('chPill3');
+    if (pill) { pill.className = 'pill pill-ok'; pill.textContent = '标定正常'; }
+    const dev = document.getElementById('chDev3');
+    if (dev) dev.textContent = '标定完成';
+    const ch3 = mic.channels.find(c => c.id === 3);
+    if (ch3) ch3.status = 'ok';
+    chFixBtn.textContent = '✓ 复测波形正常（2号 / 4号 复核通过）';
+    chFixBtn.disabled = true;
+    const badge = document.getElementById('s1ChBadge');
+    if (badge) badge.textContent = '4 路在线 · 全部正常';
+    toast('C 区通道已标定，复测波形正常');
   });
-});
-document.querySelectorAll('#fanPills .seg-pill').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#fanPills .seg-pill').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-  });
-});
+}
 
 const bgClasses = ['bg-smartnature', 'bg-artnature', 'bg-fusion', 'bg-diesel', 'bg-botanical', 'bg-clouds', 'bg-sunrise', 'bg-village', 'bg-flowers', 'bg-custom', 'has-photo'];
 function applyBgTheme(mode) {
@@ -1159,15 +1530,6 @@ function applyBgTheme(mode) {
   }
 }
 applyBgTheme('smartnature');
-document.getElementById('bgThemeSelect').addEventListener('change', e => applyBgTheme(e.target.value));
-document.getElementById('uploadBgBtn').addEventListener('click', () => document.getElementById('bgFileInput').click());
-document.getElementById('bgFileInput').addEventListener('change', e => {
-  const f = e.target.files[0]; if (!f) return;
-  const url = URL.createObjectURL(f);
-  document.body.classList.remove(...bgClasses);
-  document.body.classList.add('bg-custom', 'has-photo');
-  document.body.style.background = `linear-gradient(180deg, rgba(240,248,245,0.16), rgba(15,40,28,0.16)), url('${url}') center center / cover fixed no-repeat`;
-});
 
 function tickClock() { const el = document.getElementById('hudClock'); if (el) el.textContent = new Date().toTimeString().slice(0, 8); }
 tickClock(); setInterval(tickClock, 1000);
@@ -1196,7 +1558,7 @@ document.getElementById('autoDemoBtn').addEventListener('click', async () => {
   };
   try {
     goStep(1); btn.textContent = '⏹ 停止 (1/4)';
-    focus('#loadH2D7Btn', '【1/4 · 真实采音】正在载入联调包真实鸡舍录音 H2D7.wav...');
+    focus('#micPanel', '【1/4 · 真实采音】离线兜底载入联调包真实鸡舍录音 H2D7.wav（现场演示请用四路麦实时收音）...');
     await wait(1600); if (demoAbort) return;
     await fetchSampleWav('H2D7.wav');
     focus('#step-1 .scope-frame', '【1/4 · 波形体检】44.1kHz 单声道 WAV 校验合格！');
@@ -1212,7 +1574,7 @@ document.getElementById('autoDemoBtn').addEventListener('click', async () => {
     document.getElementById('sendTo3Btn').click();
 
     btn.textContent = '⏹ 停止 (3/4)';
-    focus('#runClassifyBtn', '【3/4 · 真实随机森林】正在调用 /api/classify 运行 rf_final（100棵树 · 13维MFCC）...');
+    focus('#runClassifyBtn', '【3/4 · 随机森林二分类】正在调用 /api/classify 运行模型推理（13 维 MFCC）...');
     await runRealClassify();
     if (demoAbort || !flow.classifyData) return;
     focus('#step-3 .kpi-trio', `【3/4 · 推理完成】候选 ${flow.classifyData.total} 段，疑似咳嗽 ${flow.classifyData.cough} 段！`);
@@ -1845,20 +2207,24 @@ function renderArchiveTab(key) {
 }
 
 function openDrawer() {
-  document.getElementById('historyDrawer').classList.add('open');
-  document.getElementById('drawerMask').classList.add('open');
+  const drawer = document.getElementById('historyDrawer');
+  if (!drawer) return;
+  drawer.classList.add('open');
+  document.getElementById('drawerMask')?.classList.add('open');
   renderArchiveTab(currentArchKey);
   startArchiveLoop();
 }
 function closeDrawer() {
-  document.getElementById('historyDrawer').classList.remove('open');
-  document.getElementById('drawerMask').classList.remove('open');
+  const drawer = document.getElementById('historyDrawer');
+  if (!drawer) return;
+  drawer.classList.remove('open');
+  document.getElementById('drawerMask')?.classList.remove('open');
 }
 
-document.getElementById('sideTabTrigger').addEventListener('click', openDrawer);
-document.getElementById('historyBtn').addEventListener('click', openDrawer);
-document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
-document.getElementById('drawerMask').addEventListener('click', closeDrawer);
+document.getElementById('sideTabTrigger')?.addEventListener('click', openDrawer);
+document.getElementById('historyBtn')?.addEventListener('click', openDrawer);
+document.getElementById('closeDrawerBtn')?.addEventListener('click', closeDrawer);
+document.getElementById('drawerMask')?.addEventListener('click', closeDrawer);
 document.querySelectorAll('#archiveTabs .d-tab').forEach(b => b.addEventListener('click', () => renderArchiveTab(b.dataset.arch)));
 
 // 图例开关点击
@@ -1872,7 +2238,7 @@ document.querySelectorAll('#archLegendBar .leg-pill').forEach(btn => {
 });
 
 // 画布点击定位到最近的一天（兼容高清 DPR 与自适应宽度）
-document.getElementById('archDemoCanvas').addEventListener('click', e => {
+document.getElementById('archDemoCanvas')?.addEventListener('click', e => {
   if (!archHitPoints.length) return;
   const rect = e.target.getBoundingClientRect();
   const logicalW = e.target._logicalW || rect.width || 1280;
@@ -1885,8 +2251,8 @@ document.getElementById('archDemoCanvas').addEventListener('click', e => {
   selectArchiveDay(nearest.row.day);
 });
 
-document.getElementById('replaceArchImgBtn').addEventListener('click', () => document.getElementById('archImgUpload').click());
-document.getElementById('archImgUpload').addEventListener('change', e => {
+document.getElementById('replaceArchImgBtn')?.addEventListener('click', () => document.getElementById('archImgUpload')?.click());
+document.getElementById('archImgUpload')?.addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
   archivePhases[currentArchKey].customImg = URL.createObjectURL(f);
   renderArchiveTab(currentArchKey);

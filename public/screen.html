@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-interface="tech">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#060f1c" />
+  <title>慧听禽语 · 鸡舍健康大屏</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=7.9" />
+  <link rel="preconnect" href="https://fonts.loli.net" />
+  <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Fira+Code:wght@500;700&family=Fira+Sans:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap" />
+  <link rel="stylesheet" href="styles.css?v=7.3" />
+  <link rel="stylesheet" href="interface-theme.css?v=40" />
+  <style>
+    /* ============ 前台大屏 · 深蓝科技仪表盘（参考 SmartEars 风格） ============ */
+    .screen-app {
+      --s-bg:#060f1c;
+      --s-panel:linear-gradient(160deg, rgba(17,36,58,.88), rgba(10,24,40,.80));
+      --s-line:rgba(58,120,168,.32);
+      --s-line-strong:rgba(72,150,205,.5);
+      --s-cy:#22d3ee; --s-blue:#38bdf8; --s-teal:#2dd4bf;
+      --s-txt:#e7f1ff; --s-sub:#83a5c6;
+      --s-red:#f87171; --s-green:#34d399; --s-amber:#fbbf24;
+      --s-shadow:0 10px 30px rgba(0,0,0,.35);
+      background:transparent;
+      min-height:100vh;
+    }
+    .screen-app .s-top { position:relative; z-index:1; }
+    .screen-app, .screen-app .top-bar, .screen-app .content-wrap { color:var(--s-txt); }
+    .screen-app.app-root, .screen-app .app-root {
+      display:flex !important; flex-direction:column !important;
+      grid-template:none !important; grid-template-areas:none !important;
+      grid-template-columns:none !important; grid-template-rows:none !important;
+    }
+    .screen-app .content-wrap { display:block !important; }
+
+    /* 顶栏 */
+    .s-top { background:rgba(9,22,38,.85) !important; border-bottom:1px solid var(--s-line) !important; backdrop-filter:blur(10px); }
+    .s-top .brand-name, .s-top h1 { color:var(--s-txt); }
+    .s-top .brand-sub, .s-top small { color:var(--s-sub); }
+    .s-clock-box { display:flex; align-items:center; gap:10px; color:var(--s-txt); font-family:"Fira Code",monospace; font-weight:700; letter-spacing:.06em; }
+    .s-clock-box .s-date { color:var(--s-sub); font-size:12px; font-family:"Fira Sans",sans-serif; }
+    .s-top-btn { display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border:1px solid var(--s-line); border-radius:9px; background:rgba(20,42,66,.6); color:var(--s-txt); font-size:13px; text-decoration:none; cursor:pointer; transition:.15s; }
+    .s-top-btn:hover { border-color:var(--s-line-strong); background:rgba(30,58,88,.7); }
+    .farm-name { font-size:12.5px; color:var(--s-txt); font-weight:600; }
+    .net-status { font-size:11.5px; color:var(--s-sub); white-space:nowrap; }
+    .status-dot[data-level="ok"]  { background:var(--s-green); box-shadow:0 0 8px var(--s-green); }
+    .status-dot[data-level="warn"] { background:var(--s-amber); box-shadow:0 0 8px var(--s-amber); }
+    .status-dot[data-level="off"] { background:var(--s-sub); box-shadow:none; }
+    .s-tag-warn { background:rgba(251,191,36,.13); color:var(--s-amber); border-color:rgba(251,191,36,.35); }
+    /* 前台大屏保留鸡舍名与联网状态（主题 v10 默认隐藏 brand-sub，这里在大屏本地恢复） */
+    [data-interface="tech"] .top-bar .brand-sub { display: inline-flex !important; }
+
+    .s-body { max-width:1560px; margin:0 auto; padding:18px 20px 28px; display:flex; flex-direction:column; gap:16px; }
+
+    /* KPI 指标条 */
+    .s-kpis { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:14px; }
+    .s-kpi { display:flex; gap:14px; align-items:center; padding:16px 18px; border:1px solid var(--s-line); border-radius:14px; background:var(--s-panel); box-shadow:var(--s-shadow); }
+    .s-kpi .s-tile { flex:none; width:46px; height:46px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:22px; background:rgba(34,211,238,.12); border:1px solid rgba(34,211,238,.3); }
+    .s-kpi .s-kpi-body { min-width:0; }
+    .s-kpi .s-kpi-lbl { font-size:12.5px; color:var(--s-sub); letter-spacing:.02em; }
+    .s-kpi .s-kpi-val { display:block; font-family:"Fira Code",monospace; font-size:27px; font-weight:700; line-height:1.15; color:var(--s-txt); }
+    .s-kpi .s-kpi-desc { font-size:11px; color:var(--s-sub); }
+    .s-kpi.k-red .s-tile { background:rgba(248,113,113,.13); border-color:rgba(248,113,113,.35); }
+    .s-kpi.k-red .s-kpi-val { color:var(--s-red); }
+    .s-kpi.k-green .s-tile { background:rgba(52,211,153,.13); border-color:rgba(52,211,153,.35); }
+    .s-kpi.k-green .s-kpi-val { color:var(--s-green); }
+    .s-kpi.k-amber .s-tile { background:rgba(251,191,36,.13); border-color:rgba(251,191,36,.35); }
+    .s-kpi.k-amber .s-kpi-val { color:var(--s-amber); }
+
+    /* 面板 */
+    .s-panel { border:1px solid var(--s-line); border-radius:14px; background:var(--s-panel); box-shadow:var(--s-shadow); padding:16px 18px; display:flex; flex-direction:column; gap:14px; }
+    .s-panel-head { display:flex; align-items:center; gap:12px; }
+    .s-panel-head .s-ic { flex:none; width:30px; height:30px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:15px; background:rgba(34,211,238,.12); border:1px solid rgba(34,211,238,.28); }
+    .s-panel-head h3 { font-size:15px; font-weight:700; color:var(--s-txt); letter-spacing:.02em; }
+    .s-panel-head p { font-size:11.5px; color:var(--s-sub); margin-top:2px; }
+    .s-panel-head .s-spacer { flex:1; }
+    .s-tag { display:inline-flex; align-items:center; padding:5px 11px; border-radius:999px; font-size:12px; font-weight:600; background:rgba(34,211,238,.12); color:var(--s-cy); border:1px solid rgba(34,211,238,.3); white-space:nowrap; }
+    .s-tag-danger { background:rgba(248,113,113,.13); color:var(--s-red); border-color:rgba(248,113,113,.35); }
+    .s-tag-ok { background:rgba(52,211,153,.13); color:var(--s-green); border-color:rgba(52,211,153,.35); }
+    .s-tag-muted { background:rgba(131,165,198,.12); color:var(--s-sub); border-color:rgba(131,165,198,.3); }
+
+    @keyframes frontTagBreathe {
+      0%,100% { box-shadow:0 0 5px currentColor; }
+      50%     { box-shadow:0 0 14px currentColor; }
+    }
+    #fMicList .s-tag-ok, #fMicList .s-tag-danger { animation: frontTagBreathe 2.3s ease-in-out infinite; }
+
+    /* 主三栏 */
+    .s-grid { display:grid; grid-template-columns:1.5fr 1.1fr; gap:16px; align-items:start; }
+    .s-col { display:flex; flex-direction:column; gap:16px; min-width:0; }
+
+    /* 健康结论横幅 */
+    .s-verdict { display:flex; gap:16px; align-items:center; padding:18px 20px; border:1px solid var(--s-line-strong); border-radius:14px; background:linear-gradient(160deg, rgba(30,58,88,.7), rgba(14,32,52,.7)); }
+    .s-verdict .s-verdict-ico { flex:none; font-size:34px; }
+    .s-verdict-title { font-size:18px; font-weight:800; color:var(--s-txt); }
+    .s-verdict-sub { font-size:12.5px; color:var(--s-sub); margin-top:4px; line-height:1.6; }
+    .s-verdict.v-ok { border-color:rgba(52,211,153,.45); }
+    .s-verdict.v-warn { border-color:rgba(251,191,36,.45); }
+    .s-verdict.v-danger { border-color:rgba(248,113,113,.5); }
+
+    /* 图例 */
+    .s-legend { display:flex; flex-wrap:wrap; gap:16px; font-size:11.5px; color:var(--s-sub); }
+    .s-legend span { display:inline-flex; align-items:center; gap:6px; }
+    .s-legend i { width:9px; height:9px; border-radius:3px; display:inline-block; }
+    .lg-ok { background:var(--s-green); } .lg-warn { background:var(--s-amber); } .lg-danger { background:var(--s-red); } .lg-missing { background:#64748b; }
+
+    /* 留意片段队列 */
+    .s-queue { display:flex; flex-direction:column; gap:10px; max-height:340px; overflow-y:auto; }
+    .s-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:11px 13px; border:1px solid var(--s-line); border-radius:10px; background:rgba(13,30,50,.55); font-size:13px; }
+    .s-row .s-id { font-weight:700; color:var(--s-cy); font-family:"Fira Code",monospace; }
+    .s-row .s-time { color:var(--s-sub); font-variant-numeric:tabular-nums; }
+    .empty-card { display:flex; gap:12px; align-items:center; padding:26px 18px; border:1px dashed var(--s-line); border-radius:12px; color:var(--s-sub); }
+    .empty-card span { font-size:24px; }
+    .empty-card strong { color:var(--s-txt); display:block; font-size:13.5px; }
+    .empty-card small { font-size:12px; color:var(--s-sub); }
+
+    /* 四路收音 */
+    .s-mics { display:flex; flex-direction:column; gap:10px; }
+    .s-mic-row { display:grid; grid-template-columns:48px 1fr 180px 72px; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--s-line); border-radius:10px; background:rgba(13,30,50,.55); }
+    .s-mic-id { font-weight:800; color:var(--s-blue); font-family:"Fira Code",monospace; }
+    .s-mic-zone { font-size:12px; color:var(--s-txt); }
+    .s-mic-wave { width:180px; height:34px; display:block; background:rgba(6,18,32,.6); border-radius:6px; }
+
+    /* 环境传感器 */
+    .s-sensors { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .s-sensor { border:1px solid var(--s-line); border-radius:12px; padding:13px 14px; background:rgba(13,30,50,.55); }
+    .s-sensor .ss-lbl { font-size:11.5px; color:var(--s-sub); }
+    .s-sensor .ss-val { font-family:"Fira Code",monospace; font-size:20px; font-weight:700; color:var(--s-txt); margin-top:4px; }
+    .s-sensor .ss-unit { font-size:11px; color:var(--s-sub); margin-left:3px; }
+
+    /* 底部图表 */
+    .s-bottom { display:grid; grid-template-columns:1.6fr 1fr 1.2fr; gap:16px; align-items:start; }
+    .s-frame { position:relative; }
+    .s-frame canvas { width:100%; height:auto; display:block; background:transparent !important; }
+    .s-donut-wrap { display:flex; align-items:center; gap:18px; }
+    .s-donut-wrap canvas { flex:none; width:150px !important; height:150px !important; background:transparent !important; border-radius:50%; }
+    .s-donut-legend { display:flex; flex-direction:column; gap:10px; font-size:12.5px; color:var(--s-sub); }
+    .s-donut-legend .dl-row { display:flex; align-items:center; gap:8px; }
+    .s-donut-legend i { width:10px; height:10px; border-radius:3px; display:inline-block; }
+    .s-donut-legend b { color:var(--s-txt); font-family:"Fira Code",monospace; }
+
+    .s-adv { list-style:none; display:flex; flex-direction:column; gap:12px; margin:0; padding:0; }
+    .s-adv li { display:flex; gap:10px; font-size:12.5px; line-height:1.65; color:var(--s-txt); }
+    .s-adv li::before { content:"🐣"; flex:none; }
+
+    .s-foot { text-align:center; color:var(--s-sub); font-size:12px; line-height:1.7; }
+
+    @media (max-width:1180px) {
+      .s-kpis { grid-template-columns:repeat(2,1fr); }
+      .s-grid, .s-bottom { grid-template-columns:1fr; }
+    }
+    @media (max-width:640px) {
+      .s-kpis, .s-sensors { grid-template-columns:1fr; }
+      .s-mic-row { grid-template-columns:42px 1fr 60px; } .s-mic-wave { width:60px; height:28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-root screen-app">
+    <header class="top-bar s-top">
+      <div class="hud-island brand-area">
+        <div class="brand-left">
+          <div class="brand-mark" aria-hidden="true">
+            <img src="favicon.svg?v=7.9" alt="慧听禽语 Logo" style="width:42px;height:42px;display:block;filter:drop-shadow(0 0 10px rgba(34,211,238,0.45));" />
+          </div>
+          <div class="brand-text">
+            <div class="brand-name">慧听禽语 <span class="brand-tag" id="screenTag">鸡舍健康大屏</span></div>
+            <div class="brand-sub">
+              <span class="status-dot" id="screenDot" data-level="warn"></span>
+              <span class="farm-name" id="farmName">S03 肉鸡舍 · 32日龄</span>
+              <span class="net-status" id="netStatus">正在连接…</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="hud-island status-dock">
+        <div class="s-clock-box">
+          <span class="s-date" id="screenDate">----/--/--</span>
+          <strong id="screenClock">--:--:--</strong>
+        </div>
+        <span class="island-sep sm" aria-hidden="true"></span>
+        <button class="s-top-btn" id="fullscreenBtn" title="进入全屏查看">⛶ 全屏查看</button>
+      </div>
+    </header>
+
+    <main class="content-wrap">
+      <div class="s-body">
+
+        <!-- KPI 指标条 -->
+        <section class="s-kpis">
+          <div class="s-kpi">
+            <div class="s-tile">🎙️</div>
+            <div class="s-kpi-body">
+              <div class="s-kpi-lbl">本次采音片段</div>
+              <strong class="s-kpi-val" id="fTotal">--</strong>
+              <div class="s-kpi-desc">录音中识别出的声音片段总数</div>
+            </div>
+          </div>
+          <div class="s-kpi k-red">
+            <div class="s-tile">🚨</div>
+            <div class="s-kpi-body">
+              <div class="s-kpi-lbl">疑似咳嗽片段</div>
+              <strong class="s-kpi-val" id="fCough">--</strong>
+              <div class="s-kpi-desc">需重点留意的呼吸异常片段</div>
+            </div>
+          </div>
+          <div class="s-kpi k-green">
+            <div class="s-tile">✅</div>
+            <div class="s-kpi-body">
+              <div class="s-kpi-lbl">呼吸正常片段</div>
+              <strong class="s-kpi-val" id="fNonCough">--</strong>
+              <div class="s-kpi-desc">声音表现平稳的片段</div>
+            </div>
+          </div>
+          <div class="s-kpi k-amber">
+            <div class="s-tile">⏱️</div>
+            <div class="s-kpi-body">
+              <div class="s-kpi-lbl">本次监测时长</div>
+              <strong class="s-kpi-val" id="fDuration">--</strong>
+              <div class="s-kpi-desc">本次现场录音时长</div>
+            </div>
+          </div>
+          <div class="s-kpi">
+            <div class="s-tile">📡</div>
+            <div class="s-kpi-body">
+              <div class="s-kpi-lbl">收音通道状态</div>
+              <strong class="s-kpi-val" id="fMicKpi">0/4</strong>
+              <div class="s-kpi-desc">四路麦克风实时在线情况</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 主两栏 -->
+        <section class="s-grid">
+          <!-- 中：结论 + 留意片段 -->
+          <div class="s-col s-col-main">
+            <div class="s-verdict" id="verdictCard">
+              <div class="s-verdict-ico" id="verdictIco">🩺</div>
+              <div>
+                <div class="s-verdict-title" id="verdictTitle">正在读取本次监测数据…</div>
+                <div class="s-verdict-sub" id="verdictSub">请稍候，正在汇总本次采音结果。</div>
+              </div>
+            </div>
+            <div class="s-panel">
+              <div class="s-panel-head">
+                <span class="s-ic">🔔</span>
+                <div><h3>本次需要留意的片段</h3><p>疑似咳嗽时间点，可结合现场巡听观察鸡群状态</p></div>
+                <span class="s-spacer"></span>
+                <span class="s-tag s-tag-danger" id="fQueueCount">0 条</span>
+              </div>
+              <div class="s-queue" id="fQueueList">
+                <div class="empty-card">
+                  <span>🎧</span>
+                  <div><strong>正在汇总本次片段…</strong><small>读取完成后在此列出需要留意的时间点。</small></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右：收音 + 环境 -->
+          <div class="s-col">
+            <div class="s-panel">
+              <div class="s-panel-head">
+                <span class="s-ic">🎙️</span>
+                <div><h3>四路实时收音</h3><p>与后台采集端同步电平与在线状态</p></div>
+                <span class="s-spacer"></span>
+                <span class="s-tag s-tag-muted" id="fMicBadge">待现场收音</span>
+              </div>
+              <div class="s-mics" id="fMicList">
+                <div class="s-mic-row">
+                  <span class="s-mic-id">CH1</span>
+                  <span class="s-mic-zone" id="fMicZone1">A区 · 前段近风机</span>
+                  <canvas class="s-mic-wave" id="fMicWave1" width="180" height="34"></canvas>
+                  <span class="s-tag s-tag-muted" id="fMicPill1">离线</span>
+                </div>
+                <div class="s-mic-row">
+                  <span class="s-mic-id">CH2</span>
+                  <span class="s-mic-zone" id="fMicZone2">B区 · 中段采食区</span>
+                  <canvas class="s-mic-wave" id="fMicWave2" width="180" height="34"></canvas>
+                  <span class="s-tag s-tag-muted" id="fMicPill2">离线</span>
+                </div>
+                <div class="s-mic-row">
+                  <span class="s-mic-id">CH3</span>
+                  <span class="s-mic-zone" id="fMicZone3">C区 · 末端静默区</span>
+                  <canvas class="s-mic-wave" id="fMicWave3" width="180" height="34"></canvas>
+                  <span class="s-tag s-tag-muted" id="fMicPill3">离线</span>
+                </div>
+                <div class="s-mic-row">
+                  <span class="s-mic-id">CH4</span>
+                  <span class="s-mic-zone" id="fMicZone4">D区 · 后段隔离观察栏</span>
+                  <canvas class="s-mic-wave" id="fMicWave4" width="180" height="34"></canvas>
+                  <span class="s-tag s-tag-muted" id="fMicPill4">离线</span>
+                </div>
+              </div>
+            </div>
+            <div class="s-panel">
+              <div class="s-panel-head">
+                <span class="s-ic">🌡️</span>
+                <div><h3>环境与声参参考</h3><p>本场舍当前实测参考值</p></div>
+              </div>
+              <div class="s-sensors">
+                <div class="s-sensor"><div class="ss-lbl">舍内温度</div><div class="ss-val">23.4<span class="ss-unit">℃</span></div></div>
+                <div class="s-sensor"><div class="ss-lbl">相对湿度</div><div class="ss-val">64<span class="ss-unit">%</span></div></div>
+                <div class="s-sensor"><div class="ss-lbl">风机档位</div><div class="ss-val">2<span class="ss-unit">档 · 中强</span></div></div>
+                <div class="s-sensor"><div class="ss-lbl">环境声级</div><div class="ss-val">62<span class="ss-unit">dB</span></div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 底部图表 -->
+        <section class="s-bottom">
+          <div class="s-panel">
+            <div class="s-panel-head">
+              <span class="s-ic">📈</span>
+              <div><h3>往期健康趋势</h3><p>近 17 天鸡群咳嗽频次变化走势</p></div>
+              <span class="s-spacer"></span>
+              <span class="s-tag">趋势参考</span>
+            </div>
+            <div class="s-frame">
+              <canvas id="fTrendCanvas" width="560" height="220"></canvas>
+            </div>
+            <div class="s-legend">
+              <span><i class="lg-ok" style="background:#38bdf8"></i>系统检出</span>
+              <span><i class="lg-warn"></i>真实咳嗽</span>
+            </div>
+          </div>
+
+          <div class="s-panel">
+            <div class="s-panel-head">
+              <span class="s-ic">🥧</span>
+              <div><h3>本次结果分布</h3><p>疑似咳嗽 vs 呼吸正常</p></div>
+            </div>
+            <div class="s-donut-wrap">
+              <canvas id="fDonutCanvas" width="150" height="150"></canvas>
+              <div class="s-donut-legend">
+                <div class="dl-row"><i style="background:#f87171"></i>疑似咳嗽 <b id="fDonutCough">--</b></div>
+                <div class="dl-row"><i style="background:#34d399"></i>呼吸正常 <b id="fDonutNormal">--</b></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="s-panel">
+            <div class="s-panel-head">
+              <span class="s-ic">💡</span>
+              <div><h3>饲养观察提示</h3><p>结合本次监测结果建议现场留意</p></div>
+            </div>
+            <ul class="s-adv">
+              <li>留意疑似咳嗽片段对应时段鸡群的精神状态、采食与饮水是否正常。</li>
+              <li>保持鸡舍通风顺畅，观察氨气与粉尘情况，避免风机噪声掩盖呼吸异常。</li>
+              <li>若连续多次采音都出现咳嗽增多，或伴随张口呼吸、羽毛松乱，请及时联系兽医或管理人员到场检查。</li>
+              <li>本大屏为辅助观察提示，不能替代兽医的现场诊断与处置。</li>
+            </ul>
+          </div>
+        </section>
+
+        <div class="s-foot">
+          数据按本次现场采音独立统计，往期曲线为长期追踪参考；具体养殖判断请结合现场观察与专业兽医意见。
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // 时钟 + 日期
+    function tickClock() {
+      const el = document.getElementById('screenClock');
+      const dl = document.getElementById('screenDate');
+      if (!el) return;
+      const d = new Date();
+      const p = n => String(n).padStart(2, '0');
+      el.textContent = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+      if (dl) dl.textContent = `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())}`;
+    }
+    tickClock();
+    setInterval(tickClock, 1000);
+
+    // 全屏
+    document.getElementById('fullscreenBtn').addEventListener('click', () => {
+      if (!document.fullscreenElement) { document.documentElement.requestFullscreen?.(); }
+      else { document.exitFullscreen?.(); }
+    });
+
+    // 往期趋势（与后台长期追踪同一组参考数据）
+    const COHORT_DAYS = [
+      { day: 1,  detected: 198, actual: 222 }, { day: 2,  detected: 382, actual: 324 },
+      { day: 3,  detected: 298, actual: 336 }, { day: 4,  detected: 430, actual: 430 },
+      { day: 5,  detected: 472, actual: 476 }, { day: 6,  detected: 465, actual: 432 },
+      { day: 7,  detected: 492, actual: 528 }, { day: 8,  detected: 574, actual: 612 },
+      { day: 9,  detected: 692, actual: 686 }, { day: 10, detected: 652, actual: 642 },
+      { day: 11, detected: 498, actual: 536 }, { day: 12, detected: 520, actual: 550 },
+      { day: 13, detected: 472, actual: 446 }, { day: 14, detected: 342, actual: 376 },
+      { day: 15, detected: 360, actual: 346 }, { day: 16, detected: 298, actual: 292 },
+      { day: 17, detected: 148, actual: 152 }
+    ];
+
+    function drawTrend() {
+      const cv = document.getElementById('fTrendCanvas');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height, padL = 34, padR = 14, padT = 16, padB = 26;
+      ctx.clearRect(0, 0, W, H);
+      const maxV = Math.ceil(Math.max(...COHORT_DAYS.flatMap(d => [d.detected, d.actual])) / 100) * 100;
+      const x = i => padL + (W - padL - padR) * i / (COHORT_DAYS.length - 1);
+      const y = v => padT + (H - padT - padB) * (1 - v / maxV);
+
+      ctx.strokeStyle = 'rgba(131,165,198,0.18)'; ctx.fillStyle = '#83a5c6';
+      ctx.font = '10px Fira Sans, sans-serif'; ctx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const gy = padT + (H - padT - padB) * g / 4;
+        ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
+        ctx.fillText(Math.round(maxV * (1 - g / 4)), 6, gy + 3);
+      }
+      COHORT_DAYS.forEach((d, i) => { if (i % 2 === 0) ctx.fillText('D' + d.day, x(i) - 8, H - 8); });
+
+      function line(key, color) {
+        ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+        COHORT_DAYS.forEach((d, i) => { i ? ctx.lineTo(x(i), y(d[key])) : ctx.moveTo(x(i), y(d[key])); });
+        ctx.stroke();
+        ctx.fillStyle = color;
+        COHORT_DAYS.forEach((d, i) => { ctx.beginPath(); ctx.arc(x(i), y(d[key]), 2.6, 0, Math.PI * 2); ctx.fill(); });
+      }
+      line('detected', '#38bdf8');
+      line('actual', '#fbbf24');
+    }
+    drawTrend();
+
+    // 风险分布环
+    function drawDonut(cough, normal) {
+      const cv = document.getElementById('fDonutCanvas');
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, r = 56, sw = 18;
+      ctx.clearRect(0, 0, W, H);
+      const total = (Number(cough) || 0) + (Number(normal) || 0);
+      const coughEl = document.getElementById('fDonutCough');
+      const normalEl = document.getElementById('fDonutNormal');
+      if (coughEl) coughEl.textContent = cough ?? '--';
+      if (normalEl) normalEl.textContent = normal ?? '--';
+      if (!total) {
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(131,165,198,.2)'; ctx.lineWidth = sw; ctx.stroke();
+        return;
+      }
+      let start = -Math.PI / 2;
+      const seg = (val, color) => {
+        const frac = val / total;
+        ctx.beginPath(); ctx.arc(cx, cy, r, start, start + frac * Math.PI * 2);
+        ctx.strokeStyle = color; ctx.lineWidth = sw; ctx.stroke();
+        start += frac * Math.PI * 2;
+      };
+      seg(Number(cough) || 0, '#f87171');
+      seg(Number(normal) || 0, '#34d399');
+      ctx.fillStyle = '#e7f1ff'; ctx.font = '700 18px "Fira Code", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(total, cx, cy);
+    }
+
+    // 读取本次快照结论
+    function renderVerdict(cough, total) {
+      const card = document.getElementById('verdictCard');
+      const ico = document.getElementById('verdictIco');
+      const title = document.getElementById('verdictTitle');
+      const sub = document.getElementById('verdictSub');
+      card.classList.remove('v-ok', 'v-warn', 'v-danger');
+      if (cough === 0) {
+        card.classList.add('v-ok'); ico.textContent = '🟢';
+        title.textContent = '本次监测未发现明显咳嗽异常';
+        sub.textContent = '本次采音片段呼吸声音整体平稳，可按日常节奏继续巡舍观察。';
+      } else if (cough <= 5) {
+        card.classList.add('v-warn'); ico.textContent = '🟡';
+        title.textContent = `本次发现 ${cough} 段疑似咳嗽，建议留意观察`;
+        sub.textContent = '异常片段数量不多，请结合现场鸡群精神、采食与饮水情况综合判断，持续关注后续采音结果。';
+      } else {
+        card.classList.add('v-danger'); ico.textContent = '🔴';
+        title.textContent = `本次发现 ${cough} 段疑似咳嗽，需重点关注`;
+        sub.textContent = '检出的呼吸异常片段相对较多，建议加强巡舍，重点观察鸡群状态；若连续多次增多，请及时联系兽医或管理人员到场检查。';
+      }
+    }
+
+    function renderQueue(events) {
+      const list = document.getElementById('fQueueList');
+      const countEl = document.getElementById('fQueueCount');
+      const coughs = events.filter(e => e.prediction === 'cough');
+      countEl.textContent = coughs.length + ' 条';
+      if (!coughs.length) {
+        list.innerHTML = '<div class="empty-card"><span>✅</span><div><strong>本次没有需要留意的片段</strong><small>所有采音片段声音表现平稳。</small></div></div>';
+        return;
+      }
+      list.innerHTML = coughs.map(e => `
+        <div class="s-row">
+          <span class="s-id">${e.event_id}</span>
+          <span class="s-time">${Number(e.start_s).toFixed(2)} – ${Number(e.end_s).toFixed(2)} 秒</span>
+        </div>`).join('');
+    }
+
+    // 四路实时收音：与后台采集端通过 BroadcastChannel 同步电平与状态
+    const F_MIC_ZONES = ['A区 · 前段近风机', 'B区 · 中段采食区', 'C区 · 末端静默区', 'D区 · 后段隔离观察栏'];
+    const F_MIC_STATUS = {
+      ok: { cls: 's-tag-ok', text: '正常' },
+      alert: { cls: 's-tag-warn', text: '重点观察' },
+      fault: { cls: 's-tag-danger', text: '无响应' },
+      missing: { cls: 's-tag-muted', text: '缺失' },
+      off: { cls: 's-tag-muted', text: '离线' }
+    };
+    let fMicLast = 0;
+
+    function drawFrontWave(cv, wave, color) {
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height, mid = H / 2;
+      ctx.clearRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(131,165,198,.16)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
+      if (!wave || !wave.length) return;
+      const N = wave.length;
+      const barW = Math.max(2, Math.floor(W / N) - 1);
+      ctx.strokeStyle = color; ctx.fillStyle = color;
+      ctx.lineWidth = barW; ctx.lineCap = 'round';
+      ctx.shadowColor = color; ctx.shadowBlur = 8;
+      for (let i = 0; i < N; i++) {
+        const v = Math.min(1, Math.max(0, +wave[i] || 0));
+        const x = W * (i + 0.5) / N;
+        if (v < 0.06) { // 近零电平：中线处画小点，参考图一
+          ctx.beginPath(); ctx.arc(x, mid, 1.6, 0, Math.PI * 2); ctx.fill();
+          continue;
+        }
+        ctx.beginPath();
+        ctx.moveTo(x, mid - v * mid);
+        ctx.lineTo(x, mid + v * mid);
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+    }
+
+    function renderMicChannels(channels) {
+      const badge = document.getElementById('fMicBadge');
+      const kpi = document.getElementById('fMicKpi');
+      const WAVE_COLOR = { ok: '#22d3ee', alert: '#fbbf24', fault: '#f87171', missing: '#64748b', off: '#64748b' };
+      if (!channels || !channels.length) {
+        badge.textContent = '待现场收音'; badge.className = 's-tag s-tag-muted';
+        if (kpi) kpi.textContent = '0/4';
+        for (let i = 1; i <= 4; i++) {
+          drawFrontWave(document.getElementById('fMicWave' + i), [], '#64748b');
+          const p = document.getElementById('fMicPill' + i);
+          p.className = 's-tag s-tag-muted'; p.textContent = '离线';
+        }
+        return;
+      }
+      let okCount = 0;
+      channels.forEach(c => {
+        const i = c.id;
+        if (!i) return;
+        const st = F_MIC_STATUS[c.status] || F_MIC_STATUS.off;
+        drawFrontWave(document.getElementById('fMicWave' + i), c.wave, WAVE_COLOR[c.status] || '#64748b');
+        const zone = document.getElementById('fMicZone' + i);
+        if (zone && c.zone) zone.textContent = c.zone;
+        const pill = document.getElementById('fMicPill' + i);
+        pill.className = 's-tag ' + st.cls; pill.textContent = st.text;
+        if (c.status === 'ok' || c.status === 'alert') okCount++;
+      });
+      badge.textContent = okCount + ' 路在线 · 实时同步';
+      badge.className = 's-tag s-tag-ok';
+      if (kpi) kpi.textContent = okCount + '/4';
+    }
+
+    function applyBundle(bundle) {
+      const c = bundle.classify || {};
+      const pre = bundle.preprocess || {};
+      const total = c.total ?? (c.events ? c.events.length : '--');
+      const cough = c.cough ?? 0;
+      const non = c.non_cough ?? '--';
+      document.getElementById('fTotal').textContent = total;
+      document.getElementById('fCough').textContent = cough;
+      document.getElementById('fNonCough').textContent = non;
+      document.getElementById('fDuration').textContent = (pre.duration != null ? pre.duration.toFixed(1) : '--') + 's';
+      renderVerdict(cough, total);
+      renderQueue(c.events || []);
+      drawDonut(cough, non);
+    }
+
+    function fApplyResult(msg) {
+      if (msg && msg.classify) applyBundle({ classify: msg.classify, preprocess: msg.preprocess });
+    }
+
+    let fBc = null;
+    if ('BroadcastChannel' in window) {
+      try {
+        fBc = new BroadcastChannel('huiting-mic');
+        fBc.onmessage = e => {
+          if (e.data && e.data.type === 'mic-levels') {
+            fMicLast = Date.now();
+            renderMicChannels(e.data.channels);
+          }
+        };
+      } catch (e) { fBc = null; }
+    }
+    setInterval(() => { if (fMicLast && Date.now() - fMicLast > 4000) renderMicChannels([]); }, 1000);
+
+    // ===== 自愈式数据同步（农民端全程无需手动操作：断线自动重连、失败自动重试、异常自动恢复）=====
+    let fEs = null;
+    let fReconnectTimer = null;
+    let fBackoff = 1000;
+    let fSnapTries = 0;
+
+    function setNetStatus(level, text) {
+      const dot = document.getElementById('screenDot');
+      const st = document.getElementById('netStatus');
+      if (dot) dot.dataset.level = level;
+      if (st) st.textContent = text || '';
+    }
+
+    // 兜底轮询：SSE 断线期间由这里持续拉取最新结果
+    async function pullState() {
+      try {
+        const r = await fetch('/api/state', { signal: AbortSignal.timeout(6000) });
+        if (!r.ok) return false;
+        fApplyResult(await r.json());
+        return true;
+      } catch (e) { return false; }
+    }
+
+    function connectStream() {
+      if (!('EventSource' in window)) { pullState(); return; }
+      try {
+        fEs = new EventSource('/api/stream');
+        fEs.onopen = () => {
+          fBackoff = 1000;
+          setNetStatus('ok', '已连接 · 数据实时同步中');
+          pullState(); // 重连成功后先补拉一次最新结果
+        };
+        fEs.onmessage = ev => {
+          let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+          if (m.type === 'mic-levels') { fMicLast = Date.now(); renderMicChannels(m.channels); }
+          else if (m.type === 'result') { fApplyResult(m); }
+        };
+        fEs.onerror = () => {
+          setNetStatus('warn', '连接中断，正在自动重连…');
+          try { fEs.close(); } catch (e) {}
+          clearTimeout(fReconnectTimer);
+          fBackoff = Math.min(fBackoff * 2, 15000);
+          fReconnectTimer = setTimeout(connectStream, fBackoff);
+        };
+      } catch (e) {
+        setNetStatus('off', '正在重新连接…');
+        clearTimeout(fReconnectTimer);
+        fReconnectTimer = setTimeout(connectStream, fBackoff);
+      }
+    }
+    setInterval(pullState, 5000);
+
+    // 本地快照兜底：首次读取失败按退避自动重试，保留已有数据不清白屏
+    async function loadSnapshot() {
+      try {
+        const res = await fetch('snapshot/bundle.json', { signal: AbortSignal.timeout(6000) });
+        if (!res.ok) throw new Error('snapshot missing');
+        applyBundle(await res.json());
+      } catch (e) {
+        fSnapTries++;
+        if (fSnapTries <= 4) {
+          const wait = [2000, 5000, 10000, 10000][fSnapTries - 1];
+          setTimeout(loadSnapshot, wait);
+        } else {
+          document.getElementById('verdictTitle').textContent = '正在等待本次监测数据';
+          document.getElementById('verdictSub').textContent = '系统会自动重试连接，无需任何操作；若长时间仍未显示，请联系管理人员。';
+          document.getElementById('fQueueList').innerHTML = '<div class="empty-card"><span>📭</span><div><strong>暂无片段记录</strong><small>等待本次采音完成后自动显示。</small></div></div>';
+          drawDonut(0, 0);
+        }
+      }
+    }
+
+    connectStream();
+
+    // 致命错误自愈：脚本连续异常时自动刷新一次，避免卡死白屏（单次会话只自愈一次，防止循环刷新）
+    let fFatal = 0;
+    let fHealed = false;
+    try { fHealed = sessionStorage.getItem('ht_healed') === '1'; } catch (e) {}
+    function onFatal() {
+      if (fHealed) return;
+      fFatal++;
+      if (fFatal >= 3) {
+        try { sessionStorage.setItem('ht_healed', '1'); } catch (e) {}
+        location.reload();
+      }
+    }
+    window.addEventListener('error', onFatal);
+    window.addEventListener('unhandledrejection', onFatal);
+
+    // 进入页面后尝试自动全屏（被浏览器拦截时静默忽略，仍可点右上角按钮）
+    window.addEventListener('load', () => {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    });
+
+    // ===== 复用后台极光动态背景（techBgCanvas） =====
+(() => {
+  const root = document.documentElement;
+  if (document.getElementById('techBgCanvas')) return;
+  const bgCanvas = document.createElement('canvas');
+  bgCanvas.id = 'techBgCanvas';
+  bgCanvas.setAttribute('aria-hidden', 'true');
+  document.body.prepend(bgCanvas);
+  const ctx = bgCanvas.getContext('2d');
+
+  // 侧栏底部保持清爽，不额外注入徽章
+
+  // 4 套多色极光配色（RGB 数组，支持丝滑自动呼吸渐变轮换）
+  const PAL_RGB = [
+    { base:[4,13,12],  g1:[16,185,129], g2:[245,158,11], g3:[6,182,212],  sonar:[52,211,153],  link:[45,212,191],  d1:[110,231,183], d2:[251,191,36],  r1a:[16,185,129],  r1b:[251,191,36],  r2a:[6,182,212],   r2b:[52,211,153],  r3a:[245,158,11], r3b:[16,185,129],  t1:[16,185,129],  t2:[45,212,191],  t3:[245,158,11] }, // 森海暮光
+    { base:[7,6,20],   g1:[139,92,246], g2:[34,211,238], g3:[236,72,153], sonar:[167,139,250], link:[129,140,248], d1:[103,232,249], d2:[244,114,182], r1a:[168,85,247],  r1b:[34,211,238],  r2a:[34,211,238],  r2b:[236,72,153],  r3a:[236,72,153], r3b:[139,92,246],  t1:[139,92,246],  t2:[34,211,238],  t3:[236,72,153] }, // 极光星云
+    { base:[5,8,20],   g1:[59,130,246], g2:[249,115,22], g3:[234,88,12],  sonar:[96,165,250],  link:[59,130,246],  d1:[147,197,253], d2:[251,146,60],  r1a:[59,130,246],  r1b:[249,115,22],  r2a:[56,189,248],  r2b:[251,191,36],  r3a:[249,115,22], r3b:[239,68,68],   t1:[59,130,246],  t2:[249,115,22],  t3:[251,191,36] }, // 深空日蚀
+    { base:[6,8,20],   g1:[45,212,191], g2:[168,85,247], g3:[251,113,133],sonar:[45,212,191],  link:[192,132,252], d1:[94,234,212],  d2:[251,113,133], r1a:[45,212,191],  r1b:[168,85,247],  r2a:[168,85,247],  r2b:[251,113,133], r3a:[251,113,133],r3b:[45,212,191],  t1:[45,212,191],  t2:[168,85,247],  t3:[251,113,133] }  // 幻彩极光
+  ];
+
+  function lerpRgb(a, b, f) {
+    return [Math.round(a[0] + (b[0] - a[0]) * f), Math.round(a[1] + (b[1] - a[1]) * f), Math.round(a[2] + (b[2] - a[2]) * f)];
+  }
+  const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  const rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
+  const rgbStr = (c) => `${c[0]},${c[1]},${c[2]}`;
+
+  function getBlendedPalette(t) {
+    const safeT = Number.isFinite(t) ? Math.abs(t) : 0;
+    const cycle = (safeT / 9) % PAL_RGB.length; // 每 9 秒自然过渡到下一套极光色系
+    const i0 = Math.floor(cycle) % PAL_RGB.length;
+    const i1 = (i0 + 1) % PAL_RGB.length;
+    const rawF = cycle - i0;
+    const f = rawF * rawF * (3 - 2 * rawF); // smoothstep 丝滑缓动
+    const A = PAL_RGB[i0], B = PAL_RGB[i1];
+    return {
+      base: rgb(lerpRgb(A.base, B.base, f)),
+      glow1: rgba(lerpRgb(A.g1, B.g1, f), 0.35),
+      glow2: rgba(lerpRgb(A.g2, B.g2, f), 0.30),
+      glow3: rgba(lerpRgb(A.g3, B.g3, f), 0.24),
+      sonar: rgbStr(lerpRgb(A.sonar, B.sonar, f)),
+      link: rgbStr(lerpRgb(A.link, B.link, f)),
+      dot1: rgba(lerpRgb(A.d1, B.d1, f), 0.88),
+      dot2: rgba(lerpRgb(A.d2, B.d2, f), 0.92),
+      r1: [rgb(lerpRgb(A.r1a, B.r1a, f)), rgb(lerpRgb(A.r1b, B.r1b, f))],
+      r2: [rgb(lerpRgb(A.r2a, B.r2a, f)), rgb(lerpRgb(A.r2b, B.r2b, f))],
+      r3: [rgb(lerpRgb(A.r3a, B.r3a, f)), rgb(lerpRgb(A.r3b, B.r3b, f))],
+      t1: rgb(lerpRgb(A.t1, B.t1, f)),
+      t2: rgb(lerpRgb(A.t2, B.t2, f)),
+      t3: rgb(lerpRgb(A.t3, B.t3, f))
+    };
+  }
+
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, dpr = 1;
+  let particles = [];
+  let floatIcons = [];
+  const pointer = { x: -9999, y: -9999, active: false };
+  let startTime = performance.now();
+
+  // 背景漂浮的精致微光小动物/生态图标（小鸡、羽毛、声波、嫩叶）
+  const ICON_KINDS = ['chick', 'feather', 'wave', 'leaf', 'chick'];
+
+  function initParticles() {
+    const count = W < 768 ? 26 : 54;
+    particles = [];
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: Math.random() * W,
+        y: Math.random() * (H * 0.72),
+        vx: (Math.random() - 0.5) * 0.42,
+        vy: (Math.random() - 0.5) * 0.32,
+        r: 1.5 + Math.random() * 2.1,
+        warm: i % 5 === 0
+      });
+    }
+    const iconCount = W < 768 ? 5 : 9;
+    floatIcons = [];
+    for (let i = 0; i < iconCount; i++) {
+      floatIcons.push({
+        kind: ICON_KINDS[i % ICON_KINDS.length],
+        x: (0.08 + (i / iconCount) * 0.84) * W,
+        y: (0.14 + ((i * 37) % 62) / 100) * H,
+        size: W < 768 ? 16 : 20 + (i % 3) * 5,
+        phase: i * 1.35,
+        speed: 0.45 + (i % 4) * 0.14
+      });
+    }
+  }
+
+  function drawFloatGlyph(ic, t, pal) {
+    const bobY = Math.sin(t * ic.speed + ic.phase) * 10;
+    ctx.save();
+    ctx.translate(Math.round(ic.x), Math.round(ic.y + bobY));
+    ctx.globalAlpha = 0.34;
+    const p = Math.max(2, Math.round(ic.size / 8)); // 像素块尺寸
+    const px = (gx, gy, w, h, col) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(gx * p, gy * p, w * p, h * p);
+    };
+    if (ic.kind === 'chick') {
+      // 漂浮像素小黄鸡
+      px(2, 0, 2, 1, '#f97316');
+      px(1, 1, 5, 4, pal.dot2);
+      px(4, 2, 1, 1, '#09111f');
+      px(6, 3, 2, 1, '#fb923c');
+      px(2, 5, 1, 2, '#f97316');
+      px(4, 5, 1, 2, '#f97316');
+    } else if (ic.kind === 'feather') {
+      // 漂浮像素小鸭子
+      px(2, 0, 3, 2, pal.dot2);
+      px(1, 2, 6, 3, pal.dot1);
+      px(4, 1, 1, 1, '#09111f');
+      px(5, 1, 2, 1, '#fb923c');
+      px(2, 5, 1, 1, '#f97316');
+      px(4, 5, 1, 1, '#f97316');
+    } else if (ic.kind === 'leaf') {
+      // 漂浮像素小白鸟/小鹅
+      px(3, 0, 2, 1, '#f43f5e');
+      px(2, 1, 4, 4, '#e2e8f0');
+      px(4, 2, 1, 1, '#09111f');
+      px(6, 2, 2, 1, '#fb923c');
+      px(1, 3, 1, 2, pal.dot1);
+    } else {
+      // 漂浮像素声波音符
+      px(0, 3, 1, 2, pal.dot1);
+      px(2, 1, 1, 6, pal.t2);
+      px(4, 2, 1, 4, pal.dot2);
+      px(6, 0, 1, 8, pal.dot1);
+    }
+    ctx.restore();
+  }
+
+  function resizeBg() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    bgCanvas.width = Math.round(W * dpr);
+    bgCanvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    initParticles();
+  }
+
+  resizeBg();
+  window.addEventListener('resize', resizeBg);
+  window.addEventListener('pointermove', (e) => {
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    pointer.active = true;
+  }, { passive: true });
+  window.addEventListener('pointerleave', () => { pointer.active = false; });
+
+  function isAlertActive() {
+    try {
+      return typeof flow !== 'undefined' && flow.sentTo4 && typeof evaluateRisk === 'function' && evaluateRisk(getEffectiveSessionCough()).level >= 2;
+    } catch { return false; }
+  }
+
+  function drawFrame(now) {
+    if (root.dataset.interface !== 'tech' || document.hidden) {
+      if (!reducedMotion) requestAnimationFrame(drawFrame);
+      return;
+    }
+
+    const t = (now - startTime) * 0.001;
+    const alert = isAlertActive();
+    const pal = getBlendedPalette(t);
+
+    // 多色极光三极光晕底色
+    ctx.fillStyle = pal.base;
+    ctx.fillRect(0, 0, W, H);
+    const g1 = ctx.createRadialGradient(W * 0.20, H * 0.20, 10, W * 0.20, H * 0.20, W * 0.58);
+    g1.addColorStop(0, pal.glow1); g1.addColorStop(1, 'transparent');
+    ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
+
+    const g2 = ctx.createRadialGradient(W * 0.80, H * 0.22, 10, W * 0.80, H * 0.22, W * 0.58);
+    g2.addColorStop(0, alert ? 'rgba(244, 63, 94, 0.34)' : pal.glow2); g2.addColorStop(1, 'transparent');
+    ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+
+    const g3 = ctx.createRadialGradient(W * 0.50, H * 0.88, 10, W * 0.50, H * 0.88, W * 0.55);
+    g3.addColorStop(0, pal.glow3); g3.addColorStop(1, 'transparent');
+    ctx.fillStyle = g3; ctx.fillRect(0, 0, W, H);
+
+    // 保持纯净 A+B+C 极光动态背景，不叠加背景漂浮图标
+
+    // ===== LAYER B: Sonar Rings + Neural Particle Constellation =====
+    const sx = W * 0.74, sy = H * 0.24;
+    for (let k = 0; k < 4; k++) {
+      const prog = ((t * 0.18 + k * 0.25) % 1);
+      const rad = 36 + prog * Math.min(W, H) * 0.46;
+      const alpha = (1 - prog) * 0.30;
+      ctx.beginPath();
+      ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+      ctx.strokeStyle = alert ? `rgba(251, 113, 133, ${alpha})` : `rgba(${pal.sonar}, ${alpha})`;
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+    }
+
+    const maxDist = W < 768 ? 95 : 135;
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x < 0 || p.x > W) p.vx *= -1;
+      if (p.y < 0 || p.y > H * 0.76) p.vy *= -1;
+
+      if (pointer.active) {
+        const d = Math.hypot(pointer.x - p.x, pointer.y - p.y);
+        if (d < 150 && d > 1) {
+          ctx.strokeStyle = `rgba(${pal.link}, ${(1 - d / 150) * 0.40})`;
+          ctx.lineWidth = 0.85;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(pointer.x, pointer.y); ctx.stroke();
+        }
+      }
+      for (let j = i + 1; j < particles.length; j++) {
+        const q = particles[j];
+        const d = Math.hypot(p.x - q.x, p.y - q.y);
+        if (d < maxDist) {
+          ctx.strokeStyle = `rgba(${pal.link}, ${(1 - d / maxDist) * 0.28})`;
+          ctx.lineWidth = 0.8;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+        }
+      }
+    }
+    for (const p of particles) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = (p.warm || alert) ? pal.dot2 : pal.dot1;
+      ctx.fill();
+    }
+
+    // ===== LAYER C: Multi-Color Aurora Fluid Acoustic Ribbons =====
+    const midY = H * 0.44;
+    const ribbons = [
+      { amp: 48, freq: 0.0055, speed: 1.05, phase: 0.0, c1: pal.r1[0], c2: pal.r1[1], w: 2.4 },
+      { amp: 38, freq: 0.0075, speed: -0.82, phase: 1.8, c1: pal.r2[0], c2: pal.r2[1], w: 2.0 },
+      { amp: 58, freq: 0.0042, speed: 0.65, phase: 3.1, c1: alert ? '#fb7185' : pal.r3[0], c2: alert ? '#f59e0b' : pal.r3[1], w: 1.8 }
+    ];
+    for (const rb of ribbons) {
+      ctx.beginPath();
+      const stepX = W < 768 ? 14 : 10;
+      for (let x = 0; x <= W + stepX; x += stepX) {
+        const env = Math.sin((x / W) * Math.PI);
+        const y = midY
+          + Math.sin(x * rb.freq + t * rb.speed + rb.phase) * rb.amp * env
+          + Math.cos(x * rb.freq * 1.7 - t * rb.speed * 0.7) * (rb.amp * 0.35) * env;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      const sg = ctx.createLinearGradient(0, 0, W, 0);
+      sg.addColorStop(0, 'transparent');
+      sg.addColorStop(0.28, rb.c1);
+      sg.addColorStop(0.72, rb.c2);
+      sg.addColorStop(1, 'transparent');
+      ctx.strokeStyle = sg;
+      ctx.lineWidth = rb.w;
+      ctx.stroke();
+    }
+
+    // ===== LAYER A: Multi-Color 3D Flowing Acoustic Topographic Wave Terrain =====
+    const rows = W < 768 ? 13 : 18;
+    const cols = W < 768 ? 24 : 36;
+    const terrainTop = H * 0.56;
+    const terrainSpan = H * 0.48;
+    const tg = ctx.createLinearGradient(0, 0, W, 0);
+    tg.addColorStop(0, pal.t1);
+    tg.addColorStop(0.5, pal.t2);
+    tg.addColorStop(1, pal.t3);
+
+    for (let r = 0; r < rows; r++) {
+      const depth = r / (rows - 1);
+      const yBase = terrainTop + depth * terrainSpan;
+      const spread = 0.72 + depth * 0.58;
+      ctx.beginPath();
+      for (let k = 0; k < cols; k++) {
+        const u = k / (cols - 1);
+        const x = W * 0.5 + (u - 0.5) * W * 1.15 * spread;
+        const wv =
+          Math.sin(u * 8.5 + r * 0.38 - t * 1.15) * 20 * Math.sin(u * Math.PI) +
+          Math.cos(u * 14.0 - r * 0.32 + t * 0.85) * 9;
+        const y = yBase - wv * (0.45 + depth * 0.75);
+        if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = tg;
+      ctx.globalAlpha = 0.10 + depth * 0.38;
+      ctx.lineWidth = 0.85 + depth * 0.85;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    if (!reducedMotion) requestAnimationFrame(drawFrame);
+  }
+
+  requestAnimationFrame(drawFrame);
+})();
+    loadSnapshot();
+  </script>
+</body>
+</html>

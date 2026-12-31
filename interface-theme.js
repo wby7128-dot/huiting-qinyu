@@ -6,7 +6,7 @@
   const handoff = byId('handoffBar');
   const dock = byId('techNavSlot');
   const originalPosition = document.createComment('Original workflow navigation position');
-  handoff.before(originalPosition);
+  if (handoff) handoff.before(originalPosition);
   const map = byId('techMap');
   const canvas = byId('techFloorplan');
   const queue = byId('s4AnomalyList');
@@ -33,11 +33,11 @@
     if (theme === 'tech') {
       body.classList.remove(...captureBackground().classes);
       body.style.background = '';
-      dock.append(handoff);
+      if (handoff && dock) dock.append(handoff);
     } else {
       body.classList.add(...classicBackground.classes);
       body.style.background = classicBackground.inline;
-      originalPosition.after(handoff);
+      if (handoff) originalPosition.after(handoff);
     }
     toggle.textContent = theme === 'tech' ? '切换经典版' : '切换科技版';
     scheduleMap();
@@ -59,7 +59,7 @@
     if (frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
-      handoff.querySelectorAll('.step-btn').forEach((button) => {
+      if (handoff) handoff.querySelectorAll('.step-btn').forEach((button) => {
         if (button.classList.contains('active')) button.setAttribute('aria-current', 'step');
         else button.removeAttribute('aria-current');
       });
@@ -68,14 +68,15 @@
   }
 
   const observer = new MutationObserver(scheduleMap);
-  observer.observe(handoff, {attributes:true, subtree:true, attributeFilter:['class']});
+  if (handoff) observer.observe(handoff, {attributes:true, subtree:true, attributeFilter:['class']});
   observer.observe(byId('step-4'), {attributes:true, attributeFilter:['class']});
   observer.observe(byId('s4TotalEvents'), {childList:true});
   observer.observe(byId('s4SessionCough'), {childList:true});
   observer.observe(queue, {childList:true});
   new ResizeObserver(scheduleMap).observe(map);
   byId('threshSlider').addEventListener('input', scheduleMap);
-  byId('s1Zone').addEventListener('change', scheduleMap);
+  const zoneEl = byId('s1Zone');
+  if (zoneEl) zoneEl.addEventListener('change', scheduleMap);
   points.forEach((point) => point.addEventListener('click', () => {
     state.activeZone = point.dataset.mapZone;
     scheduleMap();
@@ -85,7 +86,7 @@
     const tech = root.dataset.interface === 'tech';
     const hasStep1 = typeof flow !== 'undefined' && Boolean(flow.rawBuffer);
     const hasStep3 = typeof flow !== 'undefined' && Boolean(flow.classifyData);
-    const sampled = hasStep1 ? byId('s1Zone').value : null;
+    const sampled = hasStep1 ? (byId('s1Zone')?.value || 'C') : null;
     const job = hasStep3 ? flow.classifyData : (hasStep1 ? flow.audioName : null);
     if (state.renderedJob !== job || state.sampleZone !== sampled) {
       state.renderedJob = job;
@@ -604,16 +605,6 @@
         }
         return;
       }
-      if (/往期|档案|提前|曲线/i.test(q)) {
-        document.getElementById('historyBtn')?.click();
-        appendMsg('bot', '已为你展开 <b>「往期连续监测档案」</b>！建议切换至 <b>1–10 天</b>，可直观查看 Day 5 AI 率先预警与 Day 8 人工察觉的 3 天黄金窗口。', 'Tool: openHistoryDrawer()');
-        return;
-      }
-      if (/手势|摄像头/i.test(q)) {
-        document.getElementById('airGestureBtn')?.click();
-        appendMsg('bot', '已为你启动 <b>零接触隔空 AI 手势</b>，巡检时戴着防护手套也能挥手切换步骤。', 'Tool: toggleAirGesture()');
-        return;
-      }
       if (/便宜|省钱|成本|太贵|贵了|预算|划算|降本|替代/i.test(q)) {
         appendMsg('bot', `完全有更省钱、性价比更高的方案！结合 <b>${d.farmText} · ${d.zone}区</b> 当前实测，为你对比 <b>3 套低成本替代方案</b>：
           <ul>
@@ -649,12 +640,12 @@
           </ul>`, 'ROI Calculator: 单舍经济账核算');
         return;
       }
-      if (/第三步|第3步|测错|误报|调优|cmn|对比|校准/i.test(q)) {
-        appendMsg('bot', `刚才 <b>2+3 号现场排障与调优</b> 的核心技术逻辑：
+      if (/第三步|第3步|二分类|分类|回流|复核|训练|误报|预测/i.test(q)) {
+        appendMsg('bot', `第三步 <b>特征分类与复核回流</b> 的核心逻辑：
           <ul>
-            <li><b>为什么初版会测错：</b>初版基线未开启 <b>MFCC 倒谱均值归一化 (CMN)</b>，且判定阈值设在 0.48 过松，鸡舍风机高频余噪和鸡群啄食声被误判为疑似咳嗽（虚高至 14 段）。</li>
-            <li><b>现场如何调好：</b>我定位到异常后，您现场开启了 <b>CMN 特征校准</b>（消除稳态信道/风机频偏）并将置信度阈值调优至 <b>0.62</b>，重新推理后误报直降 <b>-57%</b>，精准收敛到 <b>6 段真实疑似咳嗽</b>。</li>
-          </ul>`, 'Model Diagnostics: Step 03 现场调优复盘');
+            <li><b>二分类怎么判：</b>对 2 号交付的每段候选切片提取 13 维 MFCC 特征，交由随机森林输出 疑似咳嗽 / 非咳嗽 两类结果和咳嗽概率；置信度是模型把握程度，不等于准确率，把握偏低的边界切片优先进入复核队列。</li>
+            <li><b>标错怎么回流：</b>人工在复核队列回听原声，把判错的切片改回正确类别并导出复核 CSV，切片按标签进入专属训练文件夹；并入基础集重新训练后旧模型自动备份，新模型持续适配本场品种、日龄与风机噪声。</li>
+          </ul>`, 'Step 03: 二分类推理与模型成长闭环');
         return;
       }
       if (/第2步|2号|切片|降噪|为什么切出/i.test(q)) {

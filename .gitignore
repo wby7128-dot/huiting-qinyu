@@ -7,6 +7,12 @@
 algo_pack/**/runs/
 algo_pack/**/command_center.sqlite3
 algo_pack/**/command_center.sqlite3-*
+server.log
+server.err.log
+
+# Generated review-report HTML duplicates (regenerated locally by classify; not committed)
+/reports/
+/public/reports/
 
 # Cloudflare Wrangler & local backups/build caches
 .wrangler/
