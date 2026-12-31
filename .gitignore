@@ -14,6 +14,13 @@ server.err.log
 /reports/
 /public/reports/
 
+# HT3 岗位3 本地运行产物、原始数据与复核 CSV（含 base64 音频，不入库）
+algo_pack/岗位3_特征分类/HT3/input/
+algo_pack/岗位3_特征分类/HT3/results/
+algo_pack/岗位3_特征分类/HT3/dataset/
+algo_pack/岗位3_特征分类/HT3/.vscode/
+algo_pack/岗位3_特征分类/HT3/training_data/*.csv
+
 # Cloudflare Wrangler & local backups/build caches
 .wrangler/
 _backup_v91/
