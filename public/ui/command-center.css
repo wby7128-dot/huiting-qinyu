@@ -2177,6 +2177,118 @@ body {
   background: rgba(215, 244, 90, 0.12);
 }
 
+/* ==================== 现场复核与兽医交接闭环条（嵌入饲养观察提示底部） ==================== */
+.vet-handoff-bar {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 5px;
+  background: rgba(11, 19, 11, 0.68);
+  border: 1px solid rgba(215, 244, 90, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vh-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.vh-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #d7f45a;
+  letter-spacing: 0.02em;
+}
+.vh-hint {
+  font-size: 11.5px;
+  color: #9db08d;
+}
+.vh-steps {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.vh-step {
+  appearance: none;
+  flex: 1 1 120px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 5px;
+  border: 1px solid rgba(187, 197, 160, 0.24);
+  background: rgba(20, 31, 19, 0.85);
+  color: #b7c6a1;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.vh-step em {
+  font-style: normal;
+  font-family: Consolas, monospace;
+  font-size: 11px;
+  opacity: 0.78;
+}
+.vh-step:hover {
+  border-color: rgba(215, 244, 90, 0.55);
+  color: #f3efcf;
+}
+.vh-step.done {
+  background: rgba(52, 211, 153, 0.14);
+  border-color: rgba(52, 211, 153, 0.48);
+  color: #86efac;
+}
+.vh-step.active {
+  background: #d7f45a;
+  border-color: #d7f45a;
+  color: #162212;
+  box-shadow: 0 0 16px rgba(215, 244, 90, 0.22);
+}
+.vh-arrow {
+  color: #718365;
+  font-size: 12px;
+  user-select: none;
+}
+.vh-note-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.vh-note-input {
+  flex: 1 1 240px;
+  background: rgba(8, 14, 8, 0.85);
+  border: 1px solid rgba(187, 197, 160, 0.24);
+  border-radius: 5px;
+  padding: 7px 11px;
+  color: #f3efcf;
+  font-size: 12.5px;
+}
+.vh-note-input:focus {
+  outline: none;
+  border-color: #d7f45a;
+}
+.vh-copy-btn {
+  border-color: rgba(215, 244, 90, 0.45) !important;
+  color: #e6f6a3 !important;
+  background: rgba(42, 60, 34, 0.75) !important;
+  padding: 7px 13px !important;
+}
+.vh-copy-btn:hover {
+  background: #d7f45a !important;
+  color: #162212 !important;
+}
+@media (max-width: 640px) {
+  .vh-arrow { display: none; }
+  .vh-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .vh-copy-btn { width: 100%; }
+}
+
 /* ==================== 驾驶舱手机端原生级自适应适配（≤768px / ≤480px） ==================== */
 html, body {
   -webkit-tap-highlight-color: transparent;

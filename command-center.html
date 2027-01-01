@@ -112,6 +112,27 @@
 
         <ul class="tips-list" id="ccTipsList"></ul>
 
+        <!-- 农场主现场复核与兽医交接闭环条（不占额外大卡片，嵌入主体底部） -->
+        <div class="vet-handoff-bar" id="vetHandoffBar" aria-label="现场复核与兽医交接闭环">
+          <div class="vh-head">
+            <span class="vh-title">🩺 农场主现场复核与兽医交接闭环</span>
+            <span class="vh-hint" id="vhTimeHint">点击步骤即可实时标记进度</span>
+          </div>
+          <div class="vh-steps" id="vhSteps">
+            <button type="button" class="vh-step active" data-step="0"><em>01</em><span>待现场核查</span></button>
+            <span class="vh-arrow" aria-hidden="true">→</span>
+            <button type="button" class="vh-step" data-step="1"><em>02</em><span>已现场标记</span></button>
+            <span class="vh-arrow" aria-hidden="true">→</span>
+            <button type="button" class="vh-step" data-step="2"><em>03</em><span>已隔离病鸡</span></button>
+            <span class="vh-arrow" aria-hidden="true">→</span>
+            <button type="button" class="vh-step" data-step="3"><em>04</em><span>已交兽医诊断</span></button>
+          </div>
+          <div class="vh-note-row">
+            <input type="text" id="vhNoteInput" class="vh-note-input" placeholder="选填现场复核备注（如：C区水线旁已挑出2只缩脖鸡关入隔离栏）..." autocomplete="off">
+            <button type="button" class="cp-pill-btn vh-copy-btn" id="vhCopyVetBtn">📋 复制兽医交接简报</button>
+          </div>
+        </div>
+
         <div class="tips-foot">
           <button type="button" class="cp-pill-btn" id="ccAskCheapQuick">💰 更省钱办法？</button>
           <button type="button" class="cp-pill-btn" id="ccAskSleepQuick">🌙 半夜能撑到天亮吗？</button>

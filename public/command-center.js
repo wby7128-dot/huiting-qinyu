@@ -883,6 +883,79 @@
 
   $('ccAdvanceLoopBtn')?.addEventListener('click', advanceLoop);
 
+  // ==================== 农场主现场复核与兽医交接 4 步闭环 ====================
+  const VH_LABELS = ['待现场核查', '已现场标记', '已隔离病鸡', '已交兽医诊断'];
+  let vhStepIdx = 0;
+  try {
+    const saved = JSON.parse(localStorage.getItem('ht_vet_handoff') || 'null');
+    if (saved) {
+      vhStepIdx = Number(saved.step || 0);
+      if ($('vhNoteInput') && saved.note) $('vhNoteInput').value = saved.note;
+    }
+  } catch {}
+
+  function renderVetHandoff() {
+    document.querySelectorAll('#vhSteps .vh-step').forEach((btn) => {
+      const idx = Number(btn.dataset.step || 0);
+      btn.classList.toggle('active', idx === vhStepIdx);
+      btn.classList.toggle('done', idx < vhStepIdx);
+    });
+    if ($('ccLoopBadge')) {
+      $('ccLoopBadge').textContent = `复核：${VH_LABELS[vhStepIdx]}`;
+      $('ccLoopBadge').className = `status-tag ${vhStepIdx >= 3 ? 'online' : vhStepIdx >= 1 ? 'cyan' : 'subtle'}`;
+    }
+    if ($('pmLoopState')) $('pmLoopState').textContent = `${VH_LABELS[vhStepIdx]} · 已与大屏同步`;
+  }
+
+  function saveVetHandoff(announce) {
+    const note = ($('vhNoteInput')?.value || '').trim();
+    const stamp = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+    try { localStorage.setItem('ht_vet_handoff', JSON.stringify({ step: vhStepIdx, note, time: stamp })); } catch {}
+    if ($('vhTimeHint') && announce) $('vhTimeHint').textContent = `✓ 已更新为【${VH_LABELS[vhStepIdx]}】（${stamp}）`;
+    renderVetHandoff();
+    if (announce) {
+      api('/api/v1/events', {
+        method: 'POST',
+        body: JSON.stringify({
+          actor: '农场主 · 现场复核',
+          kind: 'review.handoff',
+          message: `现场复核进度更新：【${VH_LABELS[vhStepIdx]}】${note ? `（备注：${note}）` : ''}`,
+          severity: vhStepIdx >= 3 ? 'info' : 'warning'
+        })
+      }).catch(() => {});
+    }
+  }
+
+  document.querySelectorAll('#vhSteps .vh-step').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      vhStepIdx = Number(btn.dataset.step || 0);
+      saveVetHandoff(true);
+    });
+  });
+  $('vhNoteInput')?.addEventListener('change', () => saveVetHandoff(false));
+
+  $('vhCopyVetBtn')?.addEventListener('click', async () => {
+    const d = state.pipeline.data || {};
+    const zoneShort = d.zone_code ? `${d.zone_code}区` : 'C区';
+    const note = ($('vhNoteInput')?.value || '').trim() || '现场已核查并完成初步隔离，请执业兽医结合现场诊断决定后续方案。';
+    const brief = [
+      `【慧听禽语 · 兽医交接简报】`,
+      `场舍与异常区：${d.shed || 'S03'}肉鸡舍 · ${zoneShort}（C区 4声25.6×尖峰 / D区 6声密集连咳）`,
+      `环境实测：温度 ${d.temp || '23.4'}℃ · 相对湿度 ${d.humi || '64'}%（偏潮） · 风机 2档`,
+      `当前处置进度：${VH_LABELS[vhStepIdx]}`,
+      `农场主复核备注：${note}`,
+      `合规提示：AI声纹仅用于早期筛查与定位核查方向，具体诊断及用药请由执业兽医决定。`
+    ].join('\n');
+    const btn = $('vhCopyVetBtn');
+    try {
+      await navigator.clipboard.writeText(brief);
+      if (btn) { btn.textContent = '✓ 已复制简报，可直接发兽医'; setTimeout(() => { btn.textContent = '📋 复制兽医交接简报'; }, 2600); }
+    } catch {
+      window.prompt('复制以下兽医交接简报发送给执业兽医：', brief);
+    }
+  });
+  renderVetHandoff();
+
   $('reset-cc')?.addEventListener('click', async () => {
     try { localStorage.removeItem('ht_cc_pipeline'); } catch {}
     await api('/api/v1/reset', { method: 'POST' }).catch(() => {});
