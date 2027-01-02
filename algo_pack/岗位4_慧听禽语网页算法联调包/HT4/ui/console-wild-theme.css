@@ -456,6 +456,26 @@ body:not(.ai-unlocked) #agentProactiveCard {
   display: none !important;
 }
 
+/* 彻底隐藏左侧旧版分步侧栏，并让控制台居中铺满全屏（防止右侧按钮与雷达被挤出屏幕） */
+html[data-interface] .tech-sidebar,
+html[data-interface="tech"] .tech-sidebar,
+aside.tech-sidebar {
+  display: none !important;
+}
+html[data-interface] .app-root,
+html[data-interface="tech"] .app-root {
+  display: block !important;
+  padding-left: 0 !important;
+}
+html[data-interface] .content-wrap,
+html[data-interface="tech"] .content-wrap {
+  margin-left: auto !important;
+  margin-right: auto !important;
+  max-width: 1420px !important;
+  width: 100% !important;
+  padding: 14px 20px 32px !important;
+}
+
 /* 彻底隐藏旧版科技头图、接力卡与手动分步表单（高优先级覆盖 interface-theme.css） */
 html[data-interface] .hero-masthead,
 html[data-interface="tech"] .hero-masthead,
