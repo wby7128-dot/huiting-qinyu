@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>听见农场 · 四阶段声纹收敛与复核演示</title>
+  <link rel="stylesheet" href="command-center.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background: radial-gradient(circle at 18% 0%, rgba(34, 68, 38, 0.35), transparent 48%), #071009;
+      color: #edf5e1;
+    }
+    .cd-shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+    }
+    .cd-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(11, 22, 14, 0.88);
+      border: 1px solid rgba(187, 197, 160, 0.2);
+    }
+    .cd-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .cd-brand strong {
+      font-size: 16px;
+      letter-spacing: 0.02em;
+      color: #f3f9e9;
+    }
+    .cd-brand span {
+      font-size: 12px;
+      color: #9db093;
+    }
+    .cd-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .cd-nav a {
+      text-decoration: none;
+    }
+    .cd-main-card {
+      width: 100%;
+    }
+    .cd-foot {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: #9db093;
+    }
+  </style>
+</head>
+<body>
+  <div class="cd-shell">
+    <header class="cd-topbar">
+      <div class="cd-brand">
+        <span style="font-size:20px;">📡</span>
+        <div>
+          <strong>听见农场 · 四阶段声纹收敛与复核演示</strong>
+          <span>总存栏 200 只鸡 · 实地考察标准答案 35 只 · 独立演示页</span>
+        </div>
+      </div>
+      <nav class="cd-nav">
+        <a class="cp-pill-btn" href="command-center.html">← 返回驾驶舱大屏</a>
+        <a class="cp-pill-btn" href="index.html">控制台工作台</a>
+      </nav>
+    </header>
+
+    <article class="cp-card tips-card cd-main-card">
+      <div class="card-hd">
+        <div class="chd-left">
+          <span class="chd-ico">💡</span>
+          <div>
+            <h3>饲养观察提示</h3>
+            <p>结合本次监测结果建议现场留意</p>
+          </div>
+        </div>
+        <span class="status-tag subtle" id="ccLoopBadge">复核: 待现场核查</span>
+      </div>
+
+      <!-- 与控制台实时联动的四阶段收敛进度卡 -->
+      <div class="conv-sync-strip stage-4" id="ccConvStrip" aria-label="控制台实时同步收敛数据">
+        <div class="cs-top">
+          <strong id="ccConvStageLbl">📡 本轮实测与核查对照 · 总存栏 200 只鸡 · 实地考察标准答案：35 只病鸡</strong>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="cp-pill-btn cc-demo-step" data-st="1">01 原始</button>
+            <button type="button" class="cp-pill-btn cc-demo-step" data-st="2">02 降噪</button>
+            <button type="button" class="cp-pill-btn cc-demo-step" data-st="3">03 初版</button>
+            <button type="button" class="cp-pill-btn cc-demo-step" data-st="4">03+ 调优</button>
+            <button type="button" class="cp-pill-btn" id="ccAutoDemoRun" style="background:#d7f45a;color:#162212;border-color:#d7f45a;font-weight:800;">▶ 一键自动演示</button>
+            <span class="cs-badge" id="ccConvBadge">精准收敛 · 35 只</span>
+          </div>
+        </div>
+        <div class="cs-metrics" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));">
+          <div class="csm-box"><span>本轮总存栏</span><strong>200 只</strong></div>
+          <div class="csm-box" style="border-color:rgba(215,244,90,0.45);background:rgba(215,244,90,0.08);"><span>实地考察标准答案</span><strong style="color:#d7f45a;">35 只（人工复核）</strong></div>
+          <div class="csm-box"><span>检出疑似咳嗽</span><strong id="ccConvCoughs">36 声</strong></div>
+          <div class="csm-box hi"><span>当前估算病鸡</span><strong id="ccConvSick">35 只（30–40 只区间）</strong></div>
+          <div class="csm-box"><span>波形信噪状态</span><strong id="ccConvWaveStat">精准收敛（CMN+0.62）</strong></div>
+        </div>
+        <div style="border-radius:6px;background:rgba(6,11,6,0.85);border:1px solid rgba(187,197,160,0.18);padding:8px 10px;">
+          <canvas id="ccConvWaveCanvas" width="960" height="72" style="width:100%;height:72px;display:block;"></canvas>
+          <div id="ccConvExplain" style="margin-top:6px;font-size:12.5px;color:#cdd8bc;">当前展示：开启 CMN + 阈值 0.62 校准后，波形纯净锐利，估算病鸡精准收敛至 30–40 只（约 35 只），逼近真实值。</div>
+        </div>
+
+        <!-- 四阶段静止波形对比图（按 01→02→03→03+ 逐步弹出） -->
+        <div class="cc-stage-gallery" id="ccStageGallery" aria-label="四阶段静止波形对比图">
+          <button type="button" class="cc-sg-card cc-demo-step" data-st="1">
+            <canvas class="cc-sg-wave" id="ccSgWave1" width="360" height="128"></canvas>
+            <span class="cc-sg-tag s1">01 原始波形</span>
+            <div class="cc-sg-cap"><strong>108 声 · 100–120 只</strong><span>底噪杂乱 · 误报偏高</span></div>
+          </button>
+          <button type="button" class="cc-sg-card cc-demo-step" data-st="2">
+            <canvas class="cc-sg-wave" id="ccSgWave2" width="360" height="128"></canvas>
+            <span class="cc-sg-tag s2">02 降噪波形</span>
+            <div class="cc-sg-cap"><strong>68 声 · 65–78 只</strong><span>风机底噪压低 · 尖峰显现</span></div>
+          </button>
+          <button type="button" class="cc-sg-card cc-demo-step" data-st="3">
+            <canvas class="cc-sg-wave" id="ccSgWave3" width="360" height="128"></canvas>
+            <span class="cc-sg-tag s3">03 初版波形</span>
+            <div class="cc-sg-cap"><strong>48 声 · 46–54 只</strong><span>初筛收敛 · 少量余噪</span></div>
+          </button>
+          <button type="button" class="cc-sg-card cc-demo-step active" data-st="4">
+            <canvas class="cc-sg-wave" id="ccSgWave4" width="360" height="128"></canvas>
+            <span class="cc-sg-tag s4">03+ 调优波形</span>
+            <div class="cc-sg-cap"><strong>36 声 · 30–40 只</strong><span>基线纯净 · 精准锁定真咳</span></div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 农场主现场复核与兽医交接闭环条（等 03+ 调优完成后自动显示） -->
+      <div class="vet-handoff-bar hidden" id="vetHandoffBar" aria-label="现场复核与兽医交接闭环">
+        <div class="vh-head">
+          <span class="vh-title">🩺 农场主现场复核与兽医交接闭环</span>
+          <span class="vh-hint" id="vhTimeHint">点击步骤即可实时标记进度</span>
+        </div>
+        <div class="vh-steps" id="vhSteps">
+          <button type="button" class="vh-step active" data-step="0"><em>01</em><span>待现场核查</span></button>
+          <span class="vh-arrow" aria-hidden="true">→</span>
+          <button type="button" class="vh-step" data-step="1"><em>02</em><span>已现场标记</span></button>
+          <span class="vh-arrow" aria-hidden="true">→</span>
+          <button type="button" class="vh-step" data-step="2"><em>03</em><span>已隔离病鸡</span></button>
+          <span class="vh-arrow" aria-hidden="true">→</span>
+          <button type="button" class="vh-step" data-step="3"><em>04</em><span>已交兽医诊断</span></button>
+        </div>
+        <div class="vh-note-row">
+          <input type="text" id="vhNoteInput" class="vh-note-input" placeholder="选填现场复核备注（如：C区水线旁已挑出2只缩脖鸡关入隔离栏）..." autocomplete="off" />
+          <button type="button" class="cp-pill-btn vh-copy-btn" id="vhCopyVetBtn">📋 复制兽医交接简报</button>
+        </div>
+      </div>
+
+      <div class="cd-foot">
+        <span>提示：点击上方 01 / 02 / 03 / 03+ 或「▶ 一键自动演示」可逐步展示波形收敛，并与控制台/驾驶舱实时同步。</span>
+        <span class="vet-mini">⚕️ 具体用药请遵执业兽医现场诊断</span>
+      </div>
+    </article>
+  </div>
+
+  <script>
+  (() => {
+    const $ = (id) => document.getElementById(id);
+
+    const CC_CONV_MAP = {
+      1: { cls: 'stage-1', color: '#f87171', lbl: '🔴 01 原始声音接入（风机强噪干扰大）', badge: '01 原始杂乱波', coughs: '108 声', sick: '100–120 只', wave: '杂乱高噪（未降噪）', exp: '01 阶段变化：原始声卡信号混入大量风机与料线强噪，波纹剧烈毛刺，粗判 108 声咳嗽、估算病鸡 100–120 只（误报极高）。' },
+      2: { cls: 'stage-2', color: '#38bdf8', lbl: '🟡 02 四阶段降噪完成（杂音大幅收窄）', badge: '02 降噪收敛', coughs: '68 声', sick: '65–78 只', wave: '噪点收窄（信噪比提升）', exp: '02 阶段变化：四阶段组合降噪滤除低频风机背景音，波形底噪明显变窄，咳嗽由 108 声降至 68 声，估算病鸡降至 65–78 只。' },
+      3: { cls: 'stage-3', color: '#fbbf24', lbl: '🔵 03 初版模型识别完成（未调优基线）', badge: '03 初版识别', coughs: '48 声', sick: '46–54 只', wave: '清晰聚焦声段', exp: '03 阶段变化：初版随机森林模型剔除正常鸡叫与采食声，咳嗽降至 48 声，估算病鸡进一步收敛至 46–54 只（仍含少量余噪误判）。' },
+      4: { cls: 'stage-4', color: '#d7f45a', lbl: '✅ 03+ 调优校准完成（逼近真实病鸡数）', badge: '03+ 精准收敛', coughs: '36 声', sick: '35 只（30–40 只区间）', wave: '纯净锐利（CMN+0.62）', exp: '03+ 阶段变化：开启 CMN + 阈值 0.62 现场校准，滤除残留余噪，波形纯净锐利，精准收敛至 36 声咳嗽、35 只病鸡（与实地考察标准答案一致），并弹出复核闭环！' }
+    };
+
+    function hashNoise(n) {
+      const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+      return x - Math.floor(x);
+    }
+    function burstEnvelope(pos, bursts) {
+      let env = 0;
+      for (let b = 0; b < bursts.length; b++) {
+        const [t0, dur, amp] = bursts[b];
+        const dt = pos - t0;
+        if (dt >= 0 && dt <= dur) {
+          const u = dt / dur;
+          const shape = u < 0.18
+            ? Math.pow(u / 0.18, 0.7)
+            : Math.exp(-3.4 * (u - 0.18)) * (0.86 + 0.14 * Math.sin(u * 26));
+          if (shape * amp > env) env = shape * amp;
+        }
+      }
+      return env;
+    }
+
+    let convWaveOffset = 0;
+    const LIVE_BURSTS = {
+      1: [[0.06, 0.08, 0.85], [0.16, 0.11, 0.72], [0.29, 0.07, 0.90], [0.38, 0.10, 0.68], [0.51, 0.09, 0.86], [0.63, 0.08, 0.78], [0.74, 0.12, 0.82], [0.89, 0.07, 0.88]],
+      2: [[0.11, 0.06, 0.84], [0.24, 0.05, 0.62], [0.43, 0.07, 0.88], [0.61, 0.05, 0.66], [0.79, 0.06, 0.82]],
+      3: [[0.14, 0.055, 0.86], [0.47, 0.06, 0.80], [0.56, 0.045, 0.64], [0.82, 0.055, 0.85]],
+      4: [[0.16, 0.05, 0.92], [0.51, 0.055, 0.88], [0.59, 0.04, 0.76], [0.84, 0.048, 0.90]]
+    };
+
+    function drawConvDemoWave() {
+      const cv = $('ccConvWaveCanvas');
+      if (cv) {
+        let st = 4;
+        try { st = Number(localStorage.getItem('ht_conv_stage') || '4') || 4; } catch {}
+        const cfg = CC_CONV_MAP[st] || CC_CONV_MAP[4];
+        const ctx = cv.getContext('2d');
+        const W = cv.width, H = cv.height, mid = H / 2;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#060c07';
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.strokeStyle = 'rgba(187,197,160,0.08)';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < W; gx += 60) {
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(187,197,160,0.20)';
+        ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
+
+        convWaveOffset += 0.0022;
+        const noiseFloor = st === 1 ? 0.40 : st === 2 ? 0.14 : st === 3 ? 0.055 : 0.018;
+        const bursts = LIVE_BURSTS[st] || LIVE_BURSTS[4];
+        const cols = Math.floor(W / 2);
+
+        for (let c = 0; c < cols; c++) {
+          const x = c * 2 + 0.5;
+          const p = ((c / cols) + convWaveOffset) % 1;
+          const bEnv = burstEnvelope(p, bursts);
+          const n1 = hashNoise(c * 1.7 + Math.floor(convWaveOffset * 120) * 0.13 + st * 19);
+          const n2 = hashNoise(c * 3.1 + Math.floor(convWaveOffset * 120) * 0.27 + st * 37);
+          const peakUp = Math.min(0.95, noiseFloor * (0.45 + n1 * 0.95) + bEnv * (0.55 + n1 * 0.45));
+          const peakDn = Math.min(0.95, noiseFloor * (0.45 + n2 * 0.95) + bEnv * (0.52 + n2 * 0.45));
+          ctx.strokeStyle = cfg.color;
+          ctx.globalAlpha = bEnv > 0.15 ? 0.92 : (st === 1 ? 0.62 : 0.45);
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(x, mid - peakUp * (mid - 3));
+          ctx.lineTo(x, mid + peakDn * (mid - 3));
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+      requestAnimationFrame(drawConvDemoWave);
+    }
+    requestAnimationFrame(drawConvDemoWave);
+
+    function drawStaticStageWaves() {
+      const specs = [
+        { id: 'ccSgWave1', color: '#f87171', core: '#fca5a5', win: 'rgba(248,113,113,0.12)', noise: 0.42, thresh: 0.46, showWins: false, bursts: [[0.04,0.09,0.82],[0.15,0.07,0.74],[0.24,0.11,0.88],[0.38,0.08,0.70],[0.49,0.10,0.86],[0.62,0.09,0.79],[0.73,0.12,0.84],[0.87,0.08,0.80]] },
+        { id: 'ccSgWave2', color: '#38bdf8', core: '#bae6fd', win: 'rgba(56,189,248,0.12)', noise: 0.14, thresh: 0.48, showWins: false, bursts: [[0.09,0.065,0.84],[0.22,0.05,0.62],[0.37,0.075,0.86],[0.54,0.055,0.68],[0.71,0.065,0.82],[0.86,0.05,0.72]] },
+        { id: 'ccSgWave3', color: '#fbbf24', core: '#fef08a', win: 'rgba(251,191,36,0.13)', noise: 0.055, thresh: 0.54, showWins: true, bursts: [[0.12,0.06,0.86],[0.39,0.065,0.78],[0.48,0.045,0.64],[0.77,0.06,0.84]] },
+        { id: 'ccSgWave4', color: '#d7f45a', core: '#f7fee7', win: 'rgba(215,244,90,0.14)', noise: 0.018, thresh: 0.62, showWins: true, bursts: [[0.14,0.055,0.92],[0.46,0.06,0.88],[0.54,0.042,0.76],[0.81,0.052,0.90]] }
+      ];
+      specs.forEach((sp, sIdx) => {
+        const cv = $(sp.id);
+        if (!cv) return;
+        const ctx = cv.getContext('2d');
+        const W = cv.width, H = cv.height, mid = H * 0.48, ampH = H * 0.40;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#060c07';
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.strokeStyle = 'rgba(187,197,160,0.07)';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < W; gx += 45) {
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H - 14); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(0, mid - ampH * 0.5); ctx.lineTo(W, mid - ampH * 0.5); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, mid + ampH * 0.5); ctx.lineTo(W, mid + ampH * 0.5); ctx.stroke();
+
+        if (sp.showWins) {
+          ctx.fillStyle = sp.win;
+          sp.bursts.forEach(([t0, dur]) => ctx.fillRect(t0 * W, 4, dur * W, H - 20));
+        }
+
+        ctx.strokeStyle = 'rgba(187,197,160,0.20)';
+        ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
+        const thY = mid - sp.thresh * ampH;
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(255,255,255,0.20)';
+        ctx.beginPath(); ctx.moveTo(0, thY); ctx.lineTo(W, thY); ctx.stroke();
+        ctx.restore();
+
+        const cols = Math.floor(W / 1.5);
+        for (let c = 0; c < cols; c++) {
+          const x = c * 1.5 + 0.5;
+          const p = c / cols;
+          const bEnv = burstEnvelope(p, sp.bursts);
+          const r1 = hashNoise(c * 2.13 + (sIdx + 1) * 41.7);
+          const r2 = hashNoise(c * 3.71 + (sIdx + 1) * 89.3);
+          const lowDrift = 0.78 + 0.22 * Math.sin(p * 23 + sIdx * 2);
+          const up = Math.min(0.96, sp.noise * lowDrift * (0.4 + r1 * 0.95) + bEnv * (0.5 + r1 * 0.52));
+          const dn = Math.min(0.96, sp.noise * lowDrift * (0.4 + r2 * 0.95) + bEnv * (0.48 + r2 * 0.50));
+
+          ctx.strokeStyle = sp.color;
+          ctx.globalAlpha = bEnv > 0.12 ? 0.95 : (sIdx === 0 ? 0.68 : 0.52);
+          ctx.lineWidth = 1.15;
+          ctx.beginPath(); ctx.moveTo(x, mid - up * ampH); ctx.lineTo(x, mid + dn * ampH); ctx.stroke();
+
+          ctx.strokeStyle = sp.core;
+          ctx.globalAlpha = bEnv > 0.12 ? 0.52 : 0.18;
+          ctx.beginPath(); ctx.moveTo(x, mid - up * ampH * 0.46); ctx.lineTo(x, mid + dn * ampH * 0.46); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = 'rgba(187,197,160,0.48)';
+        ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ['0s', '5s', '10s', '15s'].forEach((lbl, idx) => {
+          const tx = idx === 3 ? W - 22 : idx * (W / 3) + 4;
+          ctx.fillText(lbl, tx, H - 3);
+        });
+      });
+    }
+    drawStaticStageWaves();
+
+    function syncConvStrip() {
+      let st = 4;
+      try { st = Number(localStorage.getItem('ht_conv_stage') || '4') || 4; } catch {}
+      $('vetHandoffBar')?.classList.toggle('hidden', st < 4);
+      const strip = $('ccConvStrip');
+      if (!strip) return;
+      strip.classList.remove('stage-1', 'stage-2', 'stage-3', 'stage-4');
+      const cfg = CC_CONV_MAP[st] || CC_CONV_MAP[4];
+      strip.classList.add(cfg.cls);
+      if ($('ccConvStageLbl')) $('ccConvStageLbl').textContent = cfg.lbl;
+      if ($('ccConvBadge')) $('ccConvBadge').textContent = cfg.badge;
+      if ($('ccConvCoughs')) $('ccConvCoughs').textContent = cfg.coughs;
+      if ($('ccConvSick')) $('ccConvSick').textContent = cfg.sick;
+      if ($('ccConvWaveStat')) $('ccConvWaveStat').textContent = cfg.wave;
+      if ($('ccConvExplain')) $('ccConvExplain').textContent = cfg.exp;
+      document.querySelectorAll('#ccStageGallery .cc-sg-card').forEach((card) => {
+        const cardSt = Number(card.dataset.st || 0);
+        const shouldShow = st > 0 && cardSt <= st;
+        card.classList.toggle('cc-sg-hidden', !shouldShow);
+        card.classList.toggle('active', cardSt === st);
+      });
+    }
+
+    let ccDemoTimer = null;
+    function setStage(st) {
+      try { localStorage.setItem('ht_conv_stage', String(st)); } catch {}
+      syncConvStrip();
+    }
+    document.querySelectorAll('.cc-demo-step').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (ccDemoTimer) { clearInterval(ccDemoTimer); ccDemoTimer = null; }
+        setStage(Number(btn.dataset.st || 1));
+      });
+    });
+    $('ccAutoDemoRun')?.addEventListener('click', () => {
+      if (ccDemoTimer) { clearInterval(ccDemoTimer); ccDemoTimer = null; }
+      const btn = $('ccAutoDemoRun');
+      let cur = 1;
+      setStage(1);
+      if (btn) btn.textContent = '⏳ 演示中 (1/4)...';
+      ccDemoTimer = setInterval(() => {
+        cur += 1;
+        if (cur > 4) {
+          clearInterval(ccDemoTimer);
+          ccDemoTimer = null;
+          if (btn) btn.textContent = '▶ 一键自动演示';
+          return;
+        }
+        setStage(cur);
+        if (btn) btn.textContent = cur === 4 ? '✓ 演示完成' : `⏳ 演示中 (${cur}/4)...`;
+        if (cur === 4) {
+          setTimeout(() => { if (btn && !ccDemoTimer) btn.textContent = '▶ 一键自动演示'; }, 2200);
+        }
+      }, 2400);
+    });
+
+    // 兽医交接闭环交互
+    const STEP_NAMES = ['待现场核查', '已现场标记', '已隔离病鸡', '已交兽医诊断'];
+    let curVetStep = 0;
+    document.querySelectorAll('#vhSteps .vh-step').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        curVetStep = Number(btn.dataset.step || 0);
+        document.querySelectorAll('#vhSteps .vh-step').forEach((b) => {
+          const s = Number(b.dataset.step || 0);
+          b.classList.toggle('active', s === curVetStep);
+          b.classList.toggle('done', s < curVetStep);
+        });
+        if ($('ccLoopBadge')) $('ccLoopBadge').textContent = `复核: ${STEP_NAMES[curVetStep]}`;
+        if ($('vhTimeHint')) $('vhTimeHint').textContent = `已更新：${STEP_NAMES[curVetStep]} · ${new Date().toTimeString().slice(0, 8)}`;
+      });
+    });
+    $('vhCopyVetBtn')?.addEventListener('click', async () => {
+      const note = ($('vhNoteInput')?.value || '').trim() || '无额外备注';
+      const txt = `【慧听禽语 · 兽医交接简报】\n总存栏：200只 | 实地考察标准答案：35只 | 调优检出：36声/35只\n当前复核进度：${STEP_NAMES[curVetStep]}\n现场备注：${note}\n注：具体用药请遵执业兽医现场诊断。`;
+      try {
+        await navigator.clipboard.writeText(txt);
+        $('vhCopyVetBtn').textContent = '✓ 已复制交接简报';
+        setTimeout(() => { $('vhCopyVetBtn').textContent = '📋 复制兽医交接简报'; }, 2000);
+      } catch {}
+    });
+
+    setInterval(syncConvStrip, 800);
+    window.addEventListener('storage', (e) => { if (e.key === 'ht_conv_stage') syncConvStrip(); });
+    syncConvStrip();
+  })();
+  </script>
+</body>
+</html>
