@@ -1035,7 +1035,10 @@
     if ($('ccConvWaveStat')) $('ccConvWaveStat').textContent = cfg.wave;
     if ($('ccConvExplain')) $('ccConvExplain').textContent = cfg.exp;
     document.querySelectorAll('#ccStageGallery .cc-sg-card').forEach((card) => {
-      card.classList.toggle('active', Number(card.dataset.st || 0) === st);
+      const cardSt = Number(card.dataset.st || 0);
+      const shouldShow = st > 0 && cardSt <= st;
+      card.classList.toggle('cc-sg-hidden', !shouldShow);
+      card.classList.toggle('active', cardSt === st);
     });
   }
   setInterval(syncConvStrip, 800);

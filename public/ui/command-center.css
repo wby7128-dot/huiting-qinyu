@@ -2465,6 +2465,16 @@ button, a { touch-action: manipulation; }
   opacity: 0.68;
   transition: transform 0.2s ease, opacity 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
+.cc-sg-card.cc-sg-hidden {
+  display: none;
+}
+@keyframes ccSgPopIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.cc-sg-card:not(.cc-sg-hidden) {
+  animation: ccSgPopIn 0.28s ease-out;
+}
 .cc-sg-card:hover {
   opacity: 0.94;
   transform: translateY(-2px);
