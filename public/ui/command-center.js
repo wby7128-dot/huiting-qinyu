@@ -997,6 +997,39 @@
   window.addEventListener('storage', (e) => { if (e.key === 'ht_conv_stage') syncConvStrip(); });
   syncConvStrip();
 
+  let ccDemoTimer = null;
+  function setCcDemoStage(st) {
+    try { localStorage.setItem('ht_conv_stage', String(st)); } catch {}
+    syncConvStrip();
+  }
+  document.querySelectorAll('.cc-demo-step').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (ccDemoTimer) { clearInterval(ccDemoTimer); ccDemoTimer = null; }
+      setCcDemoStage(Number(btn.dataset.st || 1));
+    });
+  });
+  $('ccAutoDemoRun')?.addEventListener('click', () => {
+    if (ccDemoTimer) { clearInterval(ccDemoTimer); ccDemoTimer = null; }
+    const btn = $('ccAutoDemoRun');
+    let cur = 1;
+    setCcDemoStage(1);
+    if (btn) btn.textContent = '⏳ 演示中 (1/4)...';
+    ccDemoTimer = setInterval(() => {
+      cur += 1;
+      if (cur > 4) {
+        clearInterval(ccDemoTimer);
+        ccDemoTimer = null;
+        if (btn) btn.textContent = '▶ 一键自动演示';
+        return;
+      }
+      setCcDemoStage(cur);
+      if (btn) btn.textContent = cur === 4 ? '✓ 演示完成' : `⏳ 演示中 (${cur}/4)...`;
+      if (cur === 4) {
+        setTimeout(() => { if (btn && !ccDemoTimer) btn.textContent = '▶ 一键自动演示'; }, 2200);
+      }
+    }, 2400);
+  });
+
   $('reset-cc')?.addEventListener('click', async () => {
     try { localStorage.removeItem('ht_cc_pipeline'); localStorage.removeItem('ht_step3_demo_done'); localStorage.removeItem('ht_conv_stage'); } catch {}
     syncConvStrip();

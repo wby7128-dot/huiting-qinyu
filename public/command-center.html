@@ -116,7 +116,14 @@
         <div class="conv-sync-strip stage-4" id="ccConvStrip" aria-label="控制台实时同步收敛数据">
           <div class="cs-top">
             <strong id="ccConvStageLbl">📡 本轮实测与核查参考 · 总存栏 200 只鸡（实际病鸡约 35 只）</strong>
-            <span class="cs-badge" id="ccConvBadge">参考结果 · 30–40 只</span>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="cp-pill-btn cc-demo-step" data-st="1">01 原始</button>
+              <button type="button" class="cp-pill-btn cc-demo-step" data-st="2">02 降噪</button>
+              <button type="button" class="cp-pill-btn cc-demo-step" data-st="3">03 初版</button>
+              <button type="button" class="cp-pill-btn cc-demo-step" data-st="4">03+ 调优</button>
+              <button type="button" class="cp-pill-btn" id="ccAutoDemoRun" style="background:#d7f45a;color:#162212;border-color:#d7f45a;font-weight:800;">▶ 一键自动演示</button>
+              <span class="cs-badge" id="ccConvBadge">参考结果 · 30–40 只</span>
+            </div>
           </div>
           <div class="cs-metrics">
             <div class="csm-box"><span>本轮总存栏</span><strong>200 只</strong></div>
