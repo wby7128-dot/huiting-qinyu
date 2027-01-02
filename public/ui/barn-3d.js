@@ -200,11 +200,11 @@ if (mount) {
   const barn = new THREE.Group();
   scene.add(barn);
 
-  const wallMat = fadeable(new THREE.MeshStandardMaterial({ color: 0xe9eef3, roughness: 0.6 }));
-  const skirtMat = fadeable(new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.5 }));
-  const trimMat = fadeable(new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.3 }));
-  const roofMat = fadeable(new THREE.MeshStandardMaterial({ color: 0xcfd8e3, roughness: 0.38, metalness: 0.45, side: THREE.DoubleSide }));
-  const gableMat = fadeable(new THREE.MeshStandardMaterial({ color: 0xe9eef3, roughness: 0.6, side: THREE.DoubleSide }));
+  const wallMat = fadeable(new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.25, metalness: 0.15, depthWrite: false }), 0.22);
+  const skirtMat = fadeable(new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.45, depthWrite: false }), 0.42);
+  const trimMat = fadeable(new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.4, metalness: 0.45 }), 0.72);
+  const roofMat = fadeable(new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.2, metalness: 0.35, side: THREE.DoubleSide, depthWrite: false }), 0.20);
+  const gableMat = fadeable(new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.25, side: THREE.DoubleSide, depthWrite: false }), 0.20);
 
   function box(w, h, d, mat, x, y, z, shadow = true) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -281,7 +281,7 @@ if (mount) {
     g.fillStyle = '#d7dde3';
     [w / 3, (2 * w) / 3].forEach((x) => g.fillRect(x - 2, 0, 4, h));
   });
-  const winMat = fadeable(new THREE.MeshBasicMaterial({ map: winTex, side: THREE.DoubleSide }));
+  const winMat = fadeable(new THREE.MeshBasicMaterial({ map: winTex, side: THREE.DoubleSide, depthWrite: false }), 0.32);
   const winGeo = new THREE.PlaneGeometry(2.5, 0.92);
   function addWindow(x, y, z, rotY) {
     const m = new THREE.Mesh(winGeo, winMat);
@@ -304,7 +304,7 @@ if (mount) {
     g.strokeRect(6, 6, w / 2 - 9, h - 12); g.strokeRect(w / 2 + 3, 6, w / 2 - 9, h - 12);
     g.fillStyle = '#dbe4f5'; g.fillRect(w / 2 - 10, h / 2, 5, 16); g.fillRect(w / 2 + 5, h / 2, 5, 16);
   });
-  const doorMat = fadeable(new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.45, metalness: 0.2, side: THREE.DoubleSide }));
+  const doorMat = fadeable(new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.45, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false }), 0.45);
   const door = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 2.4), doorMat);
   door.rotation.y = -Math.PI / 2;
   door.position.set(-BARN_L / 2 - T / 2 - 0.03, 1.2, AISLE_Z);
@@ -614,17 +614,17 @@ if (mount) {
     }
     controls.update();
 
-    // 拉近自动渐隐屋顶 / 墙体，远看恢复完整大仓外观
+    // 全程保持透明玻璃大仓，拉近时屋顶进一步隐去方便无遮挡看仓内
     const dist = camera.position.distanceTo(controls.target);
-    const fade = THREE.MathUtils.clamp((dist - 15) / 14, 0, 1);
+    const fade = THREE.MathUtils.clamp((dist - 12) / 16, 0, 1);
     fadeMats.forEach((m) => {
       const isShell = m === roofMat || m === gableMat;
-      const minOp = isShell ? 0.0 : 0.18;
-      m.opacity = m.userData.baseOpacity * (minOp + (1 - minOp) * fade);
-      m.depthWrite = m.opacity > 0.9;
+      const minScale = isShell ? 0.12 : 0.45;
+      m.opacity = m.userData.baseOpacity * (minScale + (1 - minScale) * fade);
+      m.depthWrite = false;
       m.visible = m.opacity > 0.01;
     });
-    zoneLabels.forEach((l) => { l.material.opacity = 1 - fade; l.visible = fade < 0.98; });
+    zoneLabels.forEach((l) => { l.material.opacity = 0.92; l.visible = true; });
 
     // 鸡群：健康鸡在栏内慢走啄食，病鸡蜷缩 + 红圈脉冲
     chickens.forEach((c) => {
