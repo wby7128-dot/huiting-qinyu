@@ -2443,3 +2443,81 @@ button, a { touch-action: manipulation; }
   .ch-row-main { grid-template-columns: 32px 1fr 62px 44px; }
   .ch-row-main .ch-track { grid-column: 1 / -1; height: 34px; order: 5; }
 }
+
+/* 四阶段实景配图画廊（嵌入下方收敛演示框） */
+.cc-stage-gallery {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.cc-sg-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1.5px solid rgba(187, 197, 160, 0.22);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #0b140d;
+  cursor: pointer;
+  text-align: left;
+  opacity: 0.68;
+  transition: transform 0.2s ease, opacity 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.cc-sg-card:hover {
+  opacity: 0.94;
+  transform: translateY(-2px);
+}
+.cc-sg-card.active {
+  opacity: 1;
+  border-color: #d7f45a;
+  box-shadow: 0 0 0 1px rgba(215, 244, 90, 0.45), 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+.cc-sg-card img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+}
+.cc-sg-tag {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: rgba(8, 16, 11, 0.84);
+  color: #e6f2d9;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.cc-sg-tag.s1 { color: #fca5a5; border-color: rgba(248, 113, 113, 0.45); }
+.cc-sg-tag.s2 { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); }
+.cc-sg-tag.s3 { color: #fcd34d; border-color: rgba(251, 191, 36, 0.45); }
+.cc-sg-tag.s4 { color: #d7f45a; border-color: rgba(215, 244, 90, 0.55); }
+.cc-sg-cap {
+  padding: 6px 8px 7px;
+  background: linear-gradient(180deg, rgba(10, 19, 13, 0.92), rgba(7, 13, 9, 0.98));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cc-sg-cap strong {
+  font-size: 12px;
+  color: #f3f9e9;
+  font-weight: 700;
+}
+.cc-sg-cap span {
+  font-size: 11px;
+  color: #9db093;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 820px) {
+  .cc-stage-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

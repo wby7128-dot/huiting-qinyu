@@ -1034,6 +1034,9 @@
     if ($('ccConvSick')) $('ccConvSick').textContent = cfg.sick;
     if ($('ccConvWaveStat')) $('ccConvWaveStat').textContent = cfg.wave;
     if ($('ccConvExplain')) $('ccConvExplain').textContent = cfg.exp;
+    document.querySelectorAll('#ccStageGallery .cc-sg-card').forEach((card) => {
+      card.classList.toggle('active', Number(card.dataset.st || 0) === st);
+    });
   }
   setInterval(syncConvStrip, 800);
   window.addEventListener('storage', (e) => { if (e.key === 'ht_conv_stage') syncConvStrip(); });
