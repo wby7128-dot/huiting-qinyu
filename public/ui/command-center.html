@@ -131,6 +131,10 @@
             <div class="csm-box hi"><span>当前估算病鸡</span><strong id="ccConvSick">30–40 只（约 35 只）</strong></div>
             <div class="csm-box"><span>波形信噪状态</span><strong id="ccConvWaveStat">精准收敛（CMN+0.62）</strong></div>
           </div>
+          <div style="border-radius:6px;background:rgba(6,11,6,0.85);border:1px solid rgba(187,197,160,0.18);padding:8px 10px;">
+            <canvas id="ccConvWaveCanvas" width="960" height="72" style="width:100%;height:72px;display:block;"></canvas>
+            <div id="ccConvExplain" style="margin-top:6px;font-size:12.5px;color:#cdd8bc;">当前展示：开启 CMN + 阈值 0.62 校准后，波形纯净锐利，估算病鸡精准收敛至 30–40 只（约 35 只），逼近真实值。</div>
+          </div>
         </div>
 
         <!-- 农场主现场复核与兽医交接闭环条（等最后 03+ 调优校准全部出来后再自动显示） -->

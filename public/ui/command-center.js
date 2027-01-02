@@ -299,13 +299,9 @@
       ctx.fill();
 
       ctx.beginPath();
-      const convSt = Number((function () { try { return localStorage.getItem('ht_conv_stage') || '0'; } catch { return '0'; } })());
-      const noiseJitter = convSt === 1 ? 0.42 : convSt === 2 ? 0.14 : 0;
       for (let i = 0; i < len; i++) {
         const x = (i / (len - 1)) * W;
-        const j = noiseJitter ? (Math.sin(i * 2.9 + wavePhase * 4.5 + idx) * noiseJitter + (Math.random() - 0.5) * noiseJitter) : 0;
-        const v = Math.max(-0.96, Math.min(0.96, ch.buf[i] + j));
-        const y = mid - v * (mid - 1.5);
+        const y = mid - ch.buf[i] * (mid - 1.5);
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.strokeStyle = pal.stroke;
@@ -961,13 +957,57 @@
   });
   renderVetHandoff();
 
-  // ==================== 控制台→驾驶舱四阶段收敛数据同步 ====================
+  // ==================== 控制台→驾驶舱四阶段收敛数据同步（专属独立波形 + 病鸡数变化，不影响上方24h四路监测） ====================
   const CC_CONV_MAP = {
-    1: { cls: 'stage-1', lbl: '🔴 01 原始声音接入（风机强噪干扰大）', badge: '01 原始杂乱波', coughs: '108 声', sick: '100–120 只', wave: '杂乱高噪（未降噪）' },
-    2: { cls: 'stage-2', lbl: '🟡 02 四阶段降噪完成（杂音大幅收窄）', badge: '02 降噪收敛', coughs: '68 声', sick: '65–78 只', wave: '噪点收窄（信噪比提升）' },
-    3: { cls: 'stage-3', lbl: '🔵 03 初版模型识别完成（未调优基线）', badge: '03 初版识别', coughs: '48 声', sick: '46–54 只', wave: '清晰聚焦声段' },
-    4: { cls: 'stage-4', lbl: '✅ 03+ 调优校准完成（逼近真实病鸡数）', badge: '03+ 精准收敛', coughs: '36 声', sick: '30–40 只（实估 35 只）', wave: '纯净锐利（CMN+0.62）' }
+    1: { cls: 'stage-1', color: '#f87171', lbl: '🔴 01 原始声音接入（风机强噪干扰大）', badge: '01 原始杂乱波', coughs: '108 声', sick: '100–120 只', wave: '杂乱高噪（未降噪）', exp: '01 阶段变化：原始声卡信号混入大量风机与料线强噪，波纹剧烈毛刺，粗判 108 声咳嗽、估算病鸡 100–120 只（误报极高）。' },
+    2: { cls: 'stage-2', color: '#fbbf24', lbl: '🟡 02 四阶段降噪完成（杂音大幅收窄）', badge: '02 降噪收敛', coughs: '68 声', sick: '65–78 只', wave: '噪点收窄（信噪比提升）', exp: '02 阶段变化：四阶段组合降噪滤除低频风机背景音，波形底噪明显变窄，咳嗽由 108 声降至 68 声，估算病鸡降至 65–78 只。' },
+    3: { cls: 'stage-3', color: '#38bdf8', lbl: '🔵 03 初版模型识别完成（未调优基线）', badge: '03 初版识别', coughs: '48 声', sick: '46–54 只', wave: '清晰聚焦声段', exp: '03 阶段变化：初版随机森林模型剔除正常鸡叫与采食声，咳嗽降至 48 声，估算病鸡进一步收敛至 46–54 只（仍含少量余噪误判）。' },
+    4: { cls: 'stage-4', color: '#d7f45a', lbl: '✅ 03+ 调优校准完成（逼近真实病鸡数）', badge: '03+ 精准收敛', coughs: '36 声', sick: '30–40 只（约 35 只）', wave: '纯净锐利（CMN+0.62）', exp: '03+ 阶段变化：开启 CMN + 阈值 0.62 现场校准，滤除残留余噪，波形纯净锐利，精准收敛至 36 声咳嗽、30–40 只病鸡（约 35 只），并弹出复核闭环！' }
   };
+  let convWavePhase = 0;
+  function drawConvDemoWave() {
+    const cv = $('ccConvWaveCanvas');
+    if (cv) {
+      let st = 4;
+      try { st = Number(localStorage.getItem('ht_conv_stage') || '4') || 4; } catch {}
+      const cfg = CC_CONV_MAP[st] || CC_CONV_MAP[4];
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height, mid = H / 2;
+      ctx.clearRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(187,197,160,0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
+
+      convWavePhase += 0.14;
+      ctx.beginPath();
+      const N = 160;
+      for (let i = 0; i < N; i++) {
+        const x = (i / (N - 1)) * W;
+        const t = i * 0.24 + convWavePhase;
+        let v = 0;
+        if (st === 1) {
+          v = Math.sin(t * 2.7) * 0.45 + Math.cos(t * 6.3) * 0.35 + (Math.random() - 0.5) * 0.55;
+        } else if (st === 2) {
+          const burst = (i % 34 > 12 && i % 34 < 20) ? 0.68 : 0.16;
+          v = Math.sin(t * 2.2) * burst + (Math.random() - 0.5) * 0.18;
+        } else if (st === 3) {
+          const burst = (i % 46 > 18 && i % 46 < 25) ? 0.78 : 0.07;
+          v = Math.sin(t * 2.6) * burst + (Math.random() - 0.5) * 0.06;
+        } else {
+          const burst = (i % 54 > 22 && i % 54 < 28) ? 0.88 : 0.03;
+          v = Math.sin(t * 3.1) * burst;
+        }
+        const y = mid - Math.max(-0.92, Math.min(0.92, v)) * (mid - 4);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = cfg.color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    requestAnimationFrame(drawConvDemoWave);
+  }
+  requestAnimationFrame(drawConvDemoWave);
+
   function syncConvStrip() {
     let st = 0;
     try { st = Number(localStorage.getItem('ht_conv_stage') || '0'); } catch {}
@@ -984,6 +1024,7 @@
       if ($('ccConvCoughs')) $('ccConvCoughs').textContent = '36 声';
       if ($('ccConvSick')) $('ccConvSick').textContent = '30–40 只（约 35 只）';
       if ($('ccConvWaveStat')) $('ccConvWaveStat').textContent = '精准收敛（CMN+0.62）';
+      if ($('ccConvExplain')) $('ccConvExplain').textContent = CC_CONV_MAP[4].exp;
       return;
     }
     strip.classList.add(cfg.cls);
@@ -992,6 +1033,7 @@
     if ($('ccConvCoughs')) $('ccConvCoughs').textContent = cfg.coughs;
     if ($('ccConvSick')) $('ccConvSick').textContent = cfg.sick;
     if ($('ccConvWaveStat')) $('ccConvWaveStat').textContent = cfg.wave;
+    if ($('ccConvExplain')) $('ccConvExplain').textContent = cfg.exp;
   }
   setInterval(syncConvStrip, 800);
   window.addEventListener('storage', (e) => { if (e.key === 'ht_conv_stage') syncConvStrip(); });
