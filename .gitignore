@@ -20,6 +20,7 @@ algo_pack/岗位3_特征分类/HT3/results/
 algo_pack/岗位3_特征分类/HT3/dataset/
 algo_pack/岗位3_特征分类/HT3/.vscode/
 algo_pack/岗位3_特征分类/HT3/training_data/*.csv
+algo_pack/岗位3_特征分类/HT3/training_data/_conflict/
 
 # Cloudflare Wrangler & local backups/build caches
 .wrangler/
