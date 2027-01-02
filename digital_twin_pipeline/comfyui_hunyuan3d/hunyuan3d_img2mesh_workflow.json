@@ -1,0 +1,59 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "barn_ref.png"
+    },
+    "_meta": { "title": "1. 输入参考图（鸡舍/农民/肉鸡/周边建筑）" }
+  },
+  "2": {
+    "class_type": "Hy3DModelLoader",
+    "inputs": {
+      "model": "hunyuan3d-dit-v2-0-fp16.safetensors",
+      "attention_mode": "sdpa"
+    },
+    "_meta": { "title": "2. 加载开源混元3D (Hunyuan3D-2) 几何生成模型" }
+  },
+  "3": {
+    "class_type": "Hy3DGenerateMesh",
+    "inputs": {
+      "pipeline": ["2", 0],
+      "image": ["1", 0],
+      "steps": 30,
+      "guidance_scale": 5.5,
+      "seed": 20260401,
+      "octree_resolution": 256
+    },
+    "_meta": { "title": "3. 图生3D白模网格推理" }
+  },
+  "4": {
+    "class_type": "Hy3DPostprocessMesh",
+    "inputs": {
+      "trimesh": ["3", 0],
+      "remove_floaters": true,
+      "remove_degenerate_faces": true,
+      "reduce_faces": true,
+      "max_facenum": 25000,
+      "smooth_normals": true
+    },
+    "_meta": { "title": "4. 网格轻量化减面（适配WebGL实时渲染）" }
+  },
+  "5": {
+    "class_type": "Hy3DDelightAndPaint",
+    "inputs": {
+      "trimesh": ["4", 0],
+      "image": ["1", 0],
+      "texture_size": 1024
+    },
+    "_meta": { "title": "5. 混元3D-Paint PBR贴图生成" }
+  },
+  "6": {
+    "class_type": "Hy3DExportMesh",
+    "inputs": {
+      "trimesh": ["5", 0],
+      "filename_prefix": "huiting_asset",
+      "file_format": "glb"
+    },
+    "_meta": { "title": "6. 导出标准 .glb 资产供 Blender 与 Three.js 加载" }
+  }
+}

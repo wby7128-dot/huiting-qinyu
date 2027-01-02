@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "huiting-digital-twin": {
+      "command": "python",
+      "args": [
+        "C:/Users/Administrator/.gemini/antigravity/scratch/huiting-qinyu-ui/digital_twin_pipeline/mcp_server/server.py"
+      ],
+      "env": {
+        "COMFYUI_URL": "http://127.0.0.1:8188",
+        "BLENDER_MCP_HOST": "127.0.0.1",
+        "BLENDER_MCP_PORT": "9876",
+        "WEB_TWIN_API_URL": "http://127.0.0.1:5050"
+      }
+    }
+  }
+}
