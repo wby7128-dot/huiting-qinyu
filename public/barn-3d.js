@@ -200,17 +200,36 @@ if (mount) {
     });
   }
 
-  // 人字形屋顶（放大靠近时自动渐隐透明，方便直视仓内！）
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x2b5e7a, metalness: 0.35, roughness: 0.45, transparent: true, opacity: 0.78, side: THREE.DoubleSide });
-  const roofSlopeW = Math.hypot(BARN_W / 2 + 0.5, 2.2);
-  const roofAngle = Math.atan2(2.2, BARN_W / 2);
-  const roofL = new THREE.Mesh(new THREE.PlaneGeometry(BARN_L + 0.8, roofSlopeW), roofMat);
-  roofL.rotation.x = -Math.PI / 2 + roofAngle;
-  roofL.position.set(0, WALL_H + 1.05, -BARN_W / 4 - 0.1);
-  const roofR = new THREE.Mesh(new THREE.PlaneGeometry(BARN_L + 0.8, roofSlopeW), roofMat);
-  roofR.rotation.x = -Math.PI / 2 - roofAngle;
-  roofR.position.set(0, WALL_H + 1.05, BARN_W / 4 + 0.1);
-  barnGroup.add(roofL, roofR);
+  // 人字形屋顶（严格闭合 /\ 坡顶 + 屋脊梁 + 左右山墙三角，放大靠近时自动渐隐透明）
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x2b5e7a, metalness: 0.35, roughness: 0.45, transparent: true, opacity: 0.82, side: THREE.DoubleSide });
+  const ridgeRise = 2.2;
+  const halfSpan = BARN_W / 2 + 0.35;
+  const roofSlopeW = Math.hypot(halfSpan, ridgeRise);
+  const roofAngle = Math.atan2(ridgeRise, halfSpan);
+  const roofL = new THREE.Mesh(new THREE.PlaneGeometry(BARN_L + 0.6, roofSlopeW), roofMat);
+  roofL.rotation.x = -Math.PI / 2 - roofAngle;
+  roofL.position.set(0, WALL_H + ridgeRise / 2, -halfSpan / 2);
+  const roofR = new THREE.Mesh(new THREE.PlaneGeometry(BARN_L + 0.6, roofSlopeW), roofMat);
+  roofR.rotation.x = -Math.PI / 2 + roofAngle;
+  roofR.position.set(0, WALL_H + ridgeRise / 2, halfSpan / 2);
+  const ridgeBeam = new THREE.Mesh(new THREE.BoxGeometry(BARN_L + 0.6, 0.16, 0.18), colMat);
+  ridgeBeam.position.set(0, WALL_H + ridgeRise, 0);
+
+  // 左右两侧山墙三角形封闭
+  const gableShape = new THREE.Shape();
+  gableShape.moveTo(-BARN_W / 2, 0);
+  gableShape.lineTo(BARN_W / 2, 0);
+  gableShape.lineTo(0, ridgeRise);
+  gableShape.closePath();
+  const gableGeo = new THREE.ShapeGeometry(gableShape);
+  const gableL = new THREE.Mesh(gableGeo, wallMat);
+  gableL.rotation.y = Math.PI / 2;
+  gableL.position.set(-BARN_L / 2, WALL_H, 0);
+  const gableR = new THREE.Mesh(gableGeo, wallMat);
+  gableR.rotation.y = Math.PI / 2;
+  gableR.position.set(BARN_L / 2, WALL_H, 0);
+
+  barnGroup.add(roofL, roofR, ridgeBeam, gableL, gableR);
 
   // 左侧山墙 3 台旋转排风机
   const fanBlades = [];
