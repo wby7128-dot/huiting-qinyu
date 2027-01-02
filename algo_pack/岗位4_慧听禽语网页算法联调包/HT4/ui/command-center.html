@@ -66,6 +66,59 @@
       </div>
     </section>
 
+    <!-- ==================== 鸡舍 3D 数字孪生大仓（单仓四区 A/B/C/D 实景映射） ==================== -->
+    <section class="barn3d-section" aria-label="鸡舍3D数字孪生大仓">
+      <article class="cp-card barn3d-main">
+        <div class="card-hd">
+          <div class="chd-left">
+            <span class="chd-ico">🏠</span>
+            <div>
+              <h3>S03 鸡舍 3D 数字孪生大仓（单仓四区）</h3>
+              <p>点击大仓内 A / B / C / D 任意区域，可实时联动下方四路声纹波形</p>
+            </div>
+          </div>
+          <div class="barn-view-toggle" id="barnViewToggle">
+            <button type="button" class="cp-pill-btn active" data-mode="3d">3D 透视视图</button>
+            <button type="button" class="cp-pill-btn" data-mode="2d">平面俯视图</button>
+          </div>
+        </div>
+        <div class="barn3d-stage">
+          <canvas id="barn3dCanvas" width="900" height="390"></canvas>
+          <div class="barn3d-legend">
+            <span><i style="background:#34d399"></i>A区 平稳</span>
+            <span><i style="background:#38bdf8"></i>B区 活跃</span>
+            <span><i style="background:#fbbf24"></i>C区 偏潮预警</span>
+            <span><i style="background:#f87171"></i>D区 密集连咳</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="cp-card barn3d-side">
+        <div class="card-hd">
+          <div class="chd-left">
+            <span class="chd-ico">📊</span>
+            <div>
+              <h3>大仓环境与分区总览</h3>
+              <p>S03 肉鸡舍 · 4 路声纹探头在线</p>
+            </div>
+          </div>
+          <span class="status-tag online">全仓在线</span>
+        </div>
+        <div class="barn-env-grid">
+          <div class="be-tile"><span>平均温度</span><strong>23.4 ℃</strong><small>目标 22–25℃</small></div>
+          <div class="be-tile"><span>平均湿度</span><strong>60.8 %</strong><small>C/D区偏潮</small></div>
+          <div class="be-tile"><span>风机运行</span><strong>2档 · 中强</strong><small>3台同步排风</small></div>
+          <div class="be-tile"><span>实时声级</span><strong>63 dB</strong><small>检出异常 11 声</small></div>
+        </div>
+        <div class="barn-zone-list" id="barnZoneList">
+          <button type="button" class="bz-item" data-zone="0"><span class="bz-dot" style="background:#34d399"></span><b>A区</b><em>0声 · 安静平稳</em><strong>99.2%</strong></button>
+          <button type="button" class="bz-item" data-zone="1"><span class="bz-dot" style="background:#38bdf8"></span><b>B区</b><em>1声 · 高响度活跃</em><strong>97.4%</strong></button>
+          <button type="button" class="bz-item" data-zone="2"><span class="bz-dot" style="background:#fbbf24"></span><b>C区</b><em>4声 · 湿度64%偏潮</em><strong>91.6%</strong></button>
+          <button type="button" class="bz-item active" data-zone="3"><span class="bz-dot" style="background:#f87171"></span><b>D区</b><em>6声 · 密集连咳告警</em><strong>84.8%</strong></button>
+        </div>
+      </article>
+    </section>
+
     <!-- ==================== 第一行：四路实时收音（A区 / B区 / C区 / D区 置顶 2×2 宽幅对比） ==================== -->
     <section class="top-ch-section" aria-label="四路实时收音">
       <article class="cp-card ch-panel">
@@ -334,6 +387,7 @@
       }
     })();
   </script>
+  <script src="barn-3d.js?v=1"></script>
   <script src="cc-archive.js?v=1"></script>
 </body>
 </html>

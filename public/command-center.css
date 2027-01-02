@@ -2533,3 +2533,136 @@ button, a { touch-action: manipulation; }
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ==================== 鸡舍 3D 数字孪生大仓（单仓四区） ==================== */
+.barn3d-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(280px, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.barn3d-stage {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  background: #060e0b;
+}
+#barn3dCanvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.barn3d-legend {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgba(6, 14, 11, 0.82);
+  border: 1px solid rgba(187, 197, 160, 0.18);
+  font-size: 11.5px;
+  color: #d7e5cf;
+}
+.barn3d-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.barn3d-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.barn-view-toggle {
+  display: flex;
+  gap: 6px;
+}
+.barn-view-toggle .cp-pill-btn.active {
+  background: #d7f45a;
+  color: #102014;
+  border-color: #d7f45a;
+  font-weight: 800;
+}
+.barn-env-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.be-tile {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(9, 19, 14, 0.82);
+  border: 1px solid rgba(187, 197, 160, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.be-tile span {
+  font-size: 11.5px;
+  color: #9db093;
+}
+.be-tile strong {
+  font-size: 17px;
+  color: #f3f9e9;
+  font-weight: 800;
+}
+.be-tile small {
+  font-size: 11px;
+  color: #7ea38a;
+}
+.barn-zone-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.bz-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(187, 197, 160, 0.16);
+  background: rgba(9, 18, 13, 0.78);
+  color: #e8f2dc;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+.bz-item:hover,
+.bz-item.active {
+  border-color: #d7f45a;
+  background: rgba(215, 244, 90, 0.08);
+}
+.bz-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.bz-item b {
+  font-size: 13px;
+  min-width: 30px;
+}
+.bz-item em {
+  font-style: normal;
+  font-size: 12px;
+  color: #a9bca0;
+  flex: 1;
+}
+.bz-item strong {
+  font-size: 13px;
+  color: #d7f45a;
+  font-family: ui-monospace, monospace;
+}
+@media (max-width: 980px) {
+  .barn3d-section {
+    grid-template-columns: 1fr;
+  }
+}
