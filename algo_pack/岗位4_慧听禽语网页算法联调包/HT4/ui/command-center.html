@@ -2,393 +2,128 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#141e13">
-  <title>听见农场 · 慧听禽语声纹监测驾驶舱</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0c1a14">
+  <title>听见农场 · 3D 数字孪生鸡场大仓</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="command-center.css?v=30">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0c1a14;
+      font-family: "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #edf5e1;
+    }
+    #barn3dMount {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+    #barn3dMount canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+    }
+    .hud-top {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(8, 18, 14, 0.72);
+      border: 1px solid rgba(187, 197, 160, 0.22);
+      backdrop-filter: blur(8px);
+    }
+    .hud-btn {
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: 1px solid rgba(187, 197, 160, 0.22);
+      background: rgba(16, 32, 24, 0.75);
+      color: #e6f2d9;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .hud-btn:hover {
+      border-color: #d7f45a;
+      color: #fff;
+    }
+    .hud-btn.active {
+      background: #d7f45a;
+      color: #102014;
+      border-color: #d7f45a;
+      font-weight: 800;
+    }
+    .hud-sep {
+      width: 1px;
+      height: 18px;
+      background: rgba(187, 197, 160, 0.22);
+      margin: 0 2px;
+    }
+    .hud-bottom {
+      position: fixed;
+      left: 14px;
+      bottom: 14px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: rgba(8, 18, 14, 0.72);
+      border: 1px solid rgba(187, 197, 160, 0.2);
+      backdrop-filter: blur(8px);
+      font-size: 12px;
+      color: #d7e5cf;
+    }
+    .hud-bottom span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .hud-bottom i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+  </style>
 </head>
 <body>
-  <!-- 深空星点与科技网格背景 -->
-  <div class="cc-bg" aria-hidden="true">
-    <div class="cc-stars"></div>
+  <div id="barn3dMount" aria-label="3D真实鸡场大仓交互视图"></div>
+
+  <div class="hud-top">
+    <div id="barnViewToggle" style="display:flex;gap:6px;">
+      <button type="button" class="hud-btn active" data-mode="3d">🏠 大仓透视</button>
+      <button type="button" class="hud-btn" data-mode="inside">🐔 放大看仓内</button>
+      <button type="button" class="hud-btn" data-mode="overview">🌍 缩小看绿地</button>
+    </div>
+    <span class="hud-sep"></span>
+    <div id="barnZoneList" style="display:flex;gap:6px;">
+      <button type="button" class="hud-btn bz-item" data-zone="0">A区</button>
+      <button type="button" class="hud-btn bz-item" data-zone="1">B区</button>
+      <button type="button" class="hud-btn bz-item" data-zone="2">C区</button>
+      <button type="button" class="hud-btn bz-item active" data-zone="3">D区</button>
+    </div>
   </div>
 
-  <main class="cockpit-shell">
-    <!-- ==================== 顶部状态栏（无分步标签 · 一屏总览） ==================== -->
-    <header class="cp-topbar">
-      <div class="cp-brand-group">
-        <div class="cp-logo" aria-hidden="true">
-          <svg viewBox="0 0 28 28" fill="none">
-            <circle cx="14" cy="14" r="13" stroke="rgba(45,212,191,0.38)" stroke-width="1.4"/>
-            <path d="M6 14h2.2l1.8-4.5 2.6 9 2.8-11 2.6 12 1.8-5.5H22" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <div class="cp-brand-meta">
-          <div class="cp-title-row">
-            <h1>慧听禽语</h1>
-            <a class="cp-back-link" href="./">← 操作台</a>
-          </div>
-          <div class="cp-shed-pill">
-            <span class="live-dot-sm online" id="connection"></span>
-            <strong id="cpShedLabel">S03 肉鸡舍 · 32日龄</strong>
-            <span class="cp-sync-txt" id="cpSyncText">已连接 · 数据实时同步中</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="cp-top-right">
-        <div class="cp-clock" aria-label="系统实时时间">
-          <span class="cp-date" id="cpDate">----/--/--</span>
-          <strong class="cp-time" id="cpTime">--:--:--</strong>
-        </div>
-        <div class="cp-actions">
-          <button id="open-algo-detail" class="cp-btn hidden" type="button">🔬 声谱与调优</button>
-          <button id="open-phone-preview" class="cp-btn" type="button">📱 手机端</button>
-          <button id="open-export" class="cp-btn" type="button">⬇ 导出</button>
-          <button id="reset-cc" class="cp-btn" type="button">🧹 重置</button>
-          <button id="toggle-fullscreen" class="cp-btn" type="button">⛶ 全屏查看</button>
-        </div>
-      </div>
-    </header>
-
-    <!-- ==================== 听见农场 · 实景声纹雷达视觉头图 ==================== -->
-    <section class="wild-hero" aria-label="听见农场声学雷达">
-      <div class="wh-left">
-        <div class="wh-kicker"><span></span>慧听禽语 · 四区协同声纹驾驶舱</div>
-        <div class="wh-title">听见农场<span class="wh-dot">。</span></div>
-      </div>
-      <div class="wh-radar" aria-hidden="true">
-        <i></i><i></i><i></i><i></i><b></b>
-        <div class="wh-bars">
-          <span style="--h:24%"></span><span style="--h:42%"></span><span style="--h:30%"></span><span style="--h:68%"></span><span style="--h:52%"></span><span style="--h:88%"></span><span style="--h:100%"></span><span style="--h:72%"></span><span style="--h:94%"></span><span style="--h:58%"></span><span style="--h:78%"></span><span style="--h:36%"></span><span style="--h:48%"></span><span style="--h:22%"></span>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== 鸡舍 3D 数字孪生大仓（单仓四区 A/B/C/D 实景映射） ==================== -->
-    <section class="barn3d-section" aria-label="鸡舍3D数字孪生大仓">
-      <article class="cp-card barn3d-main">
-        <div class="card-hd">
-          <div class="chd-left">
-            <span class="chd-ico">🏠</span>
-            <div>
-              <h3>S03 鸡舍 3D 数字孪生大仓（单仓四区）</h3>
-              <p>点击大仓内 A / B / C / D 任意区域，可实时联动下方四路声纹波形</p>
-            </div>
-          </div>
-          <div class="barn-view-toggle" id="barnViewToggle">
-            <button type="button" class="cp-pill-btn active" data-mode="3d">🏠 大仓透视</button>
-            <button type="button" class="cp-pill-btn" data-mode="inside">🐔 放大看仓内</button>
-            <button type="button" class="cp-pill-btn" data-mode="overview">🌍 缩小看绿地</button>
-          </div>
-        </div>
-        <div class="barn3d-stage">
-          <div id="barn3dMount" class="barn3d-mount" aria-label="3D真实鸡场交互视图"></div>
-          <div class="barn3d-legend">
-            <span><i style="background:#f8fafc"></i>健康白鸡</span>
-            <span><i style="background:#ef4444"></i>红鸡=疑似病鸡</span>
-            <span><i style="background:#d4a359"></i>3D巡检农民</span>
-            <span>🖱️ 滚轮放大看仓内 / 缩小看绿地 · 拖拽360°旋转</span>
-          </div>
-        </div>
-      </article>
-
-      <article class="cp-card barn3d-side">
-        <div class="card-hd">
-          <div class="chd-left">
-            <span class="chd-ico">📊</span>
-            <div>
-              <h3>大仓环境与分区总览</h3>
-              <p>S03 肉鸡舍 · 4 路声纹探头在线</p>
-            </div>
-          </div>
-          <span class="status-tag online">全仓在线</span>
-        </div>
-        <div class="barn-env-grid">
-          <div class="be-tile"><span>平均温度</span><strong>23.4 ℃</strong><small>目标 22–25℃</small></div>
-          <div class="be-tile"><span>平均湿度</span><strong>60.8 %</strong><small>C/D区偏潮</small></div>
-          <div class="be-tile"><span>风机运行</span><strong>2档 · 中强</strong><small>3台同步排风</small></div>
-          <div class="be-tile"><span>实时声级</span><strong>63 dB</strong><small>检出异常 11 声</small></div>
-        </div>
-        <div class="barn-zone-list" id="barnZoneList">
-          <button type="button" class="bz-item" data-zone="0"><span class="bz-dot" style="background:#34d399"></span><b>A区</b><em>0声 · 安静平稳</em><strong>99.2%</strong></button>
-          <button type="button" class="bz-item" data-zone="1"><span class="bz-dot" style="background:#38bdf8"></span><b>B区</b><em>1声 · 高响度活跃</em><strong>97.4%</strong></button>
-          <button type="button" class="bz-item" data-zone="2"><span class="bz-dot" style="background:#fbbf24"></span><b>C区</b><em>4声 · 湿度64%偏潮</em><strong>91.6%</strong></button>
-          <button type="button" class="bz-item active" data-zone="3"><span class="bz-dot" style="background:#f87171"></span><b>D区</b><em>6声 · 密集连咳告警</em><strong>84.8%</strong></button>
-        </div>
-      </article>
-    </section>
-
-    <!-- ==================== 第一行：四路实时收音（A区 / B区 / C区 / D区 置顶 2×2 宽幅对比） ==================== -->
-    <section class="top-ch-section" aria-label="四路实时收音">
-      <article class="cp-card ch-panel">
-        <div class="card-hd">
-          <div class="chd-left">
-            <span class="chd-ico">🎙️</span>
-            <div>
-              <h3>四路实时收音（A–D 四区对比）</h3>
-              <p>与后台采集端同步实时波形、电平与在线状态，点击右侧按钮可直接对比试听</p>
-            </div>
-          </div>
-          <div class="chd-right">
-            <span class="status-tag subtle" id="envHealthTag">健康分 94</span>
-            <button type="button" class="cp-pill-btn" id="ch3FaultToggleBtn" title="演示第3路故障与恢复">⚠️ 模拟CH3故障</button>
-            <span class="status-tag online" id="chGlobalTag">实时收音中</span>
-          </div>
-        </div>
-
-        <div class="zone-focus" role="group" aria-label="放大收音分区">
-          <span>收音选区<small>选择分区放大波形</small></span>
-          <button type="button" data-zone-index="0" aria-controls="ccChRows" aria-pressed="true">A区<small aria-hidden="true">CH1</small></button>
-          <button type="button" data-zone-index="1" aria-controls="ccChRows" aria-pressed="false">B区<small aria-hidden="true">CH2</small></button>
-          <button type="button" data-zone-index="2" aria-controls="ccChRows" aria-pressed="false">C区<small aria-hidden="true">CH3</small></button>
-          <button type="button" data-zone-index="3" aria-controls="ccChRows" aria-pressed="false">D区<small aria-hidden="true">CH4</small></button>
-        </div>
-        <div class="ch-rows ch-rows-2x2" id="ccChRows"></div>
-      </article>
-    </section>
-
-    <!-- ==================== 巡检报告主体：农场主现场复核闭环 + 往期健康趋势 ==================== -->
-    <section class="field-review" aria-label="监测报告">
-      <!-- 农场主现场复核与兽医交接闭环 -->
-      <article class="cp-card tips-card">
-        <div class="vet-handoff-bar" id="vetHandoffBar" aria-label="现场复核与兽医交接闭环" style="margin-top:0;">
-          <div class="vh-head">
-            <span class="vh-title">🩺 农场主现场复核与兽医交接闭环</span>
-            <span class="vh-hint" id="vhTimeHint">点击步骤即可实时标记进度</span>
-          </div>
-          <div class="vh-steps" id="vhSteps">
-            <button type="button" class="vh-step active" data-step="0"><em>01</em><span>待现场核查</span></button>
-            <span class="vh-arrow" aria-hidden="true">→</span>
-            <button type="button" class="vh-step" data-step="1"><em>02</em><span>已现场标记</span></button>
-            <span class="vh-arrow" aria-hidden="true">→</span>
-            <button type="button" class="vh-step" data-step="2"><em>03</em><span>已隔离病鸡</span></button>
-            <span class="vh-arrow" aria-hidden="true">→</span>
-            <button type="button" class="vh-step" data-step="3"><em>04</em><span>已交兽医诊断</span></button>
-          </div>
-          <div class="vh-note-row">
-            <input type="text" id="vhNoteInput" class="vh-note-input" placeholder="选填现场复核备注（如：C区水线旁已挑出2只缩脖鸡关入隔离栏）..." autocomplete="off">
-            <button type="button" class="cp-pill-btn vh-copy-btn" id="vhCopyVetBtn">📋 复制兽医交接简报</button>
-          </div>
-        </div>
-        <div class="tips-foot" style="margin-top:10px;">
-          <button type="button" class="cp-pill-btn" id="ccAskCheapQuick">💰 更省钱办法？</button>
-          <button type="button" class="cp-pill-btn" id="ccAskSleepQuick">🌙 半夜能撑到天亮吗？</button>
-          <span class="vet-mini">⚕️ 具体用药请遵执业兽医现场诊断</span>
-        </div>
-      </article>
-
-      <div class="bot-full">
-        <article class="cp-card trend-card cc-archive-card">
-          <div class="card-hd">
-            <div class="chd-left">
-              <span class="chd-ico">📚</span>
-              <div>
-                <h3>往期连续监测档案</h3>
-                <p id="archChartTitle">单次现场采样 × 多日长期追踪，直观呈现鸡群呼吸健康演变</p>
-              </div>
-            </div>
-            <div class="drawer-tabs-inline" id="archiveTabs">
-              <button type="button" class="d-tab" data-arch="d3">1–3 天</button>
-              <button type="button" class="d-tab" data-arch="d5">1–5 天</button>
-              <button type="button" class="d-tab active" data-arch="d7">1–7 天</button>
-              <button type="button" class="d-tab" data-arch="d10">1–10 天</button>
-              <button type="button" class="d-tab" data-arch="d14">1–14 天</button>
-              <button type="button" class="d-tab" data-arch="d17">1–17 天</button>
-            </div>
-          </div>
-
-          <div class="arch-kpis-inline" id="archKpis"></div>
-
-          <div class="arch-legend-bar" id="archLegendBar">
-            <button type="button" class="leg-pill active" data-series="detected"><i style="background:#38bdf8"></i>AI 检出曲线</button>
-            <button type="button" class="leg-pill active" data-series="actual"><i style="background:#fb923c"></i>真实咳嗽曲线</button>
-            <button type="button" class="leg-pill active" data-series="human"><i style="background:#4ade80"></i>人工判断曲线</button>
-            <span class="leg-tip">👆 点击曲线任意一天高亮详情</span>
-          </div>
-
-          <div class="arch-visual-box" id="archVisualBox">
-            <canvas id="archDemoCanvas" class="arch-pro-canvas" width="1200" height="420"></canvas>
-            <img id="archCustomImg" class="hidden" alt="往期监测实测图表" />
-          </div>
-
-          <div class="arch-day-chips" id="archDayChips"></div>
-          <div class="arch-inspector" id="archInspector"></div>
-          <p class="arch-caption" id="archCaption"></p>
-
-          <details class="arch-table-fold">
-            <summary>📋 展开逐日对比明细（点击任意行可在上方曲线高亮定位）</summary>
-            <table class="arch-click-table">
-              <thead><tr><th>天数</th><th>AI 检出</th><th>真实咳嗽</th><th>人工判断</th><th>误差</th></tr></thead>
-              <tbody id="archTableBody"></tbody>
-            </table>
-          </details>
-        </article>
-      </div>
-    </section>
-  </main>
-
-  <!-- 📚 往期 1–7 天连续监测档案弹窗（从控制台移入驾驶舱） -->
-  <dialog id="history-dialog" class="cp-dlg wide-dlg">
-    <div class="card-hd">
-      <strong>📚 往期 1–7 天连续声纹监测档案（S03 肉鸡舍）</strong>
-      <button class="icon-button" id="close-history-dlg" type="button">×</button>
-    </div>
-    <div style="overflow-x:auto;">
-      <table style="width:100%;border-collapse:collapse;font-size:12.5px;text-align:left;">
-        <thead>
-          <tr style="border-bottom:1px solid rgba(215,244,90,0.35);color:#d7f45a;">
-            <th style="padding:8px 10px;">监测日龄/批次</th>
-            <th style="padding:8px 10px;">有效声段</th>
-            <th style="padding:8px 10px;">疑似咳嗽</th>
-            <th style="padding:8px 10px;">舍内湿度</th>
-            <th style="padding:8px 10px;">重点分区</th>
-            <th style="padding:8px 10px;">状态与处置归档</th>
-          </tr>
-        </thead>
-        <tbody style="color:#e5edd8;">
-          <tr style="border-bottom:1px dashed rgba(187,197,160,0.16);"><td style="padding:8px 10px;"><b>Day 01</b> · H2D1</td><td style="padding:8px 10px;">22 段</td><td style="padding:8px 10px;color:#86efac;"><b>0 次</b></td><td style="padding:8px 10px;">54%</td><td style="padding:8px 10px;">A–D 全区</td><td style="padding:8px 10px;">✅ 平稳健康基准</td></tr>
-          <tr style="border-bottom:1px dashed rgba(187,197,160,0.16);"><td style="padding:8px 10px;"><b>Day 02</b> · H2D2</td><td style="padding:8px 10px;">24 段</td><td style="padding:8px 10px;color:#86efac;"><b>1 次</b></td><td style="padding:8px 10px;">56%</td><td style="padding:8px 10px;">B区</td><td style="padding:8px 10px;">✅ 偶发单声，常规巡检</td></tr>
-          <tr style="border-bottom:1px dashed rgba(187,197,160,0.16);"><td style="padding:8px 10px;"><b>Day 03</b> · H2D3</td><td style="padding:8px 10px;">21 段</td><td style="padding:8px 10px;color:#fbbf24;"><b>3 次</b></td><td style="padding:8px 10px;">61%</td><td style="padding:8px 10px;">C区</td><td style="padding:8px 10px;">🟡 轻度上升，已微开通风</td></tr>
-          <tr style="border-bottom:1px dashed rgba(187,197,160,0.16);"><td style="padding:8px 10px;"><b>Day 04</b> · H2D4</td><td style="padding:8px 10px;">27 段</td><td style="padding:8px 10px;color:#fbbf24;"><b>4 次</b></td><td style="padding:8px 10px;">63%</td><td style="padding:8px 10px;">C区</td><td style="padding:8px 10px;">🟡 夜间留意，垫料局部换干</td></tr>
-          <tr style="border-bottom:1px dashed rgba(187,197,160,0.16);"><td style="padding:8px 10px;"><b>Day 05</b> · H2D5</td><td style="padding:8px 10px;">31 段</td><td style="padding:8px 10px;color:#f87171;"><b>6 次</b></td><td style="padding:8px 10px;">65%</td><td style="padding:8px 10px;">C区 / D区</td><td style="padding:8px 10px;">🚨 触发预警，已隔离病鸡并降湿</td></tr>
-          <tr style="border-bottom:1px dashed rgba(187,197,160,0.16);"><td style="padding:8px 10px;"><b>Day 06</b> · H2D6</td><td style="padding:8px 10px;">23 段</td><td style="padding:8px 10px;color:#fbbf24;"><b>2 次</b></td><td style="padding:8px 10px;">58%</td><td style="padding:8px 10px;">C区</td><td style="padding:8px 10px;">✅ 隔离降湿后咳嗽明显回落</td></tr>
-          <tr><td style="padding:8px 10px;"><b>Day 07（今日）</b> · H2D7</td><td style="padding:8px 10px;">49 段</td><td style="padding:8px 10px;color:#f87171;"><b>6 次</b></td><td style="padding:8px 10px;">64%</td><td style="padding:8px 10px;">C区</td><td style="padding:8px 10px;">🔴 实时复核中（已联动声纹大屏）</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </dialog>
-
-  <!-- 🔬 算法声谱与调优对比详情弹窗（需要看声谱图与CMN对比实验时一键展开，不打乱一屏总览） -->
-  <dialog id="algo-dialog" class="cp-dlg wide-dlg">
-    <div class="card-hd">
-      <strong>🔬 四阶段降噪声谱与 CMN 调优对比实验</strong>
-      <button class="icon-button" id="close-algo-dlg" type="button">×</button>
-    </div>
-    <div class="algo-dlg-grid">
-      <div class="algo-box">
-        <h4>降噪前后声谱对照</h4>
-        <img id="ccCompareImg" class="plot-img" alt="声谱对照图">
-      </div>
-      <div class="algo-box">
-        <h4>双门限端点切片标定</h4>
-        <img id="ccEndpointsImg" class="plot-img" alt="端点检测图">
-      </div>
-    </div>
-    <div class="listen-compare" id="ccStagesAudio"></div>
-    <div class="cmp-strip" id="ccCmpStrip">
-      <div class="cmp-pill before">调优前基线：<strong id="ccBaseNum">--</strong></div>
-      <span>➜</span>
-      <div class="cmp-pill after">CMN 校准后：<strong id="ccAfterNum">--</strong></div>
-      <span class="status-tag online" id="ccCmpStatusBadge">对比完成</span>
-    </div>
-  </dialog>
-
-  <!-- 📱 手机端预览 -->
-  <dialog id="phone-dialog" class="cp-dlg phone-dlg">
-    <div class="card-hd"><strong>📱 手机端深夜告警</strong><button class="icon-button" id="close-phone-dlg" type="button">×</button></div>
-    <div class="phone-mock">
-      <div class="pm-status-bar"><span>02:18</span><span>5G · 94%</span></div>
-      <div class="pm-notif">
-        <div class="pm-n-head"><span>🐥 慧听禽语 · 急报</span><span>刚刚</span></div>
-        <strong id="pmNotifTitle">等待监测...</strong>
-        <p id="pmNotifDesc">发现异常将实时推送到手机锁屏。</p>
-      </div>
-      <div class="pm-card"><div class="pm-c-lbl">处理状态</div><div class="pm-c-val" id="pmLoopState">未查看</div></div>
-      <button type="button" class="cp-btn primary" id="pmConfirmBtn">✓ 我已查看</button>
-      <button type="button" class="cp-btn" id="pmAskCheapBtn">💰 问更省钱办法</button>
-    </div>
-  </dialog>
-
-  <!-- 📤 导出报告 -->
-  <dialog id="export-dialog" class="cp-dlg export-dlg">
-    <div class="card-hd"><strong>📤 导出监测报告</strong><button class="icon-button" id="close-export-dlg" type="button">×</button></div>
-    <div class="exp-tabs">
-      <button type="button" class="cp-btn exp-fmt active" data-fmt="html">HTML 报告</button>
-      <button type="button" class="cp-btn exp-fmt" data-fmt="csv">CSV 台账</button>
-      <button type="button" class="cp-btn exp-fmt" data-fmt="json">JSON 数据</button>
-    </div>
-    <textarea id="expPreview" class="exp-preview" readonly rows="9"></textarea>
-    <div class="form-actions">
-      <span id="expStatus" class="muted">已生成</span>
-      <button type="button" class="cp-btn" id="expCopyBtn">复制</button>
-      <button type="button" class="cp-btn primary" id="expDownloadBtn">下载</button>
-    </div>
-  </dialog>
-
-  <!-- 🐥 3D 像素小鸡 AI 助手（角落陪伴，点击随时对话） -->
-  <div class="cc-chick-drawer hidden" id="ccChickDrawer" role="dialog" aria-label="慧听禽医问答">
-    <div class="ca-head">
-      <span>🐥 慧听禽医 · 在线问答</span>
-      <button type="button" class="ca-close" id="ccDrawerClose">×</button>
-    </div>
-    <div class="ai-chips">
-      <button type="button" class="chip" data-ask="该区咳嗽增多，应先检查哪些情况？">🔍 先查什么？</button>
-      <button type="button" class="chip" data-ask="有没有更便宜的方法？">💰 更省钱办法？</button>
-      <button type="button" class="chip" data-ask="我现在在睡觉，能不能撑到天亮再处理？">🌙 能撑到天亮吗？</button>
-    </div>
-    <div id="ccChatLog" class="chat-log"></div>
-    <form id="ccChatForm" class="chat-form">
-      <input type="text" id="ccChatInput" placeholder="直接打字提问..." autocomplete="off">
-      <button type="submit" class="cp-btn primary">发送</button>
-    </form>
+  <div class="hud-bottom">
+    <span><i style="background:#f8fafc"></i>健康白鸡</span>
+    <span><i style="background:#ef4444"></i>红鸡 = 疑似病鸡</span>
+    <span><i style="background:#d4a359"></i>3D 巡检农民</span>
+    <span>🖱️ 滚轮放大看仓内 / 缩小看绿地 · 左键拖拽 360° 旋转 · 右键平移</span>
   </div>
 
-  <button type="button" class="cc-chick-fab" id="ccChickFab" title="慧听禽医 AI">
-    <span class="cc-chick-bubble" id="ccChickBubble">叽~ 24h 实时听舍中</span>
-    <span class="cc-chick-stage" aria-hidden="true">
-      <span class="cc-chick-ring"></span>
-      <svg class="cc-chick-svg" viewBox="0 0 18 18" shape-rendering="crispEdges">
-        <rect x="7" y="1" width="2" height="1" fill="#f97316"/><rect x="9" y="2" width="2" height="1" fill="#fb923c"/><rect x="6" y="2" width="1" height="1" fill="#fbbf24"/>
-        <rect x="4" y="4" width="1" height="2" fill="#38bdf8"/><rect x="5" y="3" width="8" height="1" fill="#38bdf8"/><rect x="13" y="4" width="1" height="2" fill="#38bdf8"/>
-        <rect x="5" y="4" width="8" height="2" fill="#fef08a"/><rect x="4" y="6" width="10" height="4" fill="#fde047"/><rect x="5" y="5" width="3" height="1" fill="#fef9c3"/>
-        <rect x="4" y="10" width="10" height="3" fill="#facc15"/><rect x="5" y="13" width="8" height="1" fill="#d97706"/><rect x="12" y="7" width="2" height="6" fill="#eab308"/>
-        <rect x="3" y="6" width="1" height="3" fill="#2dd4bf"/><rect x="14" y="6" width="1" height="3" fill="#2dd4bf"/>
-        <rect x="6" y="7" width="1" height="2" fill="#0f172a"/><rect x="11" y="7" width="1" height="2" fill="#0f172a"/>
-        <rect x="5" y="9" width="1" height="1" fill="#fb7185" opacity="0.85"/><rect x="12" y="9" width="1" height="1" fill="#fb7185" opacity="0.85"/>
-        <rect x="8" y="8" width="2" height="1" fill="#fb923c"/><rect x="8" y="9" width="2" height="1" fill="#ea580c"/>
-        <rect x="2" y="9" width="2" height="3" fill="#facc15"/><rect x="14" y="9" width="2" height="3" fill="#eab308"/>
-        <rect x="6" y="14" width="1" height="2" fill="#f97316"/><rect x="5" y="16" width="2" height="1" fill="#ea580c"/>
-        <rect x="11" y="14" width="1" height="2" fill="#f97316"/><rect x="11" y="16" width="2" height="1" fill="#ea580c"/>
-      </svg>
-    </span>
-    <span class="cc-chick-tag">慧听禽医</span>
-  </button>
-
-  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
-  <script src="command-center.js?v=28"></script>
-<script>
-    (() => {
-      const controls = [...document.querySelectorAll('.zone-focus button')];
-      function focusZone(index) {
-        for (const [position, button] of controls.entries()) {
-          const selected = position === index;
-          button.setAttribute('aria-pressed', String(selected));
-          document.getElementById('chRow' + position)?.classList.toggle('is-focus', selected);
-        }
-      }
-      for (const button of controls) {
-        button.addEventListener('click', () => focusZone(Number(button.dataset.zoneIndex)));
-      }
-      focusZone(0);
-      if (typeof ResizeObserver !== 'undefined') {
-        const resizeWave = new ResizeObserver((entries) => {
-          const scale = Math.min(window.devicePixelRatio || 1, 2);
-          for (const { target, contentRect } of entries) {
-            const width = Math.round(contentRect.width * scale);
-            const height = Math.round(contentRect.height * scale);
-            if (width > 0 && height > 0 && (target.width !== width || target.height !== height)) {
-              target.width = width;
-              target.height = height;
-            }
-          }
-        });
-        document.querySelectorAll('#ccChRows canvas').forEach((canvas) => resizeWave.observe(canvas));
-      }
-    })();
-  </script>
-  <script type="module" src="barn-3d.js?v=2"></script>
-  <script src="cc-archive.js?v=1"></script>
+  <script type="module" src="barn-3d.js?v=3"></script>
 </body>
 </html>
