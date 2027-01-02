@@ -176,6 +176,31 @@
   }
 
   $('armMicBtn')?.addEventListener('click', startMicMonitor);
+  $('localManualDemoBtn')?.addEventListener('click', () => {
+    autoTriggered = true;
+    if ($('ambDot')) $('ambDot').className = 'amb-dot capturing';
+    if ($('ambTitle')) $('ambTitle').textContent = '🔴 手动演练模式 · 正在演示采音、03代码终端与AI解锁';
+    if ($('ambSub')) $('ambSub').textContent = '本地演练已触发：正在弹出 03 步校准终端，跑完 100% 后自动补上 AI 小助手。';
+    if ($('ambMeterFill')) $('ambMeterFill').style.width = '78%';
+    if ($('ambDb')) $('ambDb').textContent = '-16.4 dB';
+    try {
+      localStorage.setItem('ht_cc_pipeline', JSON.stringify({
+        stage: 3,
+        updated_at: new Date().toISOString(),
+        data: {
+          file: 'H2D7.wav（本地演练）', shed: 'S03', zone_code: 'C', zone: 'C区',
+          duration: 20.0, total: 49, count: 49, cough: 6, non_cough: 43,
+          temp: '23.4', humi: '64', calib_done: true,
+          cough_events: [
+            { event_id: 'H2D7_0014', start_s: 14.63, end_s: 14.78, confidence: 0.85, audio: 'audio_zones/zone_C.wav' },
+            { event_id: 'H2D7_0015', start_s: 15.88, end_s: 15.95, confidence: 0.74, audio: 'audio_zones/zone_D.wav' }
+          ]
+        }
+      }));
+    } catch {}
+    syncConsoleDeck();
+    if (typeof window.__openCmnTerm === 'function') window.__openCmnTerm();
+  });
   // 尝试自动接入麦克风（若浏览器已授予权限则零点击自动启动；否则首次点击页面任意位置也会自动尝试）
   startMicMonitor();
   window.addEventListener('pointerdown', () => { if (!micArmed) startMicMonitor(); }, { once: true });
