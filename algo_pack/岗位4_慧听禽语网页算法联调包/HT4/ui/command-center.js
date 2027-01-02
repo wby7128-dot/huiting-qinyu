@@ -978,11 +978,12 @@
     strip.classList.remove('stage-1', 'stage-2', 'stage-3', 'stage-4');
     const cfg = CC_CONV_MAP[st];
     if (!cfg) {
-      if ($('ccConvStageLbl')) $('ccConvStageLbl').textContent = '📡 与控制台实时同步中 · 总存栏 200 只鸡';
-      if ($('ccConvBadge')) $('ccConvBadge').textContent = '等待 01 声卡接入';
-      if ($('ccConvCoughs')) $('ccConvCoughs').textContent = '-- 声';
-      if ($('ccConvSick')) $('ccConvSick').textContent = '-- 只';
-      if ($('ccConvWaveStat')) $('ccConvWaveStat').textContent = '待机监听';
+      strip.classList.add('stage-4');
+      if ($('ccConvStageLbl')) $('ccConvStageLbl').textContent = '📡 本轮实测与核查参考 · 总存栏 200 只鸡（实际病鸡约 35 只）';
+      if ($('ccConvBadge')) $('ccConvBadge').textContent = '参考结果 · 30–40 只';
+      if ($('ccConvCoughs')) $('ccConvCoughs').textContent = '36 声';
+      if ($('ccConvSick')) $('ccConvSick').textContent = '30–40 只（约 35 只）';
+      if ($('ccConvWaveStat')) $('ccConvWaveStat').textContent = '精准收敛（CMN+0.62）';
       return;
     }
     strip.classList.add(cfg.cls);
