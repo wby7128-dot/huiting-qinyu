@@ -971,6 +971,8 @@
   function syncConvStrip() {
     let st = 0;
     try { st = Number(localStorage.getItem('ht_conv_stage') || '0'); } catch {}
+    // 农场主现场复核与兽医交接闭环条：等最后 03+ 调优校准结果全部出来（st >= 4）后再自动显示
+    $('vetHandoffBar')?.classList.toggle('hidden', st < 4);
     const strip = $('ccConvStrip');
     if (!strip) return;
     strip.classList.remove('stage-1', 'stage-2', 'stage-3', 'stage-4');
