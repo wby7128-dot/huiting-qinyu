@@ -2177,107 +2177,111 @@ body {
   background: rgba(215, 244, 90, 0.12);
 }
 
-/* ==================== 现场复核与兽医交接闭环条（嵌入饲养观察提示底部） ==================== */
+/* ==================== 现场复核与兽医交接闭环条（嵌入饲养观察提示底部 · 放大高亮版） ==================== */
 .vet-handoff-bar {
-  margin-top: 12px;
-  padding: 12px 14px;
-  border-radius: 5px;
-  background: rgba(11, 19, 11, 0.68);
-  border: 1px solid rgba(215, 244, 90, 0.24);
+  margin-top: 16px;
+  padding: 18px 20px;
+  border-radius: 7px;
+  background: rgba(11, 19, 11, 0.74);
+  border: 1.5px solid rgba(215, 244, 90, 0.34);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
 }
 .vh-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 .vh-title {
-  font-size: 13px;
+  font-size: 16.5px;
   font-weight: 800;
   color: #d7f45a;
   letter-spacing: 0.02em;
 }
 .vh-hint {
-  font-size: 11.5px;
-  color: #9db08d;
+  font-size: 13px;
+  color: #b7c6a1;
 }
 .vh-steps {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 .vh-step {
   appearance: none;
-  flex: 1 1 120px;
+  flex: 1 1 145px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 7px 10px;
-  border-radius: 5px;
-  border: 1px solid rgba(187, 197, 160, 0.24);
-  background: rgba(20, 31, 19, 0.85);
-  color: #b7c6a1;
-  font-size: 12.5px;
-  font-weight: 700;
+  gap: 8px;
+  padding: 13px 16px;
+  border-radius: 7px;
+  border: 1.5px solid rgba(187, 197, 160, 0.28);
+  background: rgba(20, 31, 19, 0.88);
+  color: #cdd8bc;
+  font-size: 15px;
+  font-weight: 800;
   cursor: pointer;
   transition: all 0.16s ease;
 }
 .vh-step em {
   font-style: normal;
   font-family: Consolas, monospace;
-  font-size: 11px;
-  opacity: 0.78;
+  font-size: 13px;
+  opacity: 0.82;
 }
 .vh-step:hover {
-  border-color: rgba(215, 244, 90, 0.55);
+  border-color: rgba(215, 244, 90, 0.65);
   color: #f3efcf;
+  transform: translateY(-1px);
 }
 .vh-step.done {
-  background: rgba(52, 211, 153, 0.14);
-  border-color: rgba(52, 211, 153, 0.48);
+  background: rgba(52, 211, 153, 0.16);
+  border-color: rgba(52, 211, 153, 0.55);
   color: #86efac;
 }
 .vh-step.active {
   background: #d7f45a;
   border-color: #d7f45a;
   color: #162212;
-  box-shadow: 0 0 16px rgba(215, 244, 90, 0.22);
+  box-shadow: 0 0 22px rgba(215, 244, 90, 0.28);
 }
 .vh-arrow {
-  color: #718365;
-  font-size: 12px;
+  color: #8fa37f;
+  font-size: 16px;
+  font-weight: 700;
   user-select: none;
 }
 .vh-note-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 .vh-note-input {
-  flex: 1 1 240px;
-  background: rgba(8, 14, 8, 0.85);
-  border: 1px solid rgba(187, 197, 160, 0.24);
-  border-radius: 5px;
-  padding: 7px 11px;
+  flex: 1 1 260px;
+  background: rgba(8, 14, 8, 0.88);
+  border: 1.5px solid rgba(187, 197, 160, 0.28);
+  border-radius: 6px;
+  padding: 11px 14px;
   color: #f3efcf;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .vh-note-input:focus {
   outline: none;
   border-color: #d7f45a;
 }
 .vh-copy-btn {
-  border-color: rgba(215, 244, 90, 0.45) !important;
+  border-color: rgba(215, 244, 90, 0.52) !important;
   color: #e6f6a3 !important;
-  background: rgba(42, 60, 34, 0.75) !important;
-  padding: 7px 13px !important;
+  background: rgba(42, 60, 34, 0.82) !important;
+  padding: 11px 18px !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
 }
 .vh-copy-btn:hover {
   background: #d7f45a !important;
