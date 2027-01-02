@@ -136,27 +136,27 @@
             <div id="ccConvExplain" style="margin-top:6px;font-size:12.5px;color:#cdd8bc;">当前展示：开启 CMN + 阈值 0.62 校准后，波形纯净锐利，估算病鸡精准收敛至 30–40 只（约 35 只），逼近真实值。</div>
           </div>
 
-          <!-- 四阶段实景配图（点击任意卡片可同步切换演示阶段） -->
-          <div class="cc-stage-gallery" id="ccStageGallery" aria-label="四阶段实景演示图">
+          <!-- 四阶段静止波形对比图（点击任意卡片可同步切换演示阶段） -->
+          <div class="cc-stage-gallery" id="ccStageGallery" aria-label="四阶段静止波形对比图">
             <button type="button" class="cc-sg-card cc-demo-step" data-st="1">
-              <img src="images/stage_01.jpg" alt="01 原始声卡采集" loading="lazy">
-              <span class="cc-sg-tag s1">01 原始采音</span>
-              <div class="cc-sg-cap"><strong>108 声 · 100–120 只</strong><span>风机杂音与鸡鸣混杂</span></div>
+              <canvas class="cc-sg-wave" id="ccSgWave1" width="360" height="128"></canvas>
+              <span class="cc-sg-tag s1">01 原始波形</span>
+              <div class="cc-sg-cap"><strong>108 声 · 100–120 只</strong><span>底噪杂乱 · 误报偏高</span></div>
             </button>
             <button type="button" class="cc-sg-card cc-demo-step" data-st="2">
-              <img src="images/stage_02.jpg" alt="02 四阶段降噪处理" loading="lazy">
-              <span class="cc-sg-tag s2">02 降噪滤波</span>
-              <div class="cc-sg-cap"><strong>68 声 · 65–78 只</strong><span>滤除风机底噪凸显咳嗽</span></div>
+              <canvas class="cc-sg-wave" id="ccSgWave2" width="360" height="128"></canvas>
+              <span class="cc-sg-tag s2">02 降噪波形</span>
+              <div class="cc-sg-cap"><strong>68 声 · 65–78 只</strong><span>风机底噪压低 · 尖峰显现</span></div>
             </button>
             <button type="button" class="cc-sg-card cc-demo-step" data-st="3">
-              <img src="images/stage_03.jpg" alt="03 初版模型识别" loading="lazy">
-              <span class="cc-sg-tag s3">03 初版识别</span>
-              <div class="cc-sg-cap"><strong>48 声 · 46–54 只</strong><span>初筛锁定疑似病鸡区域</span></div>
+              <canvas class="cc-sg-wave" id="ccSgWave3" width="360" height="128"></canvas>
+              <span class="cc-sg-tag s3">03 初版波形</span>
+              <div class="cc-sg-cap"><strong>48 声 · 46–54 只</strong><span>初筛收敛 · 少量余噪</span></div>
             </button>
             <button type="button" class="cc-sg-card cc-demo-step active" data-st="4">
-              <img src="images/stage_04.jpg" alt="03+ 调优精准锁定与隔离复核" loading="lazy">
-              <span class="cc-sg-tag s4">03+ 精准锁定</span>
-              <div class="cc-sg-cap"><strong>36 声 · 30–40 只</strong><span>精准收敛并引导隔离复核</span></div>
+              <canvas class="cc-sg-wave" id="ccSgWave4" width="360" height="128"></canvas>
+              <span class="cc-sg-tag s4">03+ 调优波形</span>
+              <div class="cc-sg-cap"><strong>36 声 · 30–40 只</strong><span>基线纯净 · 精准锁定真咳</span></div>
             </button>
           </div>
         </div>

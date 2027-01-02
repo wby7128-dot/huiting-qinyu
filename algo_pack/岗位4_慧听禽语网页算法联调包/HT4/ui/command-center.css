@@ -2474,11 +2474,13 @@ button, a { touch-action: manipulation; }
   border-color: #d7f45a;
   box-shadow: 0 0 0 1px rgba(215, 244, 90, 0.45), 0 8px 20px rgba(0, 0, 0, 0.45);
 }
-.cc-sg-card img {
+.cc-sg-card img,
+.cc-sg-wave {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
   display: block;
+  background: #071009;
 }
 .cc-sg-tag {
   position: absolute;

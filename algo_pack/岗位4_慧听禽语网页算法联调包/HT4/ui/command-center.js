@@ -1042,6 +1042,94 @@
   window.addEventListener('storage', (e) => { if (e.key === 'ht_conv_stage') syncConvStrip(); });
   syncConvStrip();
 
+  // 绘制四阶段静止波形对比图（静态高反差声纹波形，点击即可切换阶段）
+  function drawStaticStageWaves() {
+    const specs = [
+      { id: 'ccSgWave1', color: '#f87171', fill: 'rgba(248,113,113,0.16)', noise: 0.52, peaks: [18, 32, 46, 60, 74, 88, 102, 118, 134, 150, 168], thresh: 0.42 },
+      { id: 'ccSgWave2', color: '#38bdf8', fill: 'rgba(56,189,248,0.15)', noise: 0.22, peaks: [24, 52, 78, 105, 132, 158], thresh: 0.48 },
+      { id: 'ccSgWave3', color: '#fbbf24', fill: 'rgba(251,191,36,0.15)', noise: 0.10, peaks: [34, 72, 114, 150], thresh: 0.54 },
+      { id: 'ccSgWave4', color: '#d7f45a', fill: 'rgba(215,244,90,0.16)', noise: 0.03, peaks: [44, 96, 146], thresh: 0.62 }
+    ];
+    specs.forEach((sp, sIdx) => {
+      const cv = $(sp.id);
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height, mid = H * 0.52;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#071009';
+      ctx.fillRect(0, 0, W, H);
+
+      // 背景网格
+      ctx.strokeStyle = 'rgba(187,197,160,0.08)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < W; gx += 36) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      }
+      for (let gy = 0; gy < H; gy += 32) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+      }
+      // 中心基线
+      ctx.strokeStyle = 'rgba(187,197,160,0.18)';
+      ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
+
+      // 判定阈值虚线
+      const thY = mid - sp.thresh * (H * 0.42);
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath(); ctx.moveTo(0, thY); ctx.lineTo(W, thY); ctx.stroke();
+      ctx.restore();
+
+      // 生成确定性静态波形点
+      const N = 180;
+      const pts = [];
+      for (let i = 0; i < N; i++) {
+        // 确定性伪随机噪声
+        const seed = Math.sin(i * 12.9898 + (sIdx + 1) * 78.233) * 43758.5453;
+        const rnd = (seed - Math.floor(seed)) * 2 - 1;
+        let v = rnd * sp.noise * 0.65 + Math.sin(i * 0.35 + sIdx) * sp.noise * 0.25;
+        // 叠加咳嗽尖峰
+        for (let p = 0; p < sp.peaks.length; p++) {
+          const d = i - sp.peaks[p];
+          if (Math.abs(d) < 7) {
+            const env = Math.exp(-(d * d) / 6.5);
+            v += env * (0.78 + (p % 2) * 0.14) * (d % 2 === 0 ? 1 : -0.82);
+          }
+        }
+        v = Math.max(-0.96, Math.min(0.96, v));
+        pts.push({ x: (i / (N - 1)) * W, y: mid - v * (H * 0.42) });
+      }
+
+      // 填充包络
+      ctx.fillStyle = sp.fill;
+      ctx.beginPath();
+      ctx.moveTo(0, mid);
+      pts.forEach((pt) => ctx.lineTo(pt.x, pt.y));
+      ctx.lineTo(W, mid);
+      ctx.closePath();
+      ctx.fill();
+
+      // 绘制主波形折线
+      ctx.strokeStyle = sp.color;
+      ctx.lineWidth = sIdx === 0 ? 1.35 : 1.7;
+      ctx.beginPath();
+      pts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+      ctx.stroke();
+
+      // 标记真咳尖峰小圆点（03 与 03+ 更清晰）
+      if (sIdx >= 2) {
+        ctx.fillStyle = sp.color;
+        sp.peaks.forEach((pk) => {
+          const pt = pts[Math.min(N - 1, Math.max(0, pk))];
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+    });
+  }
+  drawStaticStageWaves();
+
   let ccDemoTimer = null;
   function setCcDemoStage(st) {
     try { localStorage.setItem('ht_conv_stage', String(st)); } catch {}
