@@ -78,17 +78,18 @@
             </div>
           </div>
           <div class="barn-view-toggle" id="barnViewToggle">
-            <button type="button" class="cp-pill-btn active" data-mode="3d">3D 透视视图</button>
-            <button type="button" class="cp-pill-btn" data-mode="2d">平面俯视图</button>
+            <button type="button" class="cp-pill-btn active" data-mode="3d">🏠 大仓透视</button>
+            <button type="button" class="cp-pill-btn" data-mode="inside">🐔 放大看仓内</button>
+            <button type="button" class="cp-pill-btn" data-mode="overview">🌍 缩小看绿地</button>
           </div>
         </div>
         <div class="barn3d-stage">
-          <canvas id="barn3dCanvas" width="900" height="390"></canvas>
+          <div id="barn3dMount" class="barn3d-mount" aria-label="3D真实鸡场交互视图"></div>
           <div class="barn3d-legend">
-            <span><i style="background:#34d399"></i>A区 平稳</span>
-            <span><i style="background:#38bdf8"></i>B区 活跃</span>
-            <span><i style="background:#fbbf24"></i>C区 偏潮预警</span>
-            <span><i style="background:#f87171"></i>D区 密集连咳</span>
+            <span><i style="background:#f8fafc"></i>健康白鸡</span>
+            <span><i style="background:#ef4444"></i>红鸡=疑似病鸡</span>
+            <span><i style="background:#d4a359"></i>3D巡检农民</span>
+            <span>🖱️ 滚轮放大看仓内 / 缩小看绿地 · 拖拽360°旋转</span>
           </div>
         </div>
       </article>
@@ -387,7 +388,7 @@
       }
     })();
   </script>
-  <script src="barn-3d.js?v=1"></script>
+  <script type="module" src="barn-3d.js?v=2"></script>
   <script src="cc-archive.js?v=1"></script>
 </body>
 </html>

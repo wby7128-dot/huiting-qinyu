@@ -2548,9 +2548,15 @@ button, a { touch-action: manipulation; }
   border: 1px solid rgba(56, 189, 248, 0.24);
   background: #060e0b;
 }
-#barn3dCanvas {
+#barn3dCanvas,
+.barn3d-mount {
   width: 100%;
-  height: auto;
+  height: 410px;
+  display: block;
+}
+.barn3d-mount canvas {
+  width: 100% !important;
+  height: 100% !important;
   display: block;
 }
 .barn3d-legend {
