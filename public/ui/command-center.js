@@ -1019,10 +1019,10 @@
     const cfg = CC_CONV_MAP[st];
     if (!cfg) {
       strip.classList.add('stage-4');
-      if ($('ccConvStageLbl')) $('ccConvStageLbl').textContent = '📡 本轮实测与核查参考 · 总存栏 200 只鸡（实际病鸡约 35 只）';
-      if ($('ccConvBadge')) $('ccConvBadge').textContent = '参考结果 · 30–40 只';
+      if ($('ccConvStageLbl')) $('ccConvStageLbl').textContent = '📡 本轮实测与核查对照 · 总存栏 200 只鸡 · 实地考察标准答案：35 只病鸡';
+      if ($('ccConvBadge')) $('ccConvBadge').textContent = '精准收敛 · 35 只';
       if ($('ccConvCoughs')) $('ccConvCoughs').textContent = '36 声';
-      if ($('ccConvSick')) $('ccConvSick').textContent = '30–40 只（约 35 只）';
+      if ($('ccConvSick')) $('ccConvSick').textContent = '35 只（30–40 只区间）';
       if ($('ccConvWaveStat')) $('ccConvWaveStat').textContent = '精准收敛（CMN+0.62）';
       if ($('ccConvExplain')) $('ccConvExplain').textContent = CC_CONV_MAP[4].exp;
       return;

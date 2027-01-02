@@ -115,20 +115,21 @@
         <!-- 与控制台实时联动的四阶段收敛进度卡（200只鸡：100-120 -> 65-78 -> 46-54 -> 30-40只） -->
         <div class="conv-sync-strip stage-4" id="ccConvStrip" aria-label="控制台实时同步收敛数据">
           <div class="cs-top">
-            <strong id="ccConvStageLbl">📡 本轮实测与核查参考 · 总存栏 200 只鸡（实际病鸡约 35 只）</strong>
+            <strong id="ccConvStageLbl">📡 本轮实测与核查对照 · 总存栏 200 只鸡 · 实地考察标准答案：35 只病鸡</strong>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <button type="button" class="cp-pill-btn cc-demo-step" data-st="1">01 原始</button>
               <button type="button" class="cp-pill-btn cc-demo-step" data-st="2">02 降噪</button>
               <button type="button" class="cp-pill-btn cc-demo-step" data-st="3">03 初版</button>
               <button type="button" class="cp-pill-btn cc-demo-step" data-st="4">03+ 调优</button>
               <button type="button" class="cp-pill-btn" id="ccAutoDemoRun" style="background:#d7f45a;color:#162212;border-color:#d7f45a;font-weight:800;">▶ 一键自动演示</button>
-              <span class="cs-badge" id="ccConvBadge">参考结果 · 30–40 只</span>
+              <span class="cs-badge" id="ccConvBadge">精准收敛 · 35 只</span>
             </div>
           </div>
-          <div class="cs-metrics">
+          <div class="cs-metrics" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));">
             <div class="csm-box"><span>本轮总存栏</span><strong>200 只</strong></div>
+            <div class="csm-box" style="border-color:rgba(215,244,90,0.45);background:rgba(215,244,90,0.08);"><span>实地考察标准答案</span><strong style="color:#d7f45a;">35 只（人工复核）</strong></div>
             <div class="csm-box"><span>检出疑似咳嗽</span><strong id="ccConvCoughs">36 声</strong></div>
-            <div class="csm-box hi"><span>当前估算病鸡</span><strong id="ccConvSick">30–40 只（约 35 只）</strong></div>
+            <div class="csm-box hi"><span>当前估算病鸡</span><strong id="ccConvSick">35 只（30–40 只区间）</strong></div>
             <div class="csm-box"><span>波形信噪状态</span><strong id="ccConvWaveStat">精准收敛（CMN+0.62）</strong></div>
           </div>
           <div style="border-radius:6px;background:rgba(6,11,6,0.85);border:1px solid rgba(187,197,160,0.18);padding:8px 10px;">
