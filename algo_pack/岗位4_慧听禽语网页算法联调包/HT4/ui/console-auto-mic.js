@@ -40,9 +40,9 @@
     const d = p.data || {};
     const deck = $('consoleSummaryDeck');
 
-    // 当开始采音（声卡检测到声音自动触发）或已有监测数据时自动显示！
+    // 始终在控制台展示监测结论、留意片段与结果分布面板
     if (deck) {
-      deck.classList.toggle('hidden', !autoTriggered && st === 0);
+      deck.classList.remove('hidden');
     }
 
     const total = st >= 3 ? Number(d.total || d.count || 0) : st === 2 ? Number(d.count || 0) : 0;
