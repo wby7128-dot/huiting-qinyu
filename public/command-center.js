@@ -742,12 +742,10 @@
       if ($('ccCmpStatusBadge')) $('ccCmpStatusBadge').textContent = d.calib_done ? `误报直降 -${dropPct}%` : '初版基线';
     }
 
-    // 9. 右下角 3D 像素小鸡状态同步（前面先隐藏，仅在第 3 步演示完代码/完成分类后解锁出现）
+    // 9. 右下角 3D 像素小鸡状态同步（驾驶舱一直保留显示）
     const fab = $('ccChickFab'), bub = $('ccChickBubble');
-    const step3Done = stage >= 3 || (function () { try { return localStorage.getItem('ht_step3_demo_done') === '1'; } catch { return false; } })();
     if (fab && bub) {
-      fab.classList.toggle('hidden', !step3Done);
-      if (!step3Done) $('ccChickDrawer')?.classList.add('hidden');
+      fab.classList.remove('hidden');
       fab.classList.toggle('alarming', isAlert);
       if (isAlert) {
         bub.textContent = `🚨 警报！${zoneShort}检出 ${coughSegs} 段咳嗽！`;
@@ -757,7 +755,7 @@
           playAlarmBeep();
         }
       } else {
-        bub.textContent = '叽~ 已同步最新校准模型对比结果';
+        bub.textContent = '叽~ 24h 实时听舍中';
       }
     }
 
