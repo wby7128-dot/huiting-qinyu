@@ -2260,6 +2260,13 @@ drawSessionChart();
     const timer = setInterval(() => {
       if (dlg.style.display === 'none' || idx >= lines.length) {
         clearInterval(timer);
+        if (idx >= lines.length) {
+          // 第 3 步代码演示完成后，解锁 AI 小助手并同步最新校准模型对比结果！
+          try { localStorage.setItem('ht_step3_demo_done', '1'); } catch {}
+          document.body.classList.add('ai-unlocked');
+          const fab = document.getElementById('agentFab');
+          if (fab) fab.classList.remove('hidden');
+        }
         return;
       }
       const item = lines[idx++];

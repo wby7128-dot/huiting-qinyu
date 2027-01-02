@@ -742,9 +742,12 @@
       if ($('ccCmpStatusBadge')) $('ccCmpStatusBadge').textContent = d.calib_done ? `误报直降 -${dropPct}%` : '初版基线';
     }
 
-    // 9. 右下角 3D 像素小鸡状态同步
+    // 9. 右下角 3D 像素小鸡状态同步（前面先隐藏，仅在第 3 步演示完代码/完成分类后解锁出现）
     const fab = $('ccChickFab'), bub = $('ccChickBubble');
+    const step3Done = stage >= 3 || (function () { try { return localStorage.getItem('ht_step3_demo_done') === '1'; } catch { return false; } })();
     if (fab && bub) {
+      fab.classList.toggle('hidden', !step3Done);
+      if (!step3Done) $('ccChickDrawer')?.classList.add('hidden');
       fab.classList.toggle('alarming', isAlert);
       if (isAlert) {
         bub.textContent = `🚨 警报！${zoneShort}检出 ${coughSegs} 段咳嗽！`;
@@ -754,7 +757,7 @@
           playAlarmBeep();
         }
       } else {
-        bub.textContent = '叽~ 24h 实时听舍中';
+        bub.textContent = '叽~ 已同步最新校准模型对比结果';
       }
     }
 
@@ -820,7 +823,7 @@
       loadLocalFallback();
     }
   }
-  window.addEventListener('storage', (e) => { if (e.key === 'ht_cc_pipeline') { lastSig = ''; refresh(); } });
+  window.addEventListener('storage', (e) => { if (e.key === 'ht_cc_pipeline' || e.key === 'ht_step3_demo_done') { lastSig = ''; refresh(); render(); } });
 
   function setConnection(online) {
     const el = $('connection');
@@ -957,7 +960,7 @@
   renderVetHandoff();
 
   $('reset-cc')?.addEventListener('click', async () => {
-    try { localStorage.removeItem('ht_cc_pipeline'); } catch {}
+    try { localStorage.removeItem('ht_cc_pipeline'); localStorage.removeItem('ht_step3_demo_done'); } catch {}
     await api('/api/v1/reset', { method: 'POST' }).catch(() => {});
     lastSig = '';
     state.tasks = []; state.events = []; state.pipeline = { stage: 0, data: {} };

@@ -438,6 +438,13 @@ body::after,
   letter-spacing: 0.08em;
 }
 
+/* 前面先隐藏 AI 小助手，待第 3 步代码终端演示完成后由脚本解锁显示 */
+body:not(.ai-unlocked) #agentFab,
+body:not(.ai-unlocked) #agentPanel,
+body:not(.ai-unlocked) #agentProactiveCard {
+  display: none !important;
+}
+
 /* 隐藏不需要的顶栏按钮（往期档案已移入驾驶舱 / 隔空手势 / 喊慧听唤醒 / 真实样本演示 / 架构 / 全屏 / 切换经典版） */
 #historyBtn,
 #airGestureBtn,
