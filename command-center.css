@@ -2177,6 +2177,59 @@ body {
   background: rgba(215, 244, 90, 0.12);
 }
 
+/* ==================== 控制台→驾驶舱四阶段实时收敛同步条 ==================== */
+.conv-sync-strip {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 7px;
+  background: rgba(12, 22, 13, 0.78);
+  border: 1.5px solid rgba(187, 197, 160, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.conv-sync-strip.stage-1 { border-color: rgba(248, 113, 113, 0.55); }
+.conv-sync-strip.stage-2 { border-color: rgba(251, 191, 36, 0.55); }
+.conv-sync-strip.stage-3 { border-color: rgba(56, 189, 248, 0.55); }
+.conv-sync-strip.stage-4 { border-color: rgba(215, 244, 90, 0.68); }
+.cs-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cs-top strong { font-size: 14.5px; color: #f3efcf; }
+.cs-badge {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(215, 244, 90, 0.16);
+  border: 1px solid rgba(215, 244, 90, 0.42);
+  color: #d7f45a;
+}
+.cs-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.csm-box {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: rgba(8, 14, 8, 0.76);
+  border: 1px solid rgba(187, 197, 160, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.csm-box span { font-size: 11.5px; color: #9db08d; }
+.csm-box strong { font-family: Consolas, monospace; font-size: 17px; color: #f3efcf; }
+.csm-box.hi strong { color: #d7f45a; }
+@media (max-width: 680px) {
+  .cs-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* ==================== 现场复核与兽医交接闭环条（嵌入饲养观察提示底部 · 放大高亮版） ==================== */
 .vet-handoff-bar {
   margin-top: 16px;

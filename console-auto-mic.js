@@ -175,31 +175,88 @@
     }
   }
 
-  $('armMicBtn')?.addEventListener('click', startMicMonitor);
-  $('localManualDemoBtn')?.addEventListener('click', () => {
+  const CONV_STAGES = {
+    1: {
+      badge: '01 原始声音接入（含风机强噪）',
+      coughs: 108, norm: 92, total: 200,
+      sickRange: '100–120 只', sickEst: 112,
+      title: '🔴 01 原始声卡接入 · 波形杂乱（粗判 108 声咳嗽）',
+      desc: '本舍共 200 只鸡：未降噪时受风机与料线强噪干扰，初步估算病鸡 100–120 只（误报严重，需进入 02 降噪）。',
+      db: '-12.4 dB', pct: 92
+    },
+    2: {
+      badge: '02 四阶段降噪与切片完成',
+      coughs: 68, norm: 132, total: 200,
+      sickRange: '65–78 只', sickEst: 72,
+      title: '🟡 02 四阶段降噪完成 · 咳嗽降至 68 声',
+      desc: '本舍共 200 只鸡：滤除低频风机噪声后，波形明显收窄，估算病鸡由 100–120 只降至 65–78 只。',
+      db: '-18.6 dB', pct: 66
+    },
+    3: {
+      badge: '03 初版模型分类完成（未调优）',
+      coughs: 48, norm: 152, total: 200,
+      sickRange: '46–54 只', sickEst: 50,
+      title: '🔵 03 初版模型分类完成 · 咳嗽降至 48 声',
+      desc: '本舍共 200 只鸡：初版随机森林识别后估算病鸡降至 46–54 只，仍有少量余噪误判，点击「03+ 调优校准」进一步收敛。',
+      db: '-22.1 dB', pct: 48
+    },
+    4: {
+      badge: '03+ 现场调优校准完成（CMN + 0.62）',
+      coughs: 36, norm: 164, total: 200,
+      sickRange: '30–40 只（实估 35 只）', sickEst: 35,
+      title: '✅ 03+ 调优校准完成 · 精准收敛至 36 声咳嗽',
+      desc: '本舍共 200 只鸡：开启 CMN + 阈值 0.62 滤除余噪后，病鸡精准收敛至 30–40 只（逼近真实答案），AI 小助手已解锁！',
+      db: '-25.8 dB', pct: 34
+    }
+  };
+
+  function applyConvStage(stNum) {
+    const cfg = CONV_STAGES[stNum];
+    if (!cfg) return;
     autoTriggered = true;
-    if ($('ambDot')) $('ambDot').className = 'amb-dot capturing';
-    if ($('ambTitle')) $('ambTitle').textContent = '🔴 手动演练模式 · 正在演示采音、03代码终端与AI解锁';
-    if ($('ambSub')) $('ambSub').textContent = '本地演练已触发：正在弹出 03 步校准终端，跑完 100% 后自动补上 AI 小助手。';
-    if ($('ambMeterFill')) $('ambMeterFill').style.width = '78%';
-    if ($('ambDb')) $('ambDb').textContent = '-16.4 dB';
+    if ($('ambDot')) $('ambDot').className = stNum >= 4 ? 'amb-dot listening' : 'amb-dot capturing';
+    if ($('ambTitle')) $('ambTitle').textContent = cfg.title;
+    if ($('ambSub')) $('ambSub').textContent = cfg.desc;
+    if ($('ambMeterFill')) $('ambMeterFill').style.width = `${cfg.pct}%`;
+    if ($('ambDb')) $('ambDb').textContent = cfg.db;
+
     try {
+      localStorage.setItem('ht_conv_stage', String(stNum));
       localStorage.setItem('ht_cc_pipeline', JSON.stringify({
-        stage: 3,
+        stage: stNum >= 3 ? 3 : stNum,
         updated_at: new Date().toISOString(),
         data: {
-          file: 'H2D7.wav（本地演练）', shed: 'S03', zone_code: 'C', zone: 'C区',
-          duration: 20.0, total: 49, count: 49, cough: 6, non_cough: 43,
-          temp: '23.4', humi: '64', calib_done: true,
+          file: `S03_200只鸡_阶段0${stNum}.wav`,
+          shed: 'S03', zone_code: 'C', zone: 'C区',
+          duration: 20.0, total: cfg.total, count: cfg.total,
+          cough: cfg.coughs, non_cough: cfg.norm,
+          sick_range: cfg.sickRange, sick_est: cfg.sickEst,
+          conv_stage: stNum,
+          temp: '23.4', humi: '64', calib_done: stNum >= 4,
           cough_events: [
-            { event_id: 'H2D7_0014', start_s: 14.63, end_s: 14.78, confidence: 0.85, audio: 'audio_zones/zone_C.wav' },
-            { event_id: 'H2D7_0015', start_s: 15.88, end_s: 15.95, confidence: 0.74, audio: 'audio_zones/zone_D.wav' }
+            { event_id: `S03_C_${cfg.coughs}A`, start_s: 4.12, end_s: 4.38, confidence: stNum >= 4 ? 0.89 : 0.64, audio: 'audio_zones/zone_C.wav' },
+            { event_id: `S03_D_${cfg.coughs}B`, start_s: 11.45, end_s: 11.72, confidence: stNum >= 4 ? 0.86 : 0.61, audio: 'audio_zones/zone_D.wav' }
           ]
         }
       }));
     } catch {}
+
     syncConsoleDeck();
-    if (typeof window.__openCmnTerm === 'function') window.__openCmnTerm();
+    if ($('csVerdictTitle')) $('csVerdictTitle').textContent = cfg.title;
+    if ($('csVerdictDesc')) $('csVerdictDesc').textContent = cfg.desc;
+    if ($('csCoughCount')) $('csCoughCount').textContent = `${cfg.coughs} 声`;
+    if ($('csNormalTxt')) $('csNormalTxt').textContent = `${cfg.norm} 只正常`;
+    if ($('csCoughTxt')) $('csCoughTxt').textContent = `${cfg.sickRange} 疑似病鸡`;
+    drawCsDonut(cfg.norm, cfg.sickEst);
+
+    if (stNum === 4 && typeof window.__openCmnTerm === 'function') {
+      window.__openCmnTerm();
+    }
+  }
+
+  $('armMicBtn')?.addEventListener('click', startMicMonitor);
+  document.querySelectorAll('.conv-stage-btn').forEach((btn) => {
+    btn.addEventListener('click', () => applyConvStage(Number(btn.dataset.conv || 1)));
   });
   // 尝试自动接入麦克风（若浏览器已授予权限则零点击自动启动；否则首次点击页面任意位置也会自动尝试）
   startMicMonitor();

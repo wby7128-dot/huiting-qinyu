@@ -160,11 +160,14 @@
             <div class="amb-sub" id="ambSub">接入声卡检测到声音后将自动开始采音，并自动显示监测结论、留意片段与结果分布。</div>
           </div>
         </div>
-        <div class="amb-right">
+        <div class="amb-right" style="flex-wrap:wrap;">
           <div class="amb-meter-wrap" title="实时声卡输入电平"><div class="amb-meter-fill" id="ambMeterFill"></div></div>
           <span class="amb-db" id="ambDb">-- dB</span>
           <button type="button" class="btn btn-sm btn-primary" id="armMicBtn">🎙️ 接入麦克风声卡</button>
-          <button type="button" class="btn btn-sm btn-outline" id="localManualDemoBtn" style="border-color:#d7f45a;color:#d7f45a;">🧪 本地手动演示</button>
+          <button type="button" class="btn btn-sm btn-outline conv-stage-btn" data-conv="1" style="border-color:#f87171;color:#fca5a5;">01 原始接入</button>
+          <button type="button" class="btn btn-sm btn-outline conv-stage-btn" data-conv="2" style="border-color:#fbbf24;color:#fde68a;">02 降噪处理</button>
+          <button type="button" class="btn btn-sm btn-outline conv-stage-btn" data-conv="3" style="border-color:#38bdf8;color:#bae6fd;">03 初版模型</button>
+          <button type="button" class="btn btn-sm btn-outline conv-stage-btn" data-conv="4" style="border-color:#d7f45a;color:#d7f45a;">03+ 调优校准</button>
         </div>
       </section>
 

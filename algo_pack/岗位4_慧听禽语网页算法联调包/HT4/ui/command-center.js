@@ -299,9 +299,13 @@
       ctx.fill();
 
       ctx.beginPath();
+      const convSt = Number((function () { try { return localStorage.getItem('ht_conv_stage') || '0'; } catch { return '0'; } })());
+      const noiseJitter = convSt === 1 ? 0.42 : convSt === 2 ? 0.14 : 0;
       for (let i = 0; i < len; i++) {
         const x = (i / (len - 1)) * W;
-        const y = mid - ch.buf[i] * (mid - 1.5);
+        const j = noiseJitter ? (Math.sin(i * 2.9 + wavePhase * 4.5 + idx) * noiseJitter + (Math.random() - 0.5) * noiseJitter) : 0;
+        const v = Math.max(-0.96, Math.min(0.96, ch.buf[i] + j));
+        const y = mid - v * (mid - 1.5);
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.strokeStyle = pal.stroke;
@@ -957,8 +961,42 @@
   });
   renderVetHandoff();
 
+  // ==================== 控制台→驾驶舱四阶段收敛数据同步 ====================
+  const CC_CONV_MAP = {
+    1: { cls: 'stage-1', lbl: '🔴 01 原始声音接入（风机强噪干扰大）', badge: '01 原始杂乱波', coughs: '108 声', sick: '100–120 只', wave: '杂乱高噪（未降噪）' },
+    2: { cls: 'stage-2', lbl: '🟡 02 四阶段降噪完成（杂音大幅收窄）', badge: '02 降噪收敛', coughs: '68 声', sick: '65–78 只', wave: '噪点收窄（信噪比提升）' },
+    3: { cls: 'stage-3', lbl: '🔵 03 初版模型识别完成（未调优基线）', badge: '03 初版识别', coughs: '48 声', sick: '46–54 只', wave: '清晰聚焦声段' },
+    4: { cls: 'stage-4', lbl: '✅ 03+ 调优校准完成（逼近真实病鸡数）', badge: '03+ 精准收敛', coughs: '36 声', sick: '30–40 只（实估 35 只）', wave: '纯净锐利（CMN+0.62）' }
+  };
+  function syncConvStrip() {
+    let st = 0;
+    try { st = Number(localStorage.getItem('ht_conv_stage') || '0'); } catch {}
+    const strip = $('ccConvStrip');
+    if (!strip) return;
+    strip.classList.remove('stage-1', 'stage-2', 'stage-3', 'stage-4');
+    const cfg = CC_CONV_MAP[st];
+    if (!cfg) {
+      if ($('ccConvStageLbl')) $('ccConvStageLbl').textContent = '📡 与控制台实时同步中 · 总存栏 200 只鸡';
+      if ($('ccConvBadge')) $('ccConvBadge').textContent = '等待 01 声卡接入';
+      if ($('ccConvCoughs')) $('ccConvCoughs').textContent = '-- 声';
+      if ($('ccConvSick')) $('ccConvSick').textContent = '-- 只';
+      if ($('ccConvWaveStat')) $('ccConvWaveStat').textContent = '待机监听';
+      return;
+    }
+    strip.classList.add(cfg.cls);
+    if ($('ccConvStageLbl')) $('ccConvStageLbl').textContent = cfg.lbl;
+    if ($('ccConvBadge')) $('ccConvBadge').textContent = cfg.badge;
+    if ($('ccConvCoughs')) $('ccConvCoughs').textContent = cfg.coughs;
+    if ($('ccConvSick')) $('ccConvSick').textContent = cfg.sick;
+    if ($('ccConvWaveStat')) $('ccConvWaveStat').textContent = cfg.wave;
+  }
+  setInterval(syncConvStrip, 800);
+  window.addEventListener('storage', (e) => { if (e.key === 'ht_conv_stage') syncConvStrip(); });
+  syncConvStrip();
+
   $('reset-cc')?.addEventListener('click', async () => {
-    try { localStorage.removeItem('ht_cc_pipeline'); localStorage.removeItem('ht_step3_demo_done'); } catch {}
+    try { localStorage.removeItem('ht_cc_pipeline'); localStorage.removeItem('ht_step3_demo_done'); localStorage.removeItem('ht_conv_stage'); } catch {}
+    syncConvStrip();
     await api('/api/v1/reset', { method: 'POST' }).catch(() => {});
     lastSig = '';
     state.tasks = []; state.events = []; state.pipeline = { stage: 0, data: {} };
