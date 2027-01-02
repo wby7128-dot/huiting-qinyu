@@ -12,32 +12,34 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 const mount = document.getElementById('barn3dMount');
 
 if (mount) {
-  // ---------------- 基础尺寸 ----------------
-  const S = 7;          // 正方形鸡栏边长
-  const GAP = 0.6;      // 鸡栏之间的小隔道
-  const AISLE = 2.2;    // 通长主过道宽度
-  const M = 0.4;        // 栏与墙的边距
-  const BARN_L = 4 * S + 3 * GAP + 2 * M;          // 30.6
-  const BARN_W = S + AISLE + 2 * M + 0.3;          // 10.3
-  const WALL_H = 3.0;
-  const RIDGE = 1.4;                                // 屋脊抬高（低坡屋面）
-  const ZONE_Z = -BARN_W / 2 + M + S / 2;           // 鸡栏中心 z
-  const AISLE_Z = ZONE_Z + S / 2 + 0.3 + AISLE / 2; // 过道中心 z
-  const zoneX = (i) => -BARN_L / 2 + M + S / 2 + i * (S + GAP);
+  // ---------------- 基础尺寸（2×2 四个正方形鸡栏 + 中央通长主过道：左 A/B | 中央过道 | 右 C/D） ----------------
+  const S = 7.2;          // 正方形鸡栏边长
+  const GAP = 1.2;        // 同侧前后鸡栏间距
+  const AISLE = 3.2;      // 中央通长主过道宽度（居中 z = 0）
+  const M = 0.8;          // 栏与外墙边距
+  const BARN_L = 2 * S + GAP + 2 * M;               // 17.2（沿过道方向）
+  const BARN_W = 2 * S + AISLE + 2 * M;             // 19.2（左右两侧各一列正方形栏）
+  const WALL_H = 3.2;
+  const RIDGE = 2.2;                                // 屋脊抬高（低坡人字屋面）
+  const AISLE_Z = 0;                                // 中央过道居中 z = 0
+  const LEFT_Z = -(AISLE / 2 + S / 2);              // 左侧列中心 z（A区 / B区）
+  const RIGHT_Z = +(AISLE / 2 + S / 2);             // 右侧列中心 z（C区 / D区）
+  const FAR_X = +(S / 2 + GAP / 2);                 // 靠里侧行中心 x（A区 / C区）
+  const NEAR_X = -(S / 2 + GAP / 2);                // 靠门侧行中心 x（B区 / D区）
 
   const ZONES = [
-    { name: 'A区', color: 0x34d399, css: '#34d399', sick: 0, total: 30 },
-    { name: 'B区', color: 0x38bdf8, css: '#38bdf8', sick: 2, total: 30 },
-    { name: 'C区', color: 0xfbbf24, css: '#fbbf24', sick: 6, total: 30 },
-    { name: 'D区', color: 0xf87171, css: '#f87171', sick: 10, total: 30 }
-  ].map((z, i) => ({ ...z, x: zoneX(i), z: ZONE_Z }));
+    { name: 'A区', color: 0x34d399, css: '#34d399', sick: 0,  total: 30, x: FAR_X,  z: LEFT_Z  },
+    { name: 'B区', color: 0x38bdf8, css: '#38bdf8', sick: 2,  total: 30, x: NEAR_X, z: LEFT_Z  },
+    { name: 'C区', color: 0xfbbf24, css: '#fbbf24', sick: 6,  total: 30, x: FAR_X,  z: RIGHT_Z },
+    { name: 'D区', color: 0xf87171, css: '#f87171', sick: 10, total: 30, x: NEAR_X, z: RIGHT_Z }
+  ];
 
   // ---------------- 场景 / 相机 / 渲染器 ----------------
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x0d1d40, 70, 210);
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.3, 500);
-  camera.position.set(-30, 8, 26);
+  camera.position.set(-28, 15, 22);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -325,7 +327,7 @@ if (mount) {
   });
   const sign = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32), fadeable(new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide })));
   sign.rotation.y = -Math.PI / 2;
-  sign.position.set(-BARN_L / 2 - T / 2 - 0.04, WALL_H + 0.55, -0.6);
+  sign.position.set(-BARN_L / 2 - T / 2 - 0.04, WALL_H + 0.85, 0);
   barn.add(sign);
 
   // ---------------- 墙灯 + 墙面光斑 ----------------
@@ -550,20 +552,20 @@ if (mount) {
     scene.add(f);
     farmers.push({ f, legs, arms, mode, phase: Math.random() * 6, dir: 1, ...extra });
   }
-  // 过道巡检员（来回走动）
-  makeFarmer(-12, AISLE_Z - 0.3, 0x2563eb, 'walk', { minX: -13.5, maxX: 13.5 });
+  // 中央过道巡检员（沿中央主过道来回巡检）
+  makeFarmer(-BARN_L / 2 + 2.2, AISLE_Z, 0x2563eb, 'walk', { minX: -BARN_L / 2 + 1.8, maxX: BARN_L / 2 - 1.8 });
   // D区核查员（站在病鸡旁）
-  makeFarmer(ZONES[3].x - 1.2, ZONES[3].z + 0.8, 0x16a34a, 'inspect', { rot: 2.2 });
+  makeFarmer(ZONES[3].x - 1.2, ZONES[3].z - 0.8, 0x16a34a, 'inspect', { rot: 0.9 });
   // 门口值守员
-  makeFarmer(-BARN_L / 2 - 2.6, AISLE_Z - 1.6, 0xb45309, 'idle', { rot: 1.2 });
+  makeFarmer(-BARN_L / 2 - 2.6, AISLE_Z - 1.8, 0xb45309, 'idle', { rot: 1.2 });
 
   // ---------------- 镜头预设 / 交互 ----------------
   let camGoal = null;
   function flyTo(pos, target) { camGoal = { pos: new THREE.Vector3(...pos), target: new THREE.Vector3(...target) }; }
   const VIEWS = {
-    '3d': [[-30, 8, 26], [0, 2, 0]],
-    inside: [[-8, 11, 12], [2, 0.5, -0.3]],
-    overview: [[-70, 48, 72], [0, 1, 0]]
+    '3d': [[-28, 15, 22], [0, 1.8, 0]],
+    inside: [[-18, 22, 0.01], [0, 0.4, 0]],
+    overview: [[-64, 46, 60], [0, 1, 0]]
   };
   function setActive(sel, el) { document.querySelectorAll(sel).forEach((b) => b.classList.toggle('active', b === el)); }
 
