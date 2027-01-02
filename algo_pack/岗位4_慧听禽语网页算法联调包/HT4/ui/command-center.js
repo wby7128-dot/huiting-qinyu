@@ -964,7 +964,37 @@
     3: { cls: 'stage-3', color: '#38bdf8', lbl: '🔵 03 初版模型识别完成（未调优基线）', badge: '03 初版识别', coughs: '48 声', sick: '46–54 只', wave: '清晰聚焦声段', exp: '03 阶段变化：初版随机森林模型剔除正常鸡叫与采食声，咳嗽降至 48 声，估算病鸡进一步收敛至 46–54 只（仍含少量余噪误判）。' },
     4: { cls: 'stage-4', color: '#d7f45a', lbl: '✅ 03+ 调优校准完成（逼近真实病鸡数）', badge: '03+ 精准收敛', coughs: '36 声', sick: '30–40 只（约 35 只）', wave: '纯净锐利（CMN+0.62）', exp: '03+ 阶段变化：开启 CMN + 阈值 0.62 现场校准，滤除残留余噪，波形纯净锐利，精准收敛至 36 声咳嗽、30–40 只病鸡（约 35 只），并弹出复核闭环！' }
   };
-  let convWavePhase = 0;
+  // 确定性伪随机（用于生成真实感 PCM 高频声学包络）
+  function hashNoise(n) {
+    const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+    return x - Math.floor(x);
+  }
+  // 计算某时刻在真实咳嗽事件序列下的非对称快起慢衰包络
+  function burstEnvelope(pos, bursts) {
+    let env = 0;
+    for (let b = 0; b < bursts.length; b++) {
+      const [t0, dur, amp] = bursts[b];
+      const dt = pos - t0;
+      if (dt >= 0 && dt <= dur) {
+        const u = dt / dur;
+        // 真实咳嗽声：前 18% 快速起振，后 82% 指数衰减并带轻微声门二次颤动
+        const shape = u < 0.18
+          ? Math.pow(u / 0.18, 0.7)
+          : Math.exp(-3.4 * (u - 0.18)) * (0.86 + 0.14 * Math.sin(u * 26));
+        if (shape * amp > env) env = shape * amp;
+      }
+    }
+    return env;
+  }
+
+  let convWaveOffset = 0;
+  const LIVE_BURSTS = {
+    1: [[0.06, 0.08, 0.85], [0.16, 0.11, 0.72], [0.29, 0.07, 0.90], [0.38, 0.10, 0.68], [0.51, 0.09, 0.86], [0.63, 0.08, 0.78], [0.74, 0.12, 0.82], [0.89, 0.07, 0.88]],
+    2: [[0.11, 0.06, 0.84], [0.24, 0.05, 0.62], [0.43, 0.07, 0.88], [0.61, 0.05, 0.66], [0.79, 0.06, 0.82]],
+    3: [[0.14, 0.055, 0.86], [0.47, 0.06, 0.80], [0.56, 0.045, 0.64], [0.82, 0.055, 0.85]],
+    4: [[0.16, 0.05, 0.92], [0.51, 0.055, 0.88], [0.59, 0.04, 0.76], [0.84, 0.048, 0.90]]
+  };
+
   function drawConvDemoWave() {
     const cv = $('ccConvWaveCanvas');
     if (cv) {
@@ -974,35 +1004,44 @@
       const ctx = cv.getContext('2d');
       const W = cv.width, H = cv.height, mid = H / 2;
       ctx.clearRect(0, 0, W, H);
-      ctx.strokeStyle = 'rgba(187,197,160,0.14)';
+      ctx.fillStyle = '#060c07';
+      ctx.fillRect(0, 0, W, H);
+
+      // 细网格与零线
+      ctx.strokeStyle = 'rgba(187,197,160,0.08)';
       ctx.lineWidth = 1;
+      for (let gx = 0; gx < W; gx += 60) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(187,197,160,0.20)';
       ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
 
-      convWavePhase += 0.14;
-      ctx.beginPath();
-      const N = 160;
-      for (let i = 0; i < N; i++) {
-        const x = (i / (N - 1)) * W;
-        const t = i * 0.24 + convWavePhase;
-        let v = 0;
-        if (st === 1) {
-          v = Math.sin(t * 2.7) * 0.45 + Math.cos(t * 6.3) * 0.35 + (Math.random() - 0.5) * 0.55;
-        } else if (st === 2) {
-          const burst = (i % 34 > 12 && i % 34 < 20) ? 0.68 : 0.16;
-          v = Math.sin(t * 2.2) * burst + (Math.random() - 0.5) * 0.18;
-        } else if (st === 3) {
-          const burst = (i % 46 > 18 && i % 46 < 25) ? 0.78 : 0.07;
-          v = Math.sin(t * 2.6) * burst + (Math.random() - 0.5) * 0.06;
-        } else {
-          const burst = (i % 54 > 22 && i % 54 < 28) ? 0.88 : 0.03;
-          v = Math.sin(t * 3.1) * burst;
-        }
-        const y = mid - Math.max(-0.92, Math.min(0.92, v)) * (mid - 4);
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      convWaveOffset += 0.0022;
+      const noiseFloor = st === 1 ? 0.40 : st === 2 ? 0.14 : st === 3 ? 0.055 : 0.018;
+      const bursts = LIVE_BURSTS[st] || LIVE_BURSTS[4];
+      const cols = Math.floor(W / 2);
+
+      // 逐列绘制真实 PCM 竖条（外峰 + 内核 RMS）
+      for (let c = 0; c < cols; c++) {
+        const x = c * 2 + 0.5;
+        const p = ((c / cols) + convWaveOffset) % 1;
+        const bEnv = burstEnvelope(p, bursts);
+        const n1 = hashNoise(c * 1.7 + Math.floor(convWaveOffset * 120) * 0.13 + st * 19);
+        const n2 = hashNoise(c * 3.1 + Math.floor(convWaveOffset * 120) * 0.27 + st * 37);
+        const peakUp = Math.min(0.95, noiseFloor * (0.45 + n1 * 0.95) + bEnv * (0.55 + n1 * 0.45));
+        const peakDn = Math.min(0.95, noiseFloor * (0.45 + n2 * 0.95) + bEnv * (0.52 + n2 * 0.45));
+        const yTop = mid - peakUp * (mid - 3);
+        const yBot = mid + peakDn * (mid - 3);
+
+        ctx.strokeStyle = cfg.color;
+        ctx.globalAlpha = bEnv > 0.15 ? 0.92 : (st === 1 ? 0.62 : 0.45);
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(x, yTop);
+        ctx.lineTo(x, yBot);
+        ctx.stroke();
       }
-      ctx.strokeStyle = cfg.color;
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      ctx.globalAlpha = 1;
     }
     requestAnimationFrame(drawConvDemoWave);
   }
@@ -1045,90 +1084,106 @@
   window.addEventListener('storage', (e) => { if (e.key === 'ht_conv_stage') syncConvStrip(); });
   syncConvStrip();
 
-  // 绘制四阶段静止波形对比图（静态高反差声纹波形，点击即可切换阶段）
+  // 绘制四阶段静止 PCM 声纹波形对比图（真实 Audacity/Librosa 风格高密度音频包络 + 端点检测窗）
   function drawStaticStageWaves() {
     const specs = [
-      { id: 'ccSgWave1', color: '#f87171', fill: 'rgba(248,113,113,0.16)', noise: 0.52, peaks: [18, 32, 46, 60, 74, 88, 102, 118, 134, 150, 168], thresh: 0.42 },
-      { id: 'ccSgWave2', color: '#38bdf8', fill: 'rgba(56,189,248,0.15)', noise: 0.22, peaks: [24, 52, 78, 105, 132, 158], thresh: 0.48 },
-      { id: 'ccSgWave3', color: '#fbbf24', fill: 'rgba(251,191,36,0.15)', noise: 0.10, peaks: [34, 72, 114, 150], thresh: 0.54 },
-      { id: 'ccSgWave4', color: '#d7f45a', fill: 'rgba(215,244,90,0.16)', noise: 0.03, peaks: [44, 96, 146], thresh: 0.62 }
+      {
+        id: 'ccSgWave1', color: '#f87171', core: '#fca5a5', win: 'rgba(248,113,113,0.12)',
+        noise: 0.42, thresh: 0.46, showWins: false,
+        bursts: [[0.04,0.09,0.82],[0.15,0.07,0.74],[0.24,0.11,0.88],[0.38,0.08,0.70],[0.49,0.10,0.86],[0.62,0.09,0.79],[0.73,0.12,0.84],[0.87,0.08,0.80]]
+      },
+      {
+        id: 'ccSgWave2', color: '#38bdf8', core: '#bae6fd', win: 'rgba(56,189,248,0.12)',
+        noise: 0.14, thresh: 0.48, showWins: false,
+        bursts: [[0.09,0.065,0.84],[0.22,0.05,0.62],[0.37,0.075,0.86],[0.54,0.055,0.68],[0.71,0.065,0.82],[0.86,0.05,0.72]]
+      },
+      {
+        id: 'ccSgWave3', color: '#fbbf24', core: '#fef08a', win: 'rgba(251,191,36,0.13)',
+        noise: 0.055, thresh: 0.54, showWins: true,
+        bursts: [[0.12,0.06,0.86],[0.39,0.065,0.78],[0.48,0.045,0.64],[0.77,0.06,0.84]]
+      },
+      {
+        id: 'ccSgWave4', color: '#d7f45a', core: '#f7fee7', win: 'rgba(215,244,90,0.14)',
+        noise: 0.018, thresh: 0.62, showWins: true,
+        bursts: [[0.14,0.055,0.92],[0.46,0.06,0.88],[0.54,0.042,0.76],[0.81,0.052,0.90]]
+      }
     ];
+
     specs.forEach((sp, sIdx) => {
       const cv = $(sp.id);
       if (!cv) return;
       const ctx = cv.getContext('2d');
-      const W = cv.width, H = cv.height, mid = H * 0.52;
+      const W = cv.width, H = cv.height, mid = H * 0.48, ampH = H * 0.40;
       ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = '#071009';
+      ctx.fillStyle = '#060c07';
       ctx.fillRect(0, 0, W, H);
 
-      // 背景网格
-      ctx.strokeStyle = 'rgba(187,197,160,0.08)';
+      // 细网格
+      ctx.strokeStyle = 'rgba(187,197,160,0.07)';
       ctx.lineWidth = 1;
-      for (let gx = 0; gx < W; gx += 36) {
-        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      for (let gx = 0; gx < W; gx += 45) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H - 14); ctx.stroke();
       }
-      for (let gy = 0; gy < H; gy += 32) {
-        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
-      }
-      // 中心基线
-      ctx.strokeStyle = 'rgba(187,197,160,0.18)';
-      ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, mid - ampH * 0.5); ctx.lineTo(W, mid - ampH * 0.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, mid + ampH * 0.5); ctx.lineTo(W, mid + ampH * 0.5); ctx.stroke();
 
-      // 判定阈值虚线
-      const thY = mid - sp.thresh * (H * 0.42);
+      // 03 / 03+ 绘制端点检测高亮窗（类似真实声学切片标定）
+      if (sp.showWins) {
+        ctx.fillStyle = sp.win;
+        sp.bursts.forEach(([t0, dur]) => {
+          ctx.fillRect(t0 * W, 4, dur * W, H - 20);
+        });
+      }
+
+      // 零线 & 阈值虚线
+      ctx.strokeStyle = 'rgba(187,197,160,0.20)';
+      ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
+      const thY = mid - sp.thresh * ampH;
       ctx.save();
-      ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.20)';
       ctx.beginPath(); ctx.moveTo(0, thY); ctx.lineTo(W, thY); ctx.stroke();
       ctx.restore();
 
-      // 生成确定性静态波形点
-      const N = 180;
-      const pts = [];
-      for (let i = 0; i < N; i++) {
-        // 确定性伪随机噪声
-        const seed = Math.sin(i * 12.9898 + (sIdx + 1) * 78.233) * 43758.5453;
-        const rnd = (seed - Math.floor(seed)) * 2 - 1;
-        let v = rnd * sp.noise * 0.65 + Math.sin(i * 0.35 + sIdx) * sp.noise * 0.25;
-        // 叠加咳嗽尖峰
-        for (let p = 0; p < sp.peaks.length; p++) {
-          const d = i - sp.peaks[p];
-          if (Math.abs(d) < 7) {
-            const env = Math.exp(-(d * d) / 6.5);
-            v += env * (0.78 + (p % 2) * 0.14) * (d % 2 === 0 ? 1 : -0.82);
-          }
-        }
-        v = Math.max(-0.96, Math.min(0.96, v));
-        pts.push({ x: (i / (N - 1)) * W, y: mid - v * (H * 0.42) });
+      // 高密度逐像素 PCM 垂直声学包络（外峰 + 内核 RMS）
+      const cols = Math.floor(W / 1.5);
+      for (let c = 0; c < cols; c++) {
+        const x = c * 1.5 + 0.5;
+        const p = c / cols;
+        const bEnv = burstEnvelope(p, sp.bursts);
+        const r1 = hashNoise(c * 2.13 + (sIdx + 1) * 41.7);
+        const r2 = hashNoise(c * 3.71 + (sIdx + 1) * 89.3);
+        const lowDrift = 0.78 + 0.22 * Math.sin(p * 23 + sIdx * 2);
+
+        const up = Math.min(0.96, sp.noise * lowDrift * (0.4 + r1 * 0.95) + bEnv * (0.5 + r1 * 0.52));
+        const dn = Math.min(0.96, sp.noise * lowDrift * (0.4 + r2 * 0.95) + bEnv * (0.48 + r2 * 0.50));
+
+        // 外层峰值竖线
+        ctx.strokeStyle = sp.color;
+        ctx.globalAlpha = bEnv > 0.12 ? 0.95 : (sIdx === 0 ? 0.68 : 0.52);
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        ctx.moveTo(x, mid - up * ampH);
+        ctx.lineTo(x, mid + dn * ampH);
+        ctx.stroke();
+
+        // 内层高能 RMS 核心（让音频波形有真实厚度与层次感）
+        ctx.strokeStyle = sp.core;
+        ctx.globalAlpha = bEnv > 0.12 ? 0.52 : 0.18;
+        ctx.beginPath();
+        ctx.moveTo(x, mid - up * ampH * 0.46);
+        ctx.lineTo(x, mid + dn * ampH * 0.46);
+        ctx.stroke();
       }
+      ctx.globalAlpha = 1;
 
-      // 填充包络
-      ctx.fillStyle = sp.fill;
-      ctx.beginPath();
-      ctx.moveTo(0, mid);
-      pts.forEach((pt) => ctx.lineTo(pt.x, pt.y));
-      ctx.lineTo(W, mid);
-      ctx.closePath();
-      ctx.fill();
-
-      // 绘制主波形折线
-      ctx.strokeStyle = sp.color;
-      ctx.lineWidth = sIdx === 0 ? 1.35 : 1.7;
-      ctx.beginPath();
-      pts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
-      ctx.stroke();
-
-      // 标记真咳尖峰小圆点（03 与 03+ 更清晰）
-      if (sIdx >= 2) {
-        ctx.fillStyle = sp.color;
-        sp.peaks.forEach((pk) => {
-          const pt = pts[Math.min(N - 1, Math.max(0, pk))];
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, 2.8, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      }
+      // 底部时间刻度（0s / 5s / 10s / 15s）
+      ctx.fillStyle = 'rgba(187,197,160,0.48)';
+      ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ['0s', '5s', '10s', '15s'].forEach((lbl, idx) => {
+        const tx = idx === 3 ? W - 22 : idx * (W / 3) + 4;
+        ctx.fillText(lbl, tx, H - 3);
+      });
     });
   }
   drawStaticStageWaves();
